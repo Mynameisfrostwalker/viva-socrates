@@ -1,57 +1,61 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import {
   Search,
   Shuffle,
   ArrowRight,
-  Mic,
-  FileText,
-  FlaskConical,
   AlertTriangle,
-  History,
-  Check,
-  Sparkles,
+  ChevronDown,
+  ChevronUp,
+  Loader2,
 } from 'lucide-react';
-import { AnatomicalPlate } from './AnatomicalPlates.jsx';
 import { playExamBell } from '../utils/soundscape.js';
 
 const DEPARTMENTS = [
-  { id: 'all', roman: 'ALL', label: 'All Panels' },
-  { id: 'chem-path', roman: 'I', label: 'Chemical Pathology' },
-  { id: 'haematology', roman: 'II', label: 'Haematology' },
-  { id: 'histopathology', roman: 'III', label: 'Histopathology' },
-  { id: 'mmp', roman: 'IV', label: 'Microbiology & Immunology' },
-  { id: 'pharmacology', roman: 'V', label: 'Pharmacology' },
+  { id: 'all', label: 'All' },
+  { id: 'chem-path', label: 'Chemical Pathology & Immunology' },
+  { id: 'haematology', label: 'Haematology' },
+  { id: 'histopathology', label: 'Histopathology' },
+  { id: 'mmp', label: 'Medical Microbiology & Parasitology' },
+  { id: 'pharmacology', label: 'Pharmacology' },
 ];
 
 const DIFFICULTIES = [
   {
     id: 'normal',
     label: 'Normal',
-    sub: 'Pass Table · 6 Turns',
-    desc: 'Foundational mechanisms & guided Socratic scaffolding.',
+    turns: '6 turns',
+    desc: 'Pass Table — foundational mechanisms with structured Socratic follow-ups.',
   },
   {
     id: 'hard',
     label: 'Hard',
-    sub: 'Panel Viva · 8 Turns',
-    desc: 'Clinical vignettes, lab discrepancies & zero tolerance for buzzwords.',
+    turns: '8 turns',
+    desc: 'Panel Viva — clinical vignettes, lab discrepancies, zero tolerance for buzzwords.',
   },
   {
     id: 'impossible',
-    label: 'IMPOSSIBLE',
-    sub: 'No Mercy · 9 Turns',
-    desc: 'Distinction-trap paradoxes, devil’s advocate challenges & high-stress telemetry.',
+    label: 'Impossible',
+    turns: '9 turns',
+    desc: 'No Mercy — distinction traps, paradoxes, and relentless devil’s advocate probing.',
   },
 ];
 
-const EXHIBIT_BADGES = {
-  lab_panel: 'Clinical Biochemistry Panel',
-  blood_film: 'Peripheral Blood Film',
-  specimen: 'Pathology Museum Pot',
-  microbiology: 'Microbiology & Immunology Bench',
-  drug_chart: 'Pharmacology Chart',
-};
+function getExhibitLabel(slide, lecturer) {
+  const type = slide?.exhibit?.type;
+  if (!type) return null;
+  if (type === 'microbiology') {
+    return lecturer?.department === 'chem-path'
+      ? 'Clinical Immunology & Serology'
+      : 'Microbiology & Parasitology Bench';
+  }
+  const map = {
+    lab_panel: 'Clinical Biochemistry Panel',
+    blood_film: 'Peripheral Blood Film',
+    specimen: 'Pathology Museum Specimen',
+    drug_chart: 'Pharmacology Prescription Chart',
+  };
+  return map[type] || slide.exhibit.title || 'Clinical Desk Exhibit';
+}
 
 export default function ExaminationBoard({
   lecturers,
@@ -59,6 +63,7 @@ export default function ExaminationBoard({
   error,
   onRetryLoad,
   initialDifficulty = 'normal',
+  initialDepartment = 'all',
   studentName,
   onChangeStudentName,
   onSummonExaminer,
@@ -67,25 +72,20 @@ export default function ExaminationBoard({
   startError,
   history = [],
 }) {
-  const [activeDept, setActiveDept] = useState('all');
+  const [activeDept, setActiveDept] = useState(initialDepartment || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [difficulty, setDifficulty] = useState(initialDifficulty || 'normal');
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
   const [selectedSlideId, setSelectedSlideId] = useState(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     if (initialDifficulty) setDifficulty(initialDifficulty);
   }, [initialDifficulty]);
 
-  // Auto-select first lecturer & slide when catalog arrives
   useEffect(() => {
-    if (!lecturers?.length) return;
-    if (!selectedLecturerId) {
-      const first = lecturers[0];
-      setSelectedLecturerId(first.id);
-      setSelectedSlideId(first.slides?.[0]?.id || null);
-    }
-  }, [lecturers, selectedLecturerId]);
+    if (initialDepartment) setActiveDept(initialDepartment);
+  }, [initialDepartment]);
 
   const deptCounts = useMemo(() => {
     const counts = { all: lecturers.length };
@@ -119,9 +119,24 @@ export default function ExaminationBoard({
     });
   }, [lecturers, activeDept, searchQuery]);
 
+  // Auto-select first lecturer & slide when catalog arrives or department filter switches
+  useEffect(() => {
+    if (!filteredLecturers.length) return;
+    const stillVisible = filteredLecturers.some((l) => l.id === selectedLecturerId);
+    if (!selectedLecturerId || !stillVisible) {
+      const first = filteredLecturers[0];
+      setSelectedLecturerId(first.id);
+      setSelectedSlideId(first.slides?.[0]?.id || null);
+    }
+  }, [filteredLecturers, selectedLecturerId]);
+
   const selectedLecturer = useMemo(
-    () => lecturers.find((l) => l.id === selectedLecturerId) || lecturers[0] || null,
-    [lecturers, selectedLecturerId]
+    () =>
+      lecturers.find((l) => l.id === selectedLecturerId) ||
+      filteredLecturers[0] ||
+      lecturers[0] ||
+      null,
+    [lecturers, filteredLecturers, selectedLecturerId]
   );
 
   const selectedSlide = useMemo(() => {
@@ -154,7 +169,7 @@ export default function ExaminationBoard({
     });
   };
 
-  const handleSummonClick = () => {
+  const handleBeginClick = () => {
     if (!selectedLecturer || !selectedSlide || startingViva) return;
     playExamBell(difficulty, soundEnabled);
     onSummonExaminer({
@@ -165,58 +180,55 @@ export default function ExaminationBoard({
   };
 
   const isImpossible = difficulty === 'impossible';
+  const exhibitLabel = getExhibitLabel(selectedSlide, selectedLecturer);
 
   return (
-    <div
-      className={`min-h-[calc(100vh-3.5rem)] transition-colors duration-700 ${
-        isImpossible ? 'theatre-impossible' : 'theatre-normal'
-      }`}
-    >
-      <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        {/* Top Editorial Header */}
-        <div className="flex flex-col justify-between gap-6 border-b border-brass-500/20 pb-7 lg:flex-row lg:items-end">
+    <div className="min-h-[calc(100vh-4rem)] bg-paper text-ink">
+      <div className="mx-auto max-w-[1360px] px-5 pt-6 pb-32 sm:px-8 lg:px-12 lg:pt-8 lg:pb-20">
+        {/* Clean Open Editorial Header */}
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <span className="font-mono text-[10px] tracking-[0.26em] text-brass-400 uppercase">
-              FOLIO II · FACULTY REGISTRY & SLIDE INDEX
-            </span>
-            <h1 className="mt-2 font-serif text-4xl font-light text-vellum-50 sm:text-5xl">
-              The Examination{' '}
-              <span className="italic text-brass-300">Board</span>
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm text-vellum-400">
-              Choose your UI MB II consultant and exact lecture slide deck, arm your
-              difficulty tier, or summon a surprise panel.
+            <p className="font-mono text-[11px] tracking-[0.12em] text-ink-faint uppercase">
+              University of Ibadan · MB II Examination Board
             </p>
+            <h1 className="mt-1.5 font-display text-4xl tracking-[-0.025em] text-ink sm:text-[2.75rem]">
+              Examiners &amp; Lecture Slides
+            </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Search Input */}
-            <div className="relative flex-1 sm:w-72 sm:flex-none">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brass-400/70" />
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Minimal Underline Search Input */}
+            <div className="relative flex-1 sm:w-64 sm:flex-none">
+              <Search className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search lecturer, slide, topic..."
-                className="w-full border border-brass-500/25 bg-obsidian-900/90 py-2.5 pl-9 pr-3 text-xs text-vellum-100 placeholder-vellum-500 focus:border-brass-300 focus:outline-none"
+                placeholder="Filter examiner or topic..."
+                aria-label="Filter examiners and slides"
+                className="w-full border-b border-ink/25 bg-transparent py-2 pl-6 pr-2 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
               />
             </div>
 
-            {/* Surprise Panel Button */}
+            {/* Quiet Bordered Surprise Panel Button */}
             <button
               type="button"
               disabled={loading || !lecturers.length || startingViva}
               onClick={handleSurpriseViva}
-              className="inline-flex items-center gap-2 border border-arterial-500/55 bg-arterial-900/25 px-4 py-2.5 font-mono text-[11px] tracking-[0.18em] text-arterial-400 uppercase transition hover:bg-arterial-600 hover:text-vellum-50 disabled:opacity-40"
+              className="inline-flex items-center gap-2 border border-ink/25 px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion disabled:opacity-40"
             >
               <Shuffle className="h-3.5 w-3.5" />
-              Random MB II Panel
+              <span>Surprise Panel</span>
             </button>
           </div>
         </div>
 
-        {/* Department Filter Tabs */}
-        <div className="mt-6 flex flex-wrap items-center gap-2">
+        {/* Clean Bottom-Border Department Text Tabs */}
+        <div
+          role="tablist"
+          aria-label="Filter by MB II department"
+          className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 border-b border-ink/15"
+        >
           {DEPARTMENTS.map((dept) => {
             const active = activeDept === dept.id;
             const count = deptCounts[dept.id] ?? 0;
@@ -224,58 +236,67 @@ export default function ExaminationBoard({
               <button
                 key={dept.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setActiveDept(dept.id)}
-                className={`inline-flex items-center gap-2 border px-3.5 py-2 font-mono text-[10px] tracking-[0.18em] uppercase transition ${
+                className={`-mb-px border-b-2 pb-3 text-sm transition-colors ${
                   active
-                    ? 'border-brass-300/80 bg-brass-500/15 text-brass-300'
-                    : 'border-brass-500/18 bg-obsidian-900/60 text-vellum-400 hover:border-brass-500/40 hover:text-vellum-200'
+                    ? 'border-ink font-medium text-ink'
+                    : 'border-transparent text-ink-muted hover:text-ink'
                 }`}
               >
-                <span className="opacity-65">{dept.roman}</span>
                 <span>{dept.label}</span>
-                <span className="ml-0.5 text-[9px] opacity-60">({count})</span>
+                <span className="ml-1.5 font-mono text-[11px] tabular-nums text-ink-faint">
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* Error / Loading States */}
+        {/* Loading State */}
         {loading && (
-          <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="h-64 animate-pulse border border-brass-500/15 bg-obsidian-900/60 p-6"
-              />
+          <div className="mt-12 space-y-8">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="border-b border-ink/10 pb-8">
+                <div className="h-7 w-64 bg-paper-alt" />
+                <div className="mt-4 h-12 w-full bg-paper-alt/70" />
+                <div className="mt-2 h-12 w-full bg-paper-alt/50" />
+              </div>
             ))}
           </div>
         )}
 
+        {/* Error State */}
         {!loading && error && (
-          <div className="mt-10 border border-arterial-500/40 bg-arterial-900/20 p-6 text-center">
-            <AlertTriangle className="mx-auto h-6 w-6 text-arterial-400" />
-            <p className="mt-2 font-serif text-xl text-vellum-100">
-              Unable to reach the Examination Registry
-            </p>
-            <p className="mt-1 text-xs text-vellum-400">{error}</p>
-            <button
-              type="button"
-              onClick={onRetryLoad}
-              className="mt-4 border border-brass-400/60 px-4 py-2 font-mono text-[11px] tracking-[0.18em] text-brass-300 uppercase hover:bg-brass-500/15"
-            >
-              Retry Connection
-            </button>
+          <div className="mt-12 border-l-2 border-vermilion bg-paper-alt p-6">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-vermilion" />
+              <div>
+                <p className="font-display text-2xl text-ink">
+                  Unable to load the examiner index
+                </p>
+                <p className="mt-1 text-sm text-ink-muted">{error}</p>
+                <button
+                  type="button"
+                  onClick={onRetryLoad}
+                  className="mt-4 bg-ink px-4 py-2 text-xs font-medium text-paper hover:bg-vermilion"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* Main 12-Column Split: Lecturer Dossiers + Sticky Station Briefing */}
+        {/* Main 12-Col Swiss Split: Editorial Examiner Directory + Sticky Printed Examination Slip */}
         {!loading && !error && (
-          <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Left: Consultant Dossier Plaques (7 cols) */}
-            <div className="space-y-5 lg:col-span-7 xl:col-span-8">
+          <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12">
+            {/* Left Column (7–8 cols): Open Examiner Directory */}
+            <div className="lg:col-span-7 xl:col-span-8">
               {filteredLecturers.length === 0 ? (
-                <div className="border border-brass-500/20 bg-obsidian-900/50 p-12 text-center">
-                  <p className="font-serif text-2xl text-vellum-200">
+                <div className="border-t border-ink/15 py-16 text-center">
+                  <p className="font-display text-3xl text-ink">
                     No examiners match &ldquo;{searchQuery}&rdquo;
                   </p>
                   <button
@@ -284,110 +305,39 @@ export default function ExaminationBoard({
                       setSearchQuery('');
                       setActiveDept('all');
                     }}
-                    className="mt-4 font-mono text-[11px] tracking-[0.18em] text-brass-300 underline uppercase"
+                    className="mt-4 border-b border-ink pb-0.5 text-sm font-medium text-ink hover:border-vermilion hover:text-vermilion"
                   >
-                    Reset Registry Filters
+                    Clear filters
                   </button>
                 </div>
               ) : (
-                filteredLecturers.map((lec) => {
-                  const isLecSelected = selectedLecturer?.id === lec.id;
-                  const strictness = lec.examinerStyle?.strictness || 7;
-                  return (
-                    <article
-                      key={lec.id}
-                      className={`corner-brackets relative overflow-hidden p-5 transition-all duration-300 sm:p-6 ${
-                        isLecSelected
-                          ? isImpossible
-                            ? 'plaque-surface-impossible corner-brackets-crimson'
-                            : 'plaque-surface border-brass-300/55 shadow-brass'
-                          : 'border border-brass-500/18 bg-obsidian-900/65 hover:border-brass-500/35'
-                      }`}
-                    >
-                      {/* Faint Copperplate Watermark */}
-                      <div className="pointer-events-none absolute -right-8 -top-6 h-44 w-44 text-brass-400/[0.08]">
-                        <AnatomicalPlate
-                          motif={lec.anatomyMotif || 'heart'}
-                          animated={false}
-                          compact
-                          showCaption={false}
-                          accentColor="#C49A4C"
-                        />
-                      </div>
-
-                      {/* Top Dossier Identity Row */}
-                      <div className="relative z-10 flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex items-start gap-4">
-                          {/* Engraved Brass Monogram Seal */}
-                          <div
-                            className={`flex h-12 w-12 shrink-0 items-center justify-center border font-serif text-lg font-semibold tracking-wider ${
-                              isLecSelected
-                                ? isImpossible
-                                  ? 'border-arterial-400/70 bg-arterial-900/40 text-arterial-400'
-                                  : 'border-brass-300/70 bg-brass-500/15 text-brass-300'
-                                : 'border-brass-500/30 bg-obsidian-950 text-vellum-200'
-                            }`}
-                          >
-                            {lec.monogram || 'UI'}
-                          </div>
-
+                <div className="divide-y divide-ink/15">
+                  {filteredLecturers.map((lec) => {
+                    const isLecSelected = selectedLecturer?.id === lec.id;
+                    return (
+                      <section
+                        key={lec.id}
+                        className="py-8 first:pt-0"
+                      >
+                        {/* Examiner Identity */}
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <div>
-                            <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-[0.2em] uppercase">
-                              <span className="text-brass-400">
-                                {lec.departmentCode || lec.department}
-                              </span>
-                              <span className="text-brass-600/50">·</span>
-                              <span className="text-vellum-400">{lec.hallRoom}</span>
+                            <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+                              {lec.departmentLabel} · {lec.hallRoom}
                             </div>
-                            <h2 className="mt-1 font-serif text-2xl font-medium text-vellum-50 sm:text-[1.75rem]">
+                            <h2 className="mt-1 font-display text-[1.85rem] leading-tight tracking-[-0.015em] text-ink">
                               {lec.name}
                             </h2>
-                            <p className="text-xs text-vellum-400">{lec.title}</p>
+                            <p className="mt-0.5 text-sm text-ink-muted">{lec.title}</p>
                           </div>
-                        </div>
-
-                        {/* Strictness Gauge */}
-                        <div className="flex flex-col items-end">
-                          <span className="font-mono text-[9px] tracking-[0.2em] text-vellum-500 uppercase">
-                            STRICTNESS {strictness}/10
+                          <span className="font-mono text-[11px] tabular-nums text-ink-faint">
+                            {lec.slides?.length || 0}{' '}
+                            {(lec.slides?.length || 0) === 1 ? 'slide' : 'slides'}
                           </span>
-                          <div className="mt-1.5 flex gap-0.5">
-                            {Array.from({ length: 10 }).map((_, i) => (
-                              <span
-                                key={i}
-                                className={`h-2.5 w-1.5 ${
-                                  i < strictness
-                                    ? strictness >= 9
-                                      ? 'bg-arterial-500'
-                                      : 'bg-brass-400'
-                                    : 'bg-obsidian-700'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          {lec.examinerStyle?.temperament && (
-                            <span className="mt-1 font-mono text-[9px] text-vellum-500">
-                              {lec.examinerStyle.temperament}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Signature Examiner Quote */}
-                      {lec.examinerStyle?.signaturePhrases?.[0] && (
-                        <p className="relative z-10 mt-3 border-l border-brass-500/35 pl-3 font-serif text-base italic text-vellum-300/85">
-                          &ldquo;{lec.examinerStyle.signaturePhrases[0]}&rdquo;
-                        </p>
-                      )}
-
-                      {/* Selectable Lecture Slide Ledger */}
-                      <div className="relative z-10 mt-5 border-t border-brass-500/18 pt-4">
-                        <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-vellum-500 uppercase">
-                          <span>LECTURE SLIDE DECKS ({lec.slides?.length || 0})</span>
-                          <span>CLICK SLIDE TO ARM STATION</span>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {/* Scannable Slide List (Zero nested boxes!) */}
+                        <div className="mt-5 divide-y divide-ink/10 border-t border-ink/10">
                           {(lec.slides || []).map((slide) => {
                             const activeSlide =
                               isLecSelected && selectedSlide?.id === slide.id;
@@ -396,125 +346,109 @@ export default function ExaminationBoard({
                                 key={slide.id}
                                 type="button"
                                 onClick={() => handleSelectSlide(lec, slide)}
-                                className={`group flex flex-col justify-between border p-3 text-left transition ${
+                                className={`group flex w-full items-start justify-between gap-4 border-l-2 py-3.5 pl-4 pr-3 text-left transition-colors ${
                                   activeSlide
                                     ? isImpossible
-                                      ? 'border-arterial-400/80 bg-arterial-900/30'
-                                      : 'border-brass-300/75 bg-brass-500/12'
-                                    : 'border-brass-500/15 bg-obsidian-950/65 hover:border-brass-400/45 hover:bg-obsidian-900/90'
+                                      ? 'border-vermilion bg-paper-alt'
+                                      : 'border-ink bg-paper-alt'
+                                    : 'border-transparent hover:border-ink/25 hover:bg-paper-alt/60'
                                 }`}
                               >
-                                <div className="flex items-start justify-between gap-2">
-                                  <span className="font-medium text-xs leading-snug text-vellum-100 group-hover:text-vellum-50">
+                                <div className="min-w-0">
+                                  <div className="text-[15px] font-medium leading-snug text-ink">
                                     {slide.title}
-                                  </span>
-                                  {activeSlide && (
-                                    <Check
-                                      className={`h-3.5 w-3.5 shrink-0 ${
-                                        isImpossible ? 'text-arterial-400' : 'text-brass-300'
-                                      }`}
-                                    />
-                                  )}
+                                  </div>
+                                  <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-ink-faint">
+                                    {slide.block && <span>{slide.block}</span>}
+                                    {slide.sourceFile && (
+                                      <>
+                                        <span>·</span>
+                                        <span className="truncate">{slide.sourceFile}</span>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
 
-                                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 font-mono text-[9px] tracking-[0.12em]">
-                                  {slide.block && (
-                                    <span className="border border-brass-500/20 px-1.5 py-0.5 text-vellum-400 uppercase">
-                                      {slide.block}
-                                    </span>
-                                  )}
+                                <div className="flex shrink-0 items-center gap-3 pt-0.5">
                                   {slide.highYieldTag && (
-                                    <span className="border border-brass-400/30 bg-brass-500/10 px-1.5 py-0.5 text-brass-300">
+                                    <span className="hidden font-mono text-[10px] text-ink-muted sm:inline">
                                       {slide.highYieldTag}
                                     </span>
                                   )}
+                                  {activeSlide && (
+                                    <span
+                                      className={`font-mono text-[10px] font-medium tracking-[0.12em] uppercase ${
+                                        isImpossible ? 'text-vermilion' : 'text-ink'
+                                      }`}
+                                    >
+                                      Selected
+                                    </span>
+                                  )}
                                 </div>
-
-                                {slide.sourceFile && (
-                                  <div className="mt-2 flex items-center gap-1.5 truncate font-mono text-[9px] text-vellum-500">
-                                    <FileText className="h-2.5 w-2.5 shrink-0 opacity-70" />
-                                    <span className="truncate">{slide.sourceFile}</span>
-                                  </div>
-                                )}
                               </button>
                             );
                           })}
                         </div>
-                      </div>
-                    </article>
-                  );
-                })
+                      </section>
+                    );
+                  })}
+                </div>
               )}
             </div>
 
-            {/* Right: Sticky Station Briefing & Summon Plaque (5 cols) */}
+            {/* Right Column (4–5 cols): Sticky Printed Examination Slip */}
             <aside className="lg:col-span-5 xl:col-span-4">
-              <div className="sticky top-[4.25rem] max-h-[calc(100vh-5rem)] space-y-4 overflow-y-auto pr-0.5">
-                <div
-                  className={`corner-brackets p-5 transition-all duration-500 ${
-                    isImpossible
-                      ? 'plaque-surface-impossible corner-brackets-crimson'
-                      : 'plaque-surface'
-                  }`}
-                >
-                  <div className="flex items-center justify-between border-b border-brass-500/20 pb-2.5 font-mono text-[10px] tracking-[0.22em] uppercase">
-                    <span className={isImpossible ? 'text-arterial-400' : 'text-brass-300'}>
-                      STATION BRIEFING
-                    </span>
-                    <span className="text-vellum-500">
+              <div className="sticky top-[4.5rem] space-y-3">
+                <div className="border border-ink/20 bg-paper-bright p-5 shadow-sheet">
+                  {/* Slip Header */}
+                  <div className="flex items-center justify-between border-b border-ink/15 pb-2.5 font-mono text-[10px] tracking-[0.16em] uppercase">
+                    <span className="font-medium text-ink">Examination Slip</span>
+                    <span className="text-ink-faint">
                       {selectedLecturer?.departmentCode || 'MB II'}
                     </span>
                   </div>
 
                   {selectedLecturer && selectedSlide ? (
                     <>
+                      {/* Presiding Examiner */}
                       <div className="mt-3">
-                        <div className="font-mono text-[9px] tracking-[0.18em] text-vellum-500 uppercase">
-                          PRESIDING EXAMINER
+                        <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                          Presiding Examiner
                         </div>
-                        <div className="mt-0.5 font-serif text-2xl font-medium leading-tight text-vellum-50">
+                        <div className="mt-0.5 font-display text-[1.55rem] leading-tight text-ink">
                           {selectedLecturer.name}
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10px] text-vellum-400">
-                          <span className="inline-flex items-center gap-1">
-                            <Mic className="h-3 w-3 text-brass-400" />
-                            Voice: {selectedLecturer.voiceProfile?.geminiVoice || 'Natural'}
-                          </span>
-                          <span className="text-brass-600/50">·</span>
-                          <span className="truncate">{selectedLecturer.hallRoom}</span>
+                        <div className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
+                          Voice: {selectedLecturer.voiceProfile?.geminiVoice || 'Natural'} ·{' '}
+                          {selectedLecturer.hallRoom}
                         </div>
                       </div>
 
-                      {/* Armed Slide Details */}
-                      <div className="mt-3.5 border border-brass-500/20 bg-obsidian-950/75 p-3.5">
-                        <div className="flex items-center justify-between gap-2 font-mono text-[9px] tracking-[0.18em] text-brass-400 uppercase">
-                          <span>ARMED LECTURE SLIDE</span>
+                      {/* Selected Slide Summary */}
+                      <div className="mt-3.5 border-t border-ink/15 pt-3">
+                        <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                          <span>Selected Slide</span>
                           <span>{selectedSlide.block}</span>
                         </div>
-                        <div className="mt-1 font-serif text-lg font-medium leading-snug text-vellum-100">
+                        <div className="mt-1 font-editorial text-[1.05rem] font-medium leading-snug text-ink">
                           {selectedSlide.title}
                         </div>
-                        <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-vellum-400">
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
                           {selectedSlide.summary}
                         </p>
-                        {selectedSlide.exhibit?.type && (
-                          <div className="mt-2.5 flex items-center gap-1.5 border-t border-brass-500/15 pt-2 font-mono text-[10px] text-formalin-400">
-                            <FlaskConical className="h-3 w-3 shrink-0" />
-                            <span className="truncate">
-                              Desk Exhibit:{' '}
-                              {EXHIBIT_BADGES[selectedSlide.exhibit.type] ||
-                                selectedSlide.exhibit.title}
-                            </span>
+                        {exhibitLabel && (
+                          <div className="mt-2 font-mono text-[10px] text-sage">
+                            Desk Exhibit: {exhibitLabel}
                           </div>
                         )}
                       </div>
 
-                      {/* Difficulty Tier Selector */}
-                      <div className="mt-3.5">
-                        <div className="mb-1.5 font-mono text-[10px] tracking-[0.2em] text-vellum-400 uppercase">
-                          SELECT EXAMINATION ATMOSPHERE
+                      {/* 3-Segment Difficulty Toggle */}
+                      <div className="mt-3.5 border-t border-ink/15 pt-3">
+                        <div className="mb-1.5 font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                          Difficulty
                         </div>
-                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
+                        <div className="grid grid-cols-3 border border-ink/20 divide-x divide-ink/20">
                           {DIFFICULTIES.map((d) => {
                             const active = difficulty === d.id;
                             const imp = d.id === 'impossible';
@@ -524,25 +458,25 @@ export default function ExaminationBoard({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => setDifficulty(d.id)}
-                                className={`border px-1.5 py-2 text-center transition sm:px-2.5 ${
+                                className={`px-2 py-2 text-center transition-colors ${
                                   active
                                     ? imp
-                                      ? 'border-arterial-400 bg-arterial-600/35 text-vellum-50 ring-1 ring-arterial-400 shadow-arterial'
-                                      : 'border-brass-300 bg-brass-500/25 text-vellum-50 ring-1 ring-brass-300/80'
-                                    : 'border-obsidian-600 bg-obsidian-950/75 text-vellum-400 opacity-70 hover:border-brass-500/45 hover:opacity-100'
+                                      ? 'bg-vermilion text-paper'
+                                      : 'bg-ink text-paper'
+                                    : 'bg-transparent text-ink-muted hover:bg-paper-alt hover:text-ink'
                                 }`}
                               >
-                                <div className="truncate font-mono text-[10px] font-semibold tracking-[0.06em] uppercase sm:text-[11px] sm:tracking-[0.12em]">
+                                <div className="font-mono text-[11px] font-medium tracking-[0.06em] uppercase">
                                   {d.label}
                                 </div>
                                 <div className="mt-0.5 font-mono text-[9px] opacity-75">
-                                  {d.sub.split('·')[1]?.trim()}
+                                  {d.turns}
                                 </div>
                               </button>
                             );
                           })}
                         </div>
-                        <p className="mt-1.5 text-[11px] leading-snug text-vellum-400">
+                        <p className="mt-1.5 text-xs leading-snug text-ink-muted">
                           {DIFFICULTIES.find((d) => d.id === difficulty)?.desc}
                         </p>
                       </div>
@@ -551,46 +485,47 @@ export default function ExaminationBoard({
                       <div className="mt-3.5">
                         <label
                           htmlFor="candidate-name-input"
-                          className="block font-mono text-[9px] tracking-[0.2em] text-vellum-500 uppercase"
+                          className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
                         >
-                          CANDIDATE NAME (FOR MARKING SHEET)
+                          Candidate Name (Optional)
                         </label>
                         <input
                           id="candidate-name-input"
                           type="text"
                           value={studentName}
                           onChange={(e) => onChangeStudentName(e.target.value)}
-                          placeholder="e.g., Candidate O. Adeyemi"
-                          className="mt-1 w-full border border-brass-500/20 bg-obsidian-950/80 px-3 py-1.5 text-xs text-vellum-100 placeholder-vellum-500/60 focus:border-brass-300 focus:outline-none"
+                          placeholder="e.g., O. Adeyemi"
+                          className="mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
                         />
                       </div>
 
                       {startError && (
-                        <div className="mt-3 border border-arterial-500/40 bg-arterial-900/25 p-2.5 text-xs text-arterial-400">
+                        <div className="mt-2.5 border-l-2 border-vermilion bg-vermilion-soft px-3 py-2 text-xs text-vermilion">
                           {startError}
                         </div>
                       )}
 
-                      {/* Summon Examiner CTA */}
+                      {/* Primary Begin CTA */}
                       <button
                         type="button"
                         disabled={startingViva}
-                        onClick={handleSummonClick}
-                        className={`mt-4 flex w-full items-center justify-center gap-2.5 border px-5 py-3.5 font-mono text-xs font-semibold tracking-[0.2em] uppercase transition-all duration-300 disabled:opacity-55 ${
+                        onClick={handleBeginClick}
+                        className={`mt-4 flex w-full items-center justify-center gap-2.5 px-5 py-3 text-sm font-medium text-paper transition-colors disabled:opacity-50 ${
                           isImpossible
-                            ? 'border-arterial-400 bg-arterial-600 text-vellum-50 shadow-arterial hover:bg-arterial-500'
-                            : 'border-brass-300/80 bg-brass-500 text-obsidian-950 shadow-brass hover:bg-brass-300'
+                            ? 'bg-vermilion hover:bg-vermilion-dark'
+                            : 'bg-ink hover:bg-vermilion'
                         }`}
                       >
                         {startingViva ? (
                           <>
-                            <Sparkles className="h-4 w-4 animate-spin" />
-                            Summoning Examiner...
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            <span>Preparing Examination Desk...</span>
                           </>
                         ) : (
                           <>
                             <span>
-                              Summon Examiner ({isImpossible ? 'IMPOSSIBLE' : difficulty})
+                              Begin Spoken Viva
+                              {isImpossible ? ' — Impossible' : ''}
                             </span>
                             <ArrowRight className="h-4 w-4" />
                           </>
@@ -598,42 +533,55 @@ export default function ExaminationBoard({
                       </button>
                     </>
                   ) : (
-                    <p className="py-8 text-center text-xs text-vellum-500">
-                      Select any lecturer slide deck on the left to arm the examination desk.
+                    <p className="py-10 text-center text-sm text-ink-muted">
+                      Select any lecture slide on the left to prepare your examination slip.
                     </p>
                   )}
                 </div>
 
-                {/* Recent Viva History Ledger */}
+                {/* Quiet Collapsible Recent Scores */}
                 {history.length > 0 && (
-                  <div className="border border-brass-500/18 bg-obsidian-900/65 p-5">
-                    <div className="mb-3 flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-vellum-400 uppercase">
-                      <History className="h-3.5 w-3.5 text-brass-400" />
-                      Recent Examination Dockets ({history.length})
-                    </div>
-                    <div className="space-y-2.5">
-                      {history.slice(0, 4).map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between gap-3 border-b border-brass-500/10 pb-2 last:border-b-0 last:pb-0"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate text-xs font-medium text-vellum-200">
-                              {item.slideTitle}
+                  <div className="border-t border-ink/15 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => setShowHistory((s) => !s)}
+                      className="flex w-full items-center justify-between font-mono text-[11px] tracking-[0.08em] text-ink-muted uppercase hover:text-ink"
+                    >
+                      <span>Recent Scores ({history.length})</span>
+                      {showHistory ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+
+                    {showHistory && (
+                      <div className="mt-3 divide-y divide-ink/10">
+                        {history.slice(0, 5).map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-baseline justify-between gap-3 py-2.5"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-xs font-medium text-ink">
+                                {item.slideTitle}
+                              </div>
+                              <div className="truncate font-mono text-[10px] text-ink-faint">
+                                {item.lecturerName} · {item.difficulty}
+                              </div>
                             </div>
-                            <div className="truncate font-mono text-[9px] text-vellum-500 uppercase">
-                              {item.lecturerName} · {item.difficulty}
+                            <div className="shrink-0 text-right font-mono">
+                              <span className="text-xs font-medium tabular-nums text-ink">
+                                {item.overallScore}%
+                              </span>
+                              <span className="ml-1.5 text-[10px] text-ink-faint">
+                                {item.band}
+                              </span>
                             </div>
                           </div>
-                          <div className="shrink-0 text-right font-mono">
-                            <div className="text-xs font-semibold text-brass-300">
-                              {item.overallScore}%
-                            </div>
-                            <div className="text-[9px] text-vellum-500">{item.band}</div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -641,6 +589,55 @@ export default function ExaminationBoard({
           </div>
         )}
       </div>
+
+      {/* Mobile Sticky Bottom Quick-Launch Bar */}
+      {!loading && !error && selectedLecturer && selectedSlide && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper-bright/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="truncate font-mono text-[10px] text-ink-faint uppercase">
+                {selectedLecturer.name}
+              </div>
+              <div className="truncate text-xs font-medium text-ink">
+                {selectedSlide.title}
+              </div>
+              <div className="mt-1 flex items-center gap-1.5">
+                {DIFFICULTIES.map((d) => {
+                  const active = difficulty === d.id;
+                  const imp = d.id === 'impossible';
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setDifficulty(d.id)}
+                      className={`px-1.5 py-0.5 font-mono text-[9px] uppercase transition-colors ${
+                        active
+                          ? imp
+                            ? 'bg-vermilion text-paper'
+                            : 'bg-ink text-paper'
+                          : 'border border-ink/20 text-ink-muted'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={startingViva}
+              onClick={handleBeginClick}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-xs font-medium text-paper disabled:opacity-50 ${
+                isImpossible ? 'bg-vermilion' : 'bg-ink'
+              }`}
+            >
+              <span>{startingViva ? 'Starting...' : 'Begin Viva'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

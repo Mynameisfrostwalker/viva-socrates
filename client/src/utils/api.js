@@ -1,4 +1,11 @@
 const API_KEY_STORAGE = 'viva_socrates_gemini_key';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+function buildApiUrl(path) {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE}${normalizedPath}`;
+}
 
 export function getStoredApiKey() {
   try {
@@ -39,7 +46,7 @@ async function requestJson(path, { method = 'GET', body, timeoutMs = 24000, apiK
   }
 
   try {
-    const res = await fetch(path, {
+    const res = await fetch(buildApiUrl(path), {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,

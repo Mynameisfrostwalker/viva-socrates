@@ -1,18 +1,18 @@
 {
   "curriculum": "University of Ibadan MBBS 2K25 MB II (Pathology & Pharmacology)",
   "institution": "College of Medicine, University of Ibadan / University College Hospital (UCH), Ibadan",
-  "generatedAt": "2026-12-09T17:24:19.283Z",
-  "totalLecturers": 20,
-  "totalSlides": 55,
+  "generatedAt": "2026-12-09T17:55:00.000Z",
+  "totalLecturers": 21,
+  "totalSlides": 56,
   "realNamedLecturersCount": 16,
-  "subSpecialtyExaminersCount": 4,
+  "subSpecialtyExaminersCount": 5,
   "includesImmunology": true,
   "departments": {
     "chem-path": {
-      "label": "Chemical Pathology",
-      "code": "CHEM",
-      "lecturers": 4,
-      "slides": 11,
+      "label": "Chemical Pathology & Immunology",
+      "code": "CHEM & IMM",
+      "lecturers": 5,
+      "slides": 13,
       "realLecturers": [
         "Dr. M. A. Kuti",
         "Dr. Eluyera",
@@ -43,10 +43,10 @@
       ]
     },
     "mmp": {
-      "label": "Microbiology & Immunology",
+      "label": "Medical Microbiology & Parasitology",
       "code": "MMP",
       "lecturers": 4,
-      "slides": 12,
+      "slides": 11,
       "realLecturers": [
         "Dr. Olufunmilola B. Makanjuola",
         "Dr. M. O. Adewumi"

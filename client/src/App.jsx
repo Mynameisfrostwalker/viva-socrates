@@ -1,6 +1,20 @@
-import React, { useState, useEffect, useCallback, Component } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, Component } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Loader2 } from 'lucide-react';
+import Navbar from './components/Navbar.jsx';
+import FoyerLanding from './components/FoyerLanding.jsx';
+import ExaminationBoard from './components/ExaminationBoard.jsx';
+import VivaChamber from './components/VivaChamber.jsx';
+import AutopsyReport from './components/AutopsyReport.jsx';
+import CalibrationModal from './components/CalibrationModal.jsx';
+import { useSessionStore } from './hooks/useSessionStore.js';
+import { useVoiceViva } from './hooks/useVoiceViva.js';
+import {
+  fetchHealth,
+  fetchLecturers,
+  startViva,
+  debriefViva,
+} from './utils/api.js';
 
 class StageErrorBoundary extends Component {
   constructor(props) {
@@ -18,12 +32,12 @@ class StageErrorBoundary extends Component {
   render() {
     if (this.state.error) {
       return (
-        <div className="mx-auto my-16 max-w-xl border border-arterial-500/45 bg-obsidian-900 p-8 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-arterial-400" />
-          <h2 className="mt-4 font-serif text-3xl text-vellum-50">
-            Examination Chamber Interrupted
+        <div className="mx-auto my-20 max-w-xl border-l-2 border-vermilion bg-paper-alt p-8 text-ink">
+          <AlertTriangle className="h-6 w-6 text-vermilion" />
+          <h2 className="mt-4 font-display text-3xl text-ink">
+            Examination Interrupted
           </h2>
-          <p className="mt-2 font-mono text-xs text-vellum-400">
+          <p className="mt-2 font-mono text-xs text-ink-muted">
             {this.state.error?.message || 'An unexpected rendering issue occurred.'}
           </p>
           <button
@@ -32,7 +46,7 @@ class StageErrorBoundary extends Component {
               this.setState({ error: null });
               this.props.onRecover?.();
             }}
-            className="mt-6 border border-brass-400/70 bg-brass-500/20 px-5 py-2.5 font-mono text-xs tracking-[0.18em] text-brass-300 uppercase hover:bg-brass-500 hover:text-obsidian-950"
+            className="mt-6 bg-ink px-5 py-2.5 text-xs font-medium text-paper hover:bg-vermilion"
           >
             Return to Examination Board
           </button>
@@ -42,20 +56,8 @@ class StageErrorBoundary extends Component {
     return this.props.children;
   }
 }
-import Navbar from './components/Navbar.jsx';
-import FoyerLanding from './components/FoyerLanding.jsx';
-import ExaminationBoard from './components/ExaminationBoard.jsx';
-import VivaChamber from './components/VivaChamber.jsx';
-import AutopsyReport from './components/AutopsyReport.jsx';
-import CalibrationModal from './components/CalibrationModal.jsx';
-import { useSessionStore } from './hooks/useSessionStore.js';
-import { useVoiceViva } from './hooks/useVoiceViva.js';
-import {
-  fetchHealth,
-  fetchLecturers,
-  startViva,
-  debriefViva,
-} from './utils/api.js';
+
+const EASE = [0.19, 1, 0.22, 1];
 
 export default function App() {
   const {
@@ -72,6 +74,7 @@ export default function App() {
 
   const [screen, setScreen] = useState('foyer'); // 'foyer' | 'board' | 'chamber' | 'autopsy'
   const [boardDifficulty, setBoardDifficulty] = useState('normal');
+  const [boardDepartment, setBoardDepartment] = useState('all');
   const [calibrationOpen, setCalibrationOpen] = useState(false);
 
   const [health, setHealth] = useState(null);
@@ -93,6 +96,14 @@ export default function App() {
     serverHasGeminiKey: Boolean(health?.serverHasGeminiKey),
     clientApiKey: apiKey,
   });
+
+  const departmentCounts = useMemo(() => {
+    const counts = {};
+    lecturers.forEach((l) => {
+      counts[l.department] = (counts[l.department] || 0) + 1;
+    });
+    return counts;
+  }, [lecturers]);
 
   const loadCatalogAndHealth = useCallback(async () => {
     setCatalogLoading(true);
@@ -122,7 +133,7 @@ export default function App() {
       }
     } catch (err) {
       setCatalogError(
-        err?.message || 'Unable to load the UI MB II lecturer catalog.'
+        err?.message || 'Unable to load the University of Ibadan MB II examiner index.'
       );
     } finally {
       setCatalogLoading(false);
@@ -169,16 +180,40 @@ export default function App() {
         });
         setAutopsyReport(null);
         setScreen('chamber');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       } catch (err) {
         setStartError(
-          err?.message || 'Could not summon the examiner. Please retry.'
+          err?.message || 'Could not start the oral examination. Please retry.'
         );
       } finally {
         setStartingViva(false);
       }
     },
     [prefs.studentName, voice]
+  );
+
+  const handleRandomVivaFromFoyer = useCallback(
+    (difficulty = 'normal') => {
+      if (!lecturers.length) {
+        setBoardDifficulty(difficulty);
+        setBoardDepartment('all');
+        handleNavigate('board');
+        return;
+      }
+      const randLec = lecturers[Math.floor(Math.random() * lecturers.length)];
+      const slides = randLec?.slides || [];
+      if (!slides.length) {
+        handleNavigate('board');
+        return;
+      }
+      const randSlide = slides[Math.floor(Math.random() * slides.length)];
+      handleSummonExaminer({
+        lecturer: randLec,
+        slide: randSlide,
+        difficulty,
+      });
+    },
+    [lecturers, handleSummonExaminer]
   );
 
   const handleConcludeViva = useCallback(
@@ -200,9 +235,8 @@ export default function App() {
         });
 
         setScreen('autopsy');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo(0, 0);
       } catch (err) {
-        // Fallback minimal docket if server unreachable during debrief
         setAutopsyReport({
           overallScore: 0,
           band: 'Incomplete',
@@ -219,6 +253,7 @@ export default function App() {
         });
         setAutopsyMeta({ lecturer, slide, difficulty, elapsedSeconds });
         setScreen('autopsy');
+        window.scrollTo(0, 0);
       } finally {
         setConcluding(false);
       }
@@ -226,16 +261,19 @@ export default function App() {
     [voice, recordVivaResult]
   );
 
+  const inChamber = screen === 'chamber';
+
   return (
-    <div className="relative min-h-screen bg-obsidian-950 text-vellum-100">
-      {/* Archival Copperplate Grain Overlay */}
-      <div className="archival-grain" aria-hidden="true" />
+    <div
+      className={`relative min-h-screen transition-colors duration-300 ${
+        inChamber ? 'bg-chamber text-paper' : 'bg-paper text-ink'
+      }`}
+    >
+      {!inChamber && <div className="paper-grain" aria-hidden="true" />}
 
       <Navbar
         screen={screen}
         onNavigate={handleNavigate}
-        health={health}
-        hasClientKey={Boolean(apiKey)}
         soundEnabled={prefs.soundEnabled}
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenCalibration={() => setCalibrationOpen(true)}
@@ -252,18 +290,28 @@ export default function App() {
           {screen === 'foyer' && (
             <motion.div
               key="foyer"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.25, ease: EASE }}
             >
               <FoyerLanding
                 stats={catalogStats}
+                departmentCounts={departmentCounts}
                 soundEnabled={prefs.soundEnabled}
-                onEnterBoard={() => handleNavigate('board')}
-                onQuickStartMode={(mode) => {
-                  setBoardDifficulty(mode);
+                onEnterBoard={() => {
+                  setBoardDepartment('all');
                   handleNavigate('board');
                 }}
+                onSelectDepartment={(deptId) => {
+                  setBoardDepartment(deptId);
+                  handleNavigate('board');
+                }}
+                onQuickStartMode={(mode) => {
+                  setBoardDifficulty(mode);
+                  setBoardDepartment('all');
+                  handleNavigate('board');
+                }}
+                onRandomViva={handleRandomVivaFromFoyer}
                 onOpenCalibration={() => setCalibrationOpen(true)}
               />
             </motion.div>
@@ -272,9 +320,9 @@ export default function App() {
           {screen === 'board' && (
             <motion.div
               key="board"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.25, ease: EASE }}
             >
               <ExaminationBoard
                 lecturers={lecturers}
@@ -282,6 +330,7 @@ export default function App() {
                 error={catalogError}
                 onRetryLoad={loadCatalogAndHealth}
                 initialDifficulty={boardDifficulty}
+                initialDepartment={boardDepartment}
                 studentName={prefs.studentName}
                 onChangeStudentName={(val) => updatePrefs({ studentName: val })}
                 onSummonExaminer={handleSummonExaminer}
@@ -296,9 +345,9 @@ export default function App() {
           {screen === 'chamber' && activeSession && (
             <motion.div
               key={`chamber-${activeSession.sessionState?.sessionId || activeSession.slide?.id}`}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.28, ease: EASE }}
             >
               <VivaChamber
                 initialSession={activeSession}
@@ -315,9 +364,9 @@ export default function App() {
           {screen === 'autopsy' && autopsyReport && (
             <motion.div
               key="autopsy"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.28, ease: EASE }}
             >
               <AutopsyReport
                 report={autopsyReport}
@@ -349,21 +398,21 @@ export default function App() {
         </StageErrorBoundary>
       </main>
 
-      {/* Debrief Generation Overlay */}
+      {/* Marking Sheet Compilation Overlay */}
       <AnimatePresence>
         {concluding && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-obsidian-950/90 backdrop-blur-md"
+            className="fixed inset-0 z-[65] flex flex-col items-center justify-center bg-chamber/95 px-6 text-center text-paper"
           >
-            <Sparkles className="h-8 w-8 animate-spin text-brass-300" />
-            <div className="mt-4 font-serif text-3xl font-light text-vellum-50">
-              Compiling Examiner&apos;s Marking Sheet...
+            <Loader2 className="h-7 w-7 animate-spin text-paper/80" />
+            <div className="mt-5 font-display text-3xl text-paper">
+              Compiling Marking Sheet...
             </div>
-            <div className="mt-2 font-mono text-[10px] tracking-[0.24em] text-brass-400 uppercase">
-              UNSEALING SLIDE AUDIT &amp; DISTINCTION MODEL ANSWERS
+            <div className="mt-2 font-mono text-[11px] tracking-[0.14em] text-paper/55 uppercase">
+              Unsealing slide audit and model answers
             </div>
           </motion.div>
         )}

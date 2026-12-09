@@ -21,14 +21,47 @@ const app = express();
 
 app.disable('x-powered-by');
 
-app.use(
-  cors({
-    origin: true,
+let cachedOriginsRaw = null;
+let cachedAllowedOrigins = [];
+
+function parseAllowedOrigins() {
+  const raw = String(process.env.ALLOWED_ORIGINS || '').trim();
+  if (raw !== cachedOriginsRaw) {
+    cachedOriginsRaw = raw;
+    cachedAllowedOrigins = raw
+      ? raw
+          .split(',')
+          .map((item) => item.trim().replace(/\/+$/, ''))
+          .filter(Boolean)
+      : [];
+  }
+  return cachedAllowedOrigins;
+}
+
+export function buildCorsOptions() {
+  const allowedList = parseAllowedOrigins();
+  const allowAll = allowedList.length === 0 || allowedList.includes('*');
+
+  return {
+    origin: allowAll
+      ? '*'
+      : (origin, callback) => {
+          if (!origin) return callback(null, true);
+          const normalized = origin.replace(/\/+$/, '');
+          return callback(null, allowedList.includes(normalized));
+        },
     credentials: false,
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'x-gemini-api-key', 'Authorization'],
-  })
-);
+  };
+}
+
+const corsMiddleware = cors((_req, callback) => {
+  callback(null, buildCorsOptions());
+});
+
+app.use(corsMiddleware);
+app.options('*', corsMiddleware);
 
 app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));

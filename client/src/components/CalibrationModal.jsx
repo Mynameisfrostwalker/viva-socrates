@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  KeyRound,
   Eye,
   EyeOff,
   CheckCircle2,
@@ -12,10 +11,11 @@ import {
   MicOff,
   Download,
   RefreshCw,
-  Monitor,
 } from 'lucide-react';
 import { fetchHealth } from '../utils/api.js';
 import { playExamBell } from '../utils/soundscape.js';
+
+const EASE = [0.19, 1, 0.22, 1];
 
 export default function CalibrationModal({
   open,
@@ -36,7 +36,6 @@ export default function CalibrationModal({
   const [testingConn, setTestingConn] = useState(false);
   const [connFeedback, setConnFeedback] = useState(null);
 
-  // Live microphone test meter state
   const [micTesting, setMicTesting] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [micTestError, setMicTestError] = useState('');
@@ -97,8 +96,8 @@ export default function CalibrationModal({
         setConnFeedback({
           ok: true,
           text: hasKey
-            ? `Verified · ${data?.lecturerCount || 0} consultants & ${data?.slideCount || 0} slides ready · Gemini Live (${data?.model || '2.5 Flash'}) active.`
-            : `Connected · ${data?.lecturerCount || 0} consultants & ${data?.slideCount || 0} slides ready · Running Slide-Grounded Offline Socratic Engine.`,
+            ? `Verified · ${data?.lecturerCount || 0} examiners & ${data?.slideCount || 0} slides ready · Gemini Live (${data?.model || '2.5 Flash'}) active.`
+            : `Connected · ${data?.lecturerCount || 0} examiners & ${data?.slideCount || 0} slides ready · Running built-in slide-grounded engine.`,
         });
       }
     } catch (err) {
@@ -114,7 +113,7 @@ export default function CalibrationModal({
   const handleTestVoice = () => {
     playExamBell('normal', prefs.soundEnabled);
     voice.speak({
-      text: 'Good morning, candidate. Take a breath, examine the anion gap on your sheet, and defend your biochemical reasoning.',
+      text: 'Good morning. Examine the anion gap on your sheet and defend your biochemical reasoning from first principles.',
       lecturer: {
         voiceProfile: {
           gender: 'male',
@@ -177,8 +176,8 @@ export default function CalibrationModal({
   const statusLabel = serverHasKey
     ? 'Gemini Live (Server Key)'
     : clientHasKey
-    ? 'Gemini Live (Personal BYOK)'
-    : 'Offline Socratic Engine (No Gemini Key)';
+    ? 'Gemini Live (Personal Key)'
+    : 'Offline Slide-Grounded Engine';
 
   return (
     <AnimatePresence>
@@ -188,92 +187,100 @@ export default function CalibrationModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian-950/85 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/55 p-4 backdrop-blur-[2px]"
         >
           <motion.div
-            initial={{ opacity: 0, y: 18, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.25 }}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.22, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="corner-brackets plaque-surface flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calibration-title"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border border-ink/20 bg-paper text-ink shadow-sheet"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-brass-500/20 px-6 py-4">
+            <div className="flex items-start justify-between border-b border-ink/15 px-7 py-5">
               <div>
-                <div className="font-mono text-[10px] tracking-[0.24em] text-brass-400 uppercase">
-                  STUDIO &amp; ENGINE CALIBRATION
+                <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+                  Settings
                 </div>
-                <h2 className="mt-0.5 font-serif text-2xl font-medium text-vellum-50">
-                  Voice Studio, Gemini API &amp; App Setup
+                <h2
+                  id="calibration-title"
+                  className="mt-0.5 font-display text-3xl text-ink"
+                >
+                  Voice, Gemini API &amp; Audio
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={onClose}
-                className="border border-brass-500/25 p-2 text-vellum-300 hover:border-brass-300 hover:text-vellum-50"
+                aria-label="Close settings"
+                className="p-1.5 text-ink-muted transition-colors hover:text-ink"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            {/* Scrollable Body */}
-            <div className="space-y-6 overflow-y-auto px-6 py-5">
-              {/* 1. Live Backend Status Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border border-brass-500/20 bg-obsidian-950/80 p-4">
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`h-2.5 w-2.5 rounded-full ${
-                      serverHasKey || clientHasKey
-                        ? 'bg-formalin-400 shadow-[0_0_10px_#82A896]'
-                        : 'bg-brass-400'
-                    }`}
-                  />
-                  <div>
-                    <div className="font-mono text-[10px] tracking-[0.18em] text-vellum-400 uppercase">
-                      ENGINE STATUS
-                    </div>
-                    <div className="text-xs font-medium text-vellum-100">
-                      {statusLabel}
-                    </div>
+            {/* Body */}
+            <div className="space-y-7 overflow-y-auto px-7 py-6">
+              {/* 1. Live Backend Status */}
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ink/15 pb-5">
+                <div>
+                  <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                    Backend Status
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-sm font-medium text-ink">
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        serverHasKey || clientHasKey ? 'bg-sage' : 'bg-ink-faint'
+                      }`}
+                    />
+                    <span>{statusLabel}</span>
                   </div>
                 </div>
-                <div className="font-mono text-[10px] text-vellum-500">
-                  {health?.lecturerCount ?? '—'} Lecturers · {health?.slideCount ?? '—'} Slides
+                <div className="font-mono text-xs tabular-nums text-ink-muted">
+                  {health?.lecturerCount ?? '—'} Examiners · {health?.slideCount ?? '—'} Slides
                 </div>
               </div>
 
-              {/* 2. Personal Gemini API Key (BYOK) */}
+              {/* 2. Personal Gemini API Key */}
               <div>
-                <div className="mb-2 flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-brass-300 uppercase">
-                  <KeyRound className="h-3.5 w-3.5" />
-                  GEMINI API KEY (OPTIONAL PERSONAL BYOK)
-                </div>
-                <p className="mb-3 text-xs leading-relaxed text-vellum-400">
-                  Stored locally in your browser only and forwarded via{' '}
-                  <code className="font-mono text-[11px] text-vellum-200">
-                    x-gemini-api-key
-                  </code>
-                  . Enables Gemini 2.5 Flash Socratic reasoning, Gemini Neural Examiner
-                  Voices, and Gemini medical audio transcription. Without a key, the
-                  built-in slide-grounded Socratic engine still works 100% offline.
+                <label
+                  htmlFor="gemini-api-key-input"
+                  className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
+                >
+                  Gemini API Key (Optional BYOK)
+                </label>
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                  Stored locally in your browser only and sent via{' '}
+                  <code className="font-mono text-ink">x-gemini-api-key</code>. Enables
+                  Gemini 2.5 Flash reasoning, neural examiner voices, and medical audio
+                  transcription. Without a key, the built-in slide engine still runs.
                 </p>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
                   <div className="relative flex-1">
                     <input
+                      id="gemini-api-key-input"
                       type={showKey ? 'text' : 'password'}
                       value={keyDraft}
                       onChange={(e) => setKeyDraft(e.target.value)}
                       placeholder="AIzaSy..."
-                      className="w-full border border-brass-500/25 bg-obsidian-950 py-2.5 pl-3 pr-9 font-mono text-xs text-vellum-100 placeholder-vellum-500/60 focus:border-brass-300 focus:outline-none"
+                      className="w-full border border-ink/25 bg-paper-bright py-2.5 pl-3 pr-9 font-mono text-xs text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-vellum-500 hover:text-vellum-200"
+                      aria-label={showKey ? 'Hide API key' : 'Show API key'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink"
                     >
-                      {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {showKey ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
                     </button>
                   </div>
 
@@ -281,10 +288,12 @@ export default function CalibrationModal({
                     type="button"
                     disabled={testingConn}
                     onClick={handleSaveAndTestKey}
-                    className="inline-flex items-center justify-center gap-1.5 border border-brass-300/70 bg-brass-500/15 px-4 py-2.5 font-mono text-[10px] tracking-[0.18em] text-brass-300 uppercase hover:bg-brass-500 hover:text-obsidian-950 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 bg-ink px-4 py-2.5 text-xs font-medium text-paper transition-colors hover:bg-vermilion disabled:opacity-50"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${testingConn ? 'animate-spin' : ''}`} />
-                    Save &amp; Test
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${testingConn ? 'animate-spin' : ''}`}
+                    />
+                    <span>Save &amp; Test</span>
                   </button>
 
                   {clientHasKey && (
@@ -293,9 +302,12 @@ export default function CalibrationModal({
                       onClick={() => {
                         setKeyDraft('');
                         onSaveApiKey('');
-                        setConnFeedback({ ok: true, text: 'Personal API key cleared from browser.' });
+                        setConnFeedback({
+                          ok: true,
+                          text: 'Personal API key cleared from this browser.',
+                        });
                       }}
-                      className="border border-arterial-500/35 px-3 py-2.5 font-mono text-[10px] tracking-[0.15em] text-arterial-400 uppercase hover:bg-arterial-900/30"
+                      className="border border-vermilion/40 px-3 py-2.5 text-xs font-medium text-vermilion hover:bg-vermilion hover:text-paper"
                     >
                       Clear
                     </button>
@@ -304,81 +316,87 @@ export default function CalibrationModal({
 
                 {connFeedback && (
                   <div
-                    className={`mt-2.5 flex items-center gap-2 border px-3 py-2 text-xs ${
+                    className={`mt-3 flex items-start gap-2 border-l-2 px-3 py-2 text-xs ${
                       connFeedback.ok
-                        ? 'border-formalin-500/40 bg-formalin-500/10 text-formalin-400'
-                        : 'border-arterial-500/40 bg-arterial-900/25 text-arterial-400'
+                        ? 'border-sage bg-sage-soft text-sage'
+                        : 'border-vermilion bg-vermilion-soft text-vermilion'
                     }`}
                   >
                     {connFeedback.ok ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     ) : (
-                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                     )}
                     <span>{connFeedback.text}</span>
                   </div>
                 )}
               </div>
 
-              {/* 3. Voice Synthesis & Speech Recognition */}
-              <div className="space-y-4 border-t border-brass-500/18 pt-5">
-                <div className="font-mono text-[10px] tracking-[0.2em] text-brass-300 uppercase">
-                  EXAMINER VOICE &amp; LISTENING STUDIO
-                </div>
-
+              {/* 3. Voice & Speech Recognition */}
+              <div className="space-y-5 border-t border-ink/15 pt-6">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {/* TTS Engine */}
                   <div>
-                    <label className="block font-mono text-[10px] tracking-[0.16em] text-vellum-400 uppercase">
-                      EXAMINER VOICE ENGINE
+                    <label
+                      htmlFor="voice-engine-select"
+                      className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
+                    >
+                      Voice Engine
                     </label>
                     <select
+                      id="voice-engine-select"
                       value={prefs.voiceEngine}
                       onChange={(e) => onUpdatePrefs({ voiceEngine: e.target.value })}
-                      className="mt-1.5 w-full border border-brass-500/25 bg-obsidian-950 px-3 py-2 text-xs text-vellum-100 focus:border-brass-300 focus:outline-none"
+                      className="mt-1.5 w-full border border-ink/25 bg-paper-bright px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
                     >
-                      <option value="auto">Auto (Gemini Neural → Browser Fallback)</option>
-                      <option value="browser">Browser Speech Only (Zero Latency)</option>
+                      <option value="auto">Auto (Gemini → Browser fallback)</option>
+                      <option value="browser">Browser Speech Only</option>
                     </select>
                   </div>
 
-                  {/* STT Engine */}
                   <div>
-                    <label className="block font-mono text-[10px] tracking-[0.16em] text-vellum-400 uppercase">
-                      SPEECH RECOGNITION (STT)
+                    <label
+                      htmlFor="stt-mode-select"
+                      className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
+                    >
+                      Speech Recognition (STT)
                     </label>
                     <select
+                      id="stt-mode-select"
                       value={prefs.sttMode}
                       onChange={(e) => onUpdatePrefs({ sttMode: e.target.value })}
-                      className="mt-1.5 w-full border border-brass-500/25 bg-obsidian-950 px-3 py-2 text-xs text-vellum-100 focus:border-brass-300 focus:outline-none"
+                      className="mt-1.5 w-full border border-ink/25 bg-paper-bright px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
                     >
-                      <option value="auto">Auto (Live Web Speech → Gemini Fallback)</option>
-                      <option value="gemini">Gemini Medical Audio STT (Highest Medical Accuracy)</option>
+                      <option value="auto">Auto (Web Speech → Gemini fallback)</option>
+                      <option value="gemini">Gemini Medical Audio STT</option>
                     </select>
                   </div>
                 </div>
 
-                {/* Browser Voice Selector + Sample Button */}
+                {/* Browser Voice + Sample */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <label className="font-mono text-[10px] tracking-[0.16em] text-vellum-400 uppercase">
-                      BROWSER FALLBACK VOICE
+                    <label
+                      htmlFor="browser-voice-select"
+                      className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
+                    >
+                      Browser Voice
                     </label>
                     <button
                       type="button"
                       onClick={handleTestVoice}
-                      className="inline-flex items-center gap-1 font-mono text-[10px] tracking-[0.14em] text-brass-300 hover:text-vellum-50 uppercase"
+                      className="inline-flex items-center gap-1.5 border-b border-ink/35 pb-0.5 text-xs font-medium text-ink hover:border-vermilion hover:text-vermilion"
                     >
-                      <Volume2 className="h-3 w-3" />
-                      Sample Examiner Voice
+                      <Volume2 className="h-3.5 w-3.5" />
+                      <span>Sample Voice</span>
                     </button>
                   </div>
                   <select
+                    id="browser-voice-select"
                     value={prefs.browserVoiceURI}
                     onChange={(e) => onUpdatePrefs({ browserVoiceURI: e.target.value })}
-                    className="mt-1.5 w-full border border-brass-500/25 bg-obsidian-950 px-3 py-2 text-xs text-vellum-100 focus:border-brass-300 focus:outline-none"
+                    className="mt-1.5 w-full border border-ink/25 bg-paper-bright px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
                   >
-                    <option value="">Auto-Match Lecturer Gender (Recommended)</option>
+                    <option value="">Auto-Match Examiner Gender (Recommended)</option>
                     {voiceList.map((v) => (
                       <option key={v.voiceURI} value={v.voiceURI}>
                         {v.name} ({v.lang})
@@ -387,12 +405,14 @@ export default function CalibrationModal({
                   </select>
                 </div>
 
-                {/* Speech Rate & Auto-Silence Sliders */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Speech Rate & Silence Pause */}
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div>
-                    <div className="flex justify-between font-mono text-[10px] text-vellum-400 uppercase">
-                      <span>SPEECH CADENCE</span>
-                      <span className="text-brass-300">{prefs.speechRate.toFixed(2)}x</span>
+                    <div className="flex justify-between font-mono text-[10px] text-ink-muted uppercase">
+                      <span>Speech Rate</span>
+                      <span className="tabular-nums text-ink">
+                        {prefs.speechRate.toFixed(2)}x
+                      </span>
                     </div>
                     <input
                       type="range"
@@ -403,14 +423,14 @@ export default function CalibrationModal({
                       onChange={(e) =>
                         onUpdatePrefs({ speechRate: parseFloat(e.target.value) })
                       }
-                      className="brass-slider mt-2 w-full"
+                      className="ink-slider mt-3 w-full"
                     />
                   </div>
 
                   <div>
-                    <div className="flex justify-between font-mono text-[10px] text-vellum-400 uppercase">
-                      <span>HANDS-FREE PAUSE COMMIT</span>
-                      <span className="text-brass-300">
+                    <div className="flex justify-between font-mono text-[10px] text-ink-muted uppercase">
+                      <span>Silence Pause</span>
+                      <span className="tabular-nums text-ink">
                         {(prefs.silenceTimeoutMs / 1000).toFixed(1)}s
                       </span>
                     </div>
@@ -423,115 +443,120 @@ export default function CalibrationModal({
                       onChange={(e) =>
                         onUpdatePrefs({ silenceTimeoutMs: parseInt(e.target.value, 10) })
                       }
-                      className="brass-slider mt-2 w-full"
+                      className="ink-slider mt-3 w-full"
                     />
                   </div>
                 </div>
 
-                {/* Acoustic & Hands-Free Switches */}
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <label className="flex cursor-pointer items-center justify-between border border-brass-500/20 bg-obsidian-950/70 px-3 py-2.5 text-xs">
-                    <span className="text-vellum-200">Hands-Free Listen</span>
+                {/* Toggles */}
+                <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+                  <label className="flex cursor-pointer items-center justify-between bg-paper-alt px-3.5 py-2.5 text-xs font-medium text-ink">
+                    <span>Hands-Free Listen</span>
                     <input
                       type="checkbox"
                       checked={prefs.handsFree}
                       onChange={(e) => onUpdatePrefs({ handsFree: e.target.checked })}
-                      className="accent-brass-500"
+                      className="accent-ink"
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between border border-brass-500/20 bg-obsidian-950/70 px-3 py-2.5 text-xs">
-                    <span className="text-vellum-200">Brass Bell &amp; Cues</span>
+                  <label className="flex cursor-pointer items-center justify-between bg-paper-alt px-3.5 py-2.5 text-xs font-medium text-ink">
+                    <span>Exam Bell &amp; Cues</span>
                     <input
                       type="checkbox"
                       checked={prefs.soundEnabled}
                       onChange={(e) => onUpdatePrefs({ soundEnabled: e.target.checked })}
-                      className="accent-brass-500"
+                      className="accent-ink"
                     />
                   </label>
 
-                  <label className="flex cursor-pointer items-center justify-between border border-brass-500/20 bg-obsidian-950/70 px-3 py-2.5 text-xs">
-                    <span className="text-vellum-200">Bedside ECG Pip</span>
+                  <label className="flex cursor-pointer items-center justify-between bg-paper-alt px-3.5 py-2.5 text-xs font-medium text-ink">
+                    <span>Bedside ECG Pip</span>
                     <input
                       type="checkbox"
                       checked={prefs.ecgAudioEnabled}
                       onChange={(e) =>
                         onUpdatePrefs({ ecgAudioEnabled: e.target.checked })
                       }
-                      className="accent-brass-500"
+                      className="accent-ink"
                     />
                   </label>
                 </div>
               </div>
 
-              {/* 4. Live Microphone Calibration Meter */}
-              <div className="border-t border-brass-500/18 pt-5">
+              {/* 4. Live Microphone Test */}
+              <div className="border-t border-ink/15 pt-6">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] tracking-[0.2em] text-brass-300 uppercase">
-                    MICROPHONE CALIBRATION CHECK
+                  <span className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                    Live Microphone Check
                   </span>
                   <button
                     type="button"
                     onClick={handleToggleMicCheck}
-                    className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[10px] tracking-[0.16em] uppercase ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       micTesting
-                        ? 'border-formalin-400 bg-formalin-500/20 text-formalin-400'
-                        : 'border-brass-500/30 bg-obsidian-950 text-vellum-200 hover:border-brass-300'
+                        ? 'bg-sage text-paper'
+                        : 'border border-ink/25 text-ink hover:border-ink'
                     }`}
                   >
-                    {micTesting ? <MicOff className="h-3 w-3" /> : <Mic className="h-3 w-3" />}
-                    {micTesting ? 'Stop Check' : 'Test Microphone'}
+                    {micTesting ? (
+                      <MicOff className="h-3.5 w-3.5" />
+                    ) : (
+                      <Mic className="h-3.5 w-3.5" />
+                    )}
+                    <span>{micTesting ? 'Stop Check' : 'Test Microphone'}</span>
                   </button>
                 </div>
-                <div className="mt-3 h-2 w-full overflow-hidden bg-obsidian-800">
+                <div className="mt-3 h-2 w-full bg-paper-alt">
                   <div
-                    className="h-full bg-gradient-to-r from-formalin-500 via-brass-400 to-arterial-500 transition-all duration-75"
+                    className={`h-full transition-all duration-75 ${
+                      micLevel > 80
+                        ? 'bg-vermilion'
+                        : micLevel > 20
+                        ? 'bg-sage'
+                        : 'bg-ink'
+                    }`}
                     style={{ width: `${micLevel}%` }}
                   />
                 </div>
                 {micTestError && (
-                  <p className="mt-2 text-xs text-arterial-400">{micTestError}</p>
+                  <p className="mt-2 text-xs text-vermilion">{micTestError}</p>
                 )}
               </div>
 
-              {/* 5. PWA & Native Desktop App Installation */}
-              <div className="border-t border-brass-500/18 pt-5">
-                <div className="flex flex-wrap items-center justify-between gap-4 border border-brass-500/20 bg-obsidian-950/75 p-4">
-                  <div className="flex items-start gap-3">
-                    <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-brass-400" />
-                    <div>
-                      <div className="font-mono text-[10px] tracking-[0.18em] text-vellum-200 uppercase">
-                        INSTALLABLE APP (MOBILE PWA &amp; WINDOWS DESKTOP)
-                      </div>
-                      <p className="mt-1 text-xs text-vellum-400">
-                        {isStandalone
-                          ? 'Running in installed standalone app mode.'
-                          : canInstallPWA
-                          ? 'Install Viva Socrates directly to your home screen or desktop taskbar.'
-                          : 'On iOS Safari tap Share → Add to Home Screen. On Windows, run desktop/build-desktop.ps1 for a native VivaSocrates.exe launcher.'}
-                      </p>
-                    </div>
+              {/* 5. Installable App */}
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/15 pt-6">
+                <div className="max-w-md">
+                  <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                    Installable App
                   </div>
-                  {canInstallPWA && (
-                    <button
-                      type="button"
-                      onClick={onInstallPWA}
-                      className="inline-flex items-center gap-1.5 border border-brass-300 bg-brass-500 px-4 py-2 font-mono text-[10px] font-semibold tracking-[0.18em] text-obsidian-950 uppercase hover:bg-brass-300"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Install App
-                    </button>
-                  )}
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                    {isStandalone
+                      ? 'Running in installed standalone app mode.'
+                      : canInstallPWA
+                      ? 'Install Viva Socrates to your home screen or desktop taskbar.'
+                      : 'On iOS Safari tap Share → Add to Home Screen. On Windows, run desktop/build-desktop.ps1 for a native launcher.'}
+                  </p>
                 </div>
+                {canInstallPWA && (
+                  <button
+                    type="button"
+                    onClick={onInstallPWA}
+                    className="inline-flex items-center gap-1.5 bg-ink px-4 py-2 text-xs font-medium text-paper hover:bg-vermilion"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Install App</span>
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Footer */}
-            <div className="flex justify-end border-t border-brass-500/20 px-6 py-3.5">
+            <div className="flex justify-end border-t border-ink/15 px-7 py-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="border border-brass-400/60 bg-brass-500/15 px-5 py-2 font-mono text-[11px] tracking-[0.2em] text-brass-300 uppercase hover:bg-brass-500 hover:text-obsidian-950"
+                className="bg-ink px-6 py-2 text-xs font-medium text-paper transition-colors hover:bg-vermilion"
               >
                 Done
               </button>

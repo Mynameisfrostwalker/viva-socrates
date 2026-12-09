@@ -3,10 +3,10 @@ import fs from 'fs';
 const DATA_URL = new URL('../data/lecturers.json', import.meta.url);
 
 export const CANONICAL_DEPARTMENTS = [
-  { id: 'chem-path', label: 'Chemical Pathology', code: 'CHEM' },
+  { id: 'chem-path', label: 'Chemical Pathology & Immunology', code: 'CHEM & IMM' },
   { id: 'haematology', label: 'Haematology', code: 'HAEM' },
   { id: 'histopathology', label: 'Histopathology', code: 'HISTO' },
-  { id: 'mmp', label: 'Microbiology & Immunology', code: 'MMP' },
+  { id: 'mmp', label: 'Medical Microbiology & Parasitology', code: 'MMP' },
   { id: 'pharmacology', label: 'Pharmacology', code: 'PHARM' },
 ];
 

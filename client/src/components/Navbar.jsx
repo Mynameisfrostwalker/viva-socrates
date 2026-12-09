@@ -1,18 +1,9 @@
 import React from 'react';
-import { Sliders, Volume2, VolumeX, Download } from 'lucide-react';
-
-const STAGES = [
-  { id: 'foyer', roman: 'I', label: 'Foyer' },
-  { id: 'board', roman: 'II', label: 'Examination Board' },
-  { id: 'chamber', roman: 'III', label: 'Viva Chamber' },
-  { id: 'autopsy', roman: 'IV', label: 'Autopsy Report' },
-];
+import { Volume2, VolumeX, Download } from 'lucide-react';
 
 export default function Navbar({
   screen,
   onNavigate,
-  health,
-  hasClientKey,
   soundEnabled,
   onToggleSound,
   onOpenCalibration,
@@ -20,129 +11,122 @@ export default function Navbar({
   onInstallPWA,
   activeDifficulty,
 }) {
-  const isImpossible = screen === 'chamber' && activeDifficulty === 'impossible';
-  const geminiLive = Boolean(health?.serverHasGeminiKey || hasClientKey);
+  const inChamber = screen === 'chamber';
+  const isImpossible = inChamber && activeDifficulty === 'impossible';
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors duration-500 ${
+      className={`sticky top-0 z-40 transition-colors duration-300 ${
         isImpossible
-          ? 'border-arterial-500/30 bg-obsidian-950/90'
-          : 'border-brass-500/20 bg-obsidian-950/85'
+          ? 'border-t-2 border-t-vermilion-bright border-b border-b-paper/15 bg-chamber/95 text-paper backdrop-blur-sm'
+          : inChamber
+          ? 'border-b border-paper/15 bg-chamber/95 text-paper backdrop-blur-sm'
+          : 'border-b border-ink/15 bg-paper/95 text-ink backdrop-blur-sm'
       }`}
     >
-      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Left: Monogram Crest & Title */}
+      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-2 px-4 sm:px-8 lg:px-12">
+        {/* Left: Minimal Swiss Editorial Wordmark */}
         <button
           type="button"
           onClick={() => onNavigate('foyer')}
-          className="group flex items-center gap-3 text-left focus:outline-none"
+          className="group flex shrink-0 items-baseline gap-3 whitespace-nowrap text-left focus:outline-none"
         >
+          <span className="font-display text-xl tracking-[-0.015em] sm:text-2xl">
+            Viva Socrates
+          </span>
           <span
-            className={`flex h-8 w-8 items-center justify-center border font-serif text-base font-semibold tracking-wider transition-colors ${
-              isImpossible
-                ? 'border-arterial-500/50 bg-arterial-900/30 text-arterial-400'
-                : 'border-brass-500/40 bg-obsidian-900 text-brass-300 group-hover:border-brass-300'
+            className={`hidden font-mono text-[10px] tracking-[0.16em] uppercase sm:inline ${
+              inChamber ? 'text-paper/45' : 'text-ink-faint'
             }`}
           >
-            VS
+            UI · MB II
           </span>
-          <div className="flex flex-col leading-none">
-            <span className="font-serif text-lg font-medium tracking-[0.06em] text-vellum-100">
-              VIVA SOCRATES
-            </span>
-            <span className="mt-0.5 font-mono text-[9px] tracking-[0.24em] text-vellum-500 uppercase">
-              UI · MBBS II ORAL HALL
-            </span>
-          </div>
         </button>
 
-        {/* Center: Roman Stage Breadcrumb (hidden on small mobile) */}
-        <nav aria-label="Examination Stages" className="hidden md:flex items-center gap-1">
-          {STAGES.map((stage, idx) => {
-            const isActive = screen === stage.id;
-            const isNavigable = stage.id === 'foyer' || stage.id === 'board';
-            return (
-              <React.Fragment key={stage.id}>
-                <button
-                  type="button"
-                  disabled={!isNavigable && !isActive}
-                  onClick={() => isNavigable && onNavigate(stage.id)}
-                  className={`px-2.5 py-1 font-mono text-[10px] tracking-[0.2em] uppercase transition-colors ${
-                    isActive
-                      ? isImpossible
-                        ? 'text-arterial-400 border-b border-arterial-400'
-                        : 'text-brass-300 border-b border-brass-400'
-                      : isNavigable
-                      ? 'text-vellum-400 hover:text-vellum-100 cursor-pointer'
-                      : 'text-vellum-500/45 cursor-default'
-                  }`}
-                >
-                  <span className="mr-1.5 opacity-60">{stage.roman}.</span>
-                  {stage.label}
-                </button>
-                {idx < STAGES.length - 1 && (
-                  <span className="text-brass-600/35 select-none">/</span>
-                )}
-              </React.Fragment>
-            );
-          })}
-        </nav>
+        {/* Right: Clean Editorial Links + Sound Toggle + Single Primary Action */}
+        <nav aria-label="Primary navigation" className="flex shrink-0 items-center gap-3.5 sm:gap-7">
+          <button
+            type="button"
+            onClick={() => onNavigate('foyer')}
+            className={`hidden whitespace-nowrap py-1 text-sm transition-colors sm:inline-block ${
+              screen === 'foyer'
+                ? 'border-b border-ink font-medium text-ink'
+                : inChamber
+                ? 'text-paper/65 hover:text-paper'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Overview
+          </button>
 
-        {/* Right: Engine Status, Audio Toggle, PWA Install, Calibration */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Engine Live Status Pill */}
+          <button
+            type="button"
+            onClick={() => onNavigate('board')}
+            className={`${screen === 'foyer' ? 'hidden sm:inline-block' : 'inline-block'} whitespace-nowrap py-1 text-sm transition-colors ${
+              screen === 'board'
+                ? 'border-b border-ink font-medium text-ink'
+                : inChamber
+                ? 'text-paper/65 hover:text-paper'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Examiners
+          </button>
+
           <button
             type="button"
             onClick={onOpenCalibration}
-            title="Voice & Gemini Engine Calibration"
-            className="hidden sm:inline-flex items-center gap-2 border border-brass-500/20 bg-obsidian-900/80 px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] text-vellum-300 uppercase transition hover:border-brass-400/50"
+            aria-label="Open Voice and API settings"
+            className={`whitespace-nowrap py-1 text-xs transition-colors sm:text-sm ${
+              inChamber
+                ? 'text-paper/65 hover:text-paper'
+                : 'text-ink-muted hover:text-ink'
+            }`}
           >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                geminiLive ? 'bg-formalin-400 shadow-[0_0_8px_#82A896]' : 'bg-brass-400'
-              }`}
-            />
-            {geminiLive ? 'Gemini Live' : 'Socratic Offline'}
+            Voice &amp; API
           </button>
-
-          {canInstallPWA && (
-            <button
-              type="button"
-              onClick={onInstallPWA}
-              className="hidden lg:inline-flex items-center gap-1.5 border border-brass-400/40 bg-brass-500/10 px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] text-brass-300 uppercase transition hover:bg-brass-500/20"
-            >
-              <Download className="h-3 w-3" />
-              Install App
-            </button>
-          )}
 
           <button
             type="button"
             onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute hall acoustics' : 'Enable hall acoustics'}
-            title={soundEnabled ? 'Hall acoustics ON' : 'Hall acoustics MUTED'}
-            className="flex h-8 w-8 items-center justify-center border border-brass-500/20 bg-obsidian-900/70 text-vellum-300 transition hover:border-brass-400/50 hover:text-brass-300"
+            aria-label={soundEnabled ? 'Mute examination acoustics' : 'Enable examination acoustics'}
+            title={soundEnabled ? 'Acoustics on' : 'Acoustics muted'}
+            className={`p-1.5 transition-colors ${
+              inChamber
+                ? 'text-paper/65 hover:text-paper'
+                : 'text-ink-muted hover:text-ink'
+            }`}
           >
-            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5 text-vellum-500" />}
+            {soundEnabled ? (
+              <Volume2 className="h-4 w-4" />
+            ) : (
+              <VolumeX className="h-4 w-4 opacity-50" />
+            )}
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenCalibration}
-            aria-label="Open Voice and API Calibration"
-            title="Voice & Gemini API Calibration"
-            className="inline-flex items-center gap-1.5 border border-brass-500/30 bg-obsidian-900/80 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.18em] text-vellum-200 uppercase transition hover:border-brass-300 hover:text-brass-300 sm:px-3"
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full sm:hidden ${
-                geminiLive ? 'bg-formalin-400' : 'bg-brass-400'
+          {screen === 'foyer' ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('board')}
+              className="whitespace-nowrap bg-ink px-3.5 py-2 text-xs font-medium tracking-[0.04em] text-paper transition-colors hover:bg-vermilion sm:px-4"
+            >
+              Start Viva
+            </button>
+          ) : canInstallPWA ? (
+            <button
+              type="button"
+              onClick={onInstallPWA}
+              className={`hidden items-center gap-1.5 px-3.5 py-2 text-xs font-medium transition-colors sm:inline-flex ${
+                inChamber
+                  ? 'bg-paper text-ink hover:bg-paper-alt'
+                  : 'bg-ink text-paper hover:bg-vermilion'
               }`}
-            />
-            <Sliders className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Calibration</span>
-          </button>
-        </div>
+            >
+              <Download className="h-3.5 w-3.5" />
+              Install App
+            </button>
+          ) : null}
+        </nav>
       </div>
     </header>
   );

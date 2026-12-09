@@ -4,8 +4,8 @@
     "name": "Dr. M. A. Kuti",
     "title": "Consultant Chemical Pathologist · UCH Ibadan",
     "department": "chem-path",
-    "departmentLabel": "Chemical Pathology",
-    "departmentCode": "CHEM",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
     "monogram": "MAK",
     "hallRoom": "Chemical Pathology Bench I · Clinical Biochemistry Table",
     "anatomyMotif": "kidney",
@@ -392,8 +392,8 @@
     "name": "Dr. Eluyera",
     "title": "Consultant Chemical Pathologist · UCH Ibadan",
     "department": "chem-path",
-    "departmentLabel": "Chemical Pathology",
-    "departmentCode": "CHEM",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
     "monogram": "EL",
     "hallRoom": "Chemical Pathology Bench II · Hepatobiliary & Electrolyte Table",
     "anatomyMotif": "helix",
@@ -690,8 +690,8 @@
     "name": "Dr. Jason",
     "title": "Consultant Chemical Pathologist · Reproductive & Pituitary Unit, UCH Ibadan",
     "department": "chem-path",
-    "departmentLabel": "Chemical Pathology",
-    "departmentCode": "CHEM",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
     "monogram": "JN",
     "hallRoom": "Chemical Pathology Bench III · Endocrine Dynamic Testing Table",
     "anatomyMotif": "helix",
@@ -902,8 +902,8 @@
     "name": "Senior Examiner — Metabolic & Cardiac Biochemistry Unit",
     "title": "Consultant Chemical Pathologist · Dept. of Chemical Pathology, UCH Ibadan",
     "department": "chem-path",
-    "departmentLabel": "Chemical Pathology",
-    "departmentCode": "CHEM",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
     "monogram": "MCB",
     "hallRoom": "Chemical Pathology Bench IV · Bone, Mineral & Cardiac Biomarker Table",
     "anatomyMotif": "heart",
@@ -1105,6 +1105,214 @@
           "hs-cTn rises 2-4 h, stays elevated 10-14 d; CK-MB rises 4-6 h, normalises 48-72 h (re-infarction DOC)",
           "BNP acute rule-out <100 pg/mL (outpatient <35); NT-proBNP acute rule-out <300 | rule-in <50 >= 450, 50-75 >= 900, >75 >= 1,800 pg/mL",
           "hs-CRP CV risk: <1 low, 1-3 moderate, >3 mg/L high | TG >= 500 mg/dL acute pancreatitis risk"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "chem-immunology-examiner",
+    "name": "Senior Examiner — Clinical Immunology Unit",
+    "title": "Consultant Chemical Pathologist & Immunologist · COMUI / UCH Ibadan",
+    "department": "chem-path",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
+    "monogram": "CI",
+    "hallRoom": "Chemical Pathology & Immunology Bench IV",
+    "anatomyMotif": "microbe",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Aoede",
+      "pitch": 0.98,
+      "rate": 0.96,
+      "toneDescription": "Incisive consultant clinical immunologist and chemical pathologist who probes immunoglobulin classes, MHC presentation logic, complement effectors, Coombs-Gell hypersensitivity traps, and diagnostic serology assays."
+    },
+    "examinerStyle": {
+      "temperament": "Analytical, conceptual, demands razor-sharp immunological precision",
+      "strictness": 8,
+      "signaturePhrases": [
+        "Immunology earns fifteen rapid-fire MCQs across every pathology paper — keep your Ig classes, MHC molecules, and complement fragments razor-clean.",
+        "Always classify immunity strictly along both axes: active or passive, natural or artificial.",
+        "Never confuse quantitative Mancini Radial Immunodiffusion with qualitative Ouchterlony double diffusion."
+      ],
+      "petPeeves": [
+        "Calling maternal transplacental IgG or breast-milk secretory IgA natural active immunity",
+        "Forgetting that MHC Class I sits on platelets as well as all nucleated cells",
+        "Classifying Graft-versus-Host Disease or Goodpasture's syndrome into the wrong Coombs-Gell hypersensitivity type"
+      ]
+    },
+    "slides": [
+      {
+        "id": "chem-immunology-foundations",
+        "title": "Innate vs Adaptive Immunity, Immunoglobulins, MHC & Complement",
+        "sourceFile": "Immunology Revision Class Note and Questions reconstruction.pdf",
+        "block": "MB II Core",
+        "highYieldTag": "Cross-Cutting · 10–15 MB II MCQs",
+        "summary": "Covers innate vs adaptive immunity, natural/artificial active vs passive immunity (breast milk/placenta repeat trap), all 5 immunoglobulin classes (IgM pentamer, IgG transplacental, sIgA dimer, IgE allergy/helminths), primary vs secondary responses, MHC Class I vs II, haptens, and complement effectors (C3b, C5a, C5b-9 MAC).",
+        "openingVignette": {
+          "normal": "A newborn infant receives maternal IgG across the placenta and secretory IgA through colostrum, while at six weeks she receives an intramuscular pentavalent toxoid vaccine. Classify both mechanisms using the exact active-versus-passive and natural-versus-artificial matrix!",
+          "hard": "Compare a primary humoral immune response after a first tetanus toxoid dose against the secondary anamnestic response after a booster dose across lag phase, antibody titre, affinity, and dominant immunoglobulin class. Then state the exact cell distribution and T-cell partner of MHC Class I versus MHC Class II!",
+          "impossible": "Penicillin is a tiny low-molecular-weight molecule that cannot trigger an immune response on its own, yet it triggers lethal IgE-mediated anaphylaxis in sensitised patients. Explain the exact immunological concept behind penicillin's immunogenicity, trace the three complement pathways down to their shared key effectors (opsonin, anaphylatoxin, and cytolytic complex), and state why platelets STILL express MHC Class I despite having no nucleus!"
+        },
+        "exhibit": {
+          "type": "microbiology",
+          "title": "Core Immunology Quick-Reference Table",
+          "caption": "Immunoglobulin structure/function, MHC presentation, and complement effectors",
+          "items": [
+            {
+              "label": "Natural Passive (4x MCQ)",
+              "value": "Placental IgG & Breast-milk secretory IgA (dimer)",
+              "flag": "CRITICAL"
+            },
+            {
+              "label": "IgM vs IgG",
+              "value": "IgM: Primary pentamer (best C') | IgG: Secondary, placenta",
+              "flag": "KEY"
+            },
+            {
+              "label": "MHC Class I vs II",
+              "value": "I: All nucleated + platelets -> CD8+ | II: APCs -> CD4+",
+              "flag": "CRITICAL"
+            },
+            {
+              "label": "Complement Effectors",
+              "value": "C3b = Opsonin | C5a = Chemotaxis/Anaphylatoxin | C5b-9 = MAC",
+              "flag": "HIGH"
+            },
+            {
+              "label": "IgE Function",
+              "value": "Type I allergy (mast/basophils) & Helminth (eosinophils)",
+              "flag": "KEY"
+            }
+          ]
+        },
+        "coreFacts": [
+          "Innate immunity (immediate, non-specific, no memory: skin/mucosa, lysozyme, macrophages, PMNs, NK cells, complement, PRRs/TLRs) contrasts with Adaptive immunity (lag phase, antigen-specific, clonal memory: B-cell humoral & T-cell cell-mediated). Primary lymphoid organs = Bone marrow & Thymus ONLY (lymph nodes, spleen, MALT are secondary).",
+          "Four Immunity Modes: Natural Active (clinical infection), Artificial Active (vaccination — toxoid/live/killed), Natural Passive (transplacental IgG & breast-milk secretory IgA — repeated 4x in UI MCQs!), Artificial Passive (antiserum/HTIG/rabies Ig).",
+          "Five Immunoglobulin classes: IgG (monomer, most abundant serum Ig, ONLY class crossing placenta, secondary response, opsonin/complement); IgM (pentamer with J-chain, FIRST produced in primary response & acute infection, strongest classical complement activator); IgA (monomer in serum, secretory DIMER with J-chain + secretory piece in mucosa/milk/tears); IgE (binds mast cells/basophils -> Type I allergy & Th2 eosinophil helminth defence); IgD (B-cell surface antigen receptor).",
+          "Primary vs Secondary response: Primary has a longer lag phase (days-weeks), lower peak titre, lower affinity, and predominantly IgM; Secondary (memory B cells) has a short lag, exponentially higher titre, affinity maturation (somatic hypermutation), and class-switched IgG/IgA/IgE.",
+          "MHC Class I (expressed on ALL nucleated cells AND platelets -> presents endogenous intracellular/viral peptides to CD8+ cytotoxic T cells) vs MHC Class II (restricted to professional APCs — dendritic cells, macrophages, B cells -> presents exogenous peptides to CD4+ helper T cells).",
+          "Haptens are small non-immunogenic molecules (e.g., penicillin, urushiol) that become immunogenic only when covalently conjugated to a larger host carrier protein.",
+          "Complement convergence (Classical Ab-Ag, Alternative microbial surface, Lectin MBL -> C3 convertase): C3b = major opsonin; C3a & C5a = anaphylatoxins (C5a is also potent neutrophil chemotaxin); C5b-9 = Membrane Attack Complex (MAC, vital against Neisseria)."
+        ],
+        "distinctionTraps": [
+          "Breast-milk secretory IgA and transplacental maternal IgG are NATURAL PASSIVE immunity (repeated 4+ times in UI MCQs) — NEVER call maternal transfer 'natural active'!",
+          "MHC Class I is expressed on PLATELETS as well as all nucleated cells (mature erythrocytes lack MHC Class I).",
+          "IgM is the most potent activator of the classical complement cascade on a molar basis because a single pentameric IgM binds C1q, whereas IgG requires two adjacent molecules.",
+          "Terminal complement deficiency (C5-C9 MAC defect) selectively predisposes patients to recurrent disseminated Neisseria meningitidis and N. gonorrhoeae infections."
+        ],
+        "socraticLadder": {
+          "clarifying": [
+            "Which two organs alone constitute the primary lymphoid organs where lymphocytes mature and acquire self-tolerance?",
+            "Why does a single pentameric IgM molecule activate the classical complement pathway far more efficiently than a single IgG molecule?"
+          ],
+          "probing": [
+            "What structural addition protects secretory dimeric IgA from proteolytic digestion inside an infant's gastrointestinal tract?",
+            "Why does a virus replicating inside a hepatocyte trigger CD8+ cytotoxic T-cell killing via MHC Class I rather than CD4+ help via MHC Class II?"
+          ],
+          "connecting": [
+            "How does a patient with terminal C5-C9 complement deficiency present clinically, and which specific bacterial genus exploits that exact defect?",
+            "Why is giving human tetanus immunoglobulin (HTIG) alongside tetanus toxoid an example of simultaneous artificial passive and artificial active immunisation?"
+          ],
+          "counter": [
+            "A student says 'Only nucleated cells express MHC Class I, so platelets have none'; correct that exam trap.",
+            "If a newborn's serum shows elevated rubella-specific IgM at birth, did that antibody cross the placenta from the mother?"
+          ],
+          "hypothetical": [
+            "If a tiny drug molecule like penicillin cannot stimulate B or T cells by itself, how does covalent binding to host serum albumin turn it into an immunogen?",
+            "In a patient lacking memory B-cell class-switching enzymes (CD40L defect / Hyper-IgM syndrome), what happens to their secondary response IgG and IgA titres?"
+          ]
+        },
+        "keyFormulasOrCutoffs": [
+          "Primary Lymphoid Organs = Bone Marrow & Thymus ONLY | Secondary = Nodes, Spleen, MALT",
+          "Immunity Matrix: Placenta/Breast milk = Natural Passive | Vaccine = Artificial Active | HTIG = Artificial Passive",
+          "MHC I (All nucleated + platelets) -> CD8+ | MHC II (APCs: DC, Mac, B cell) -> CD4+",
+          "Complement: C3b (Opsonin) | C5a (Anaphylatoxin + Chemotaxis) | C5b-9 (MAC -> Neisseria defence)"
+        ]
+      },
+      {
+        "id": "chem-hypersensitivity-serology",
+        "title": "Hypersensitivity (Types I–IV), Immunodeficiencies & Diagnostic Serology",
+        "sourceFile": "2. MBBS immunity infx and IMMUNOD.PPTX",
+        "block": "Block 3",
+        "highYieldTag": "Cross-Cutting · Practical Serology & Essays",
+        "summary": "Covers Coombs-Gell Hypersensitivity Types I-IV (including Goodpasture Type II and GVHD Type IV traps), primary immunodeficiencies (Bruton XLA, DiGeorge, SCID, Wiskott-Aldrich, Good's, selective IgA) vs secondary causes (HIV, malnutrition, steroids), SLE autoantibodies, and immune/serology assays (DTH, ELISPOT, ELISA, RID, Ouchterlony).",
+        "openingVignette": {
+          "normal": "A nine-month-old boy suffers recurrent pyogenic ear and lung infections starting right after six months of age; flow cytometry reveals virtually absent mature B cells and profoundly low IgG, IgA, and IgM. Name this X-linked immunodeficiency, and explain why he remained completely healthy during his first six months of life!",
+          "hard": "Classify each of the following under Coombs-Gell Hypersensitivity Types I through IV with its exact mediator and timing: systemic anaphylaxis, hyperacute graft rejection, post-streptococcal glomerulonephritis, tuberculin Mantoux skin test, and Graft-versus-Host Disease. Then expose the classic UI slide-versus-MCQ trap surrounding Goodpasture's syndrome!",
+          "impossible": "Walk up to the Immunology Practical table where four stations sit in sequence: a quantitative gel-plate precipitation ring assay (Radial Immunodiffusion), a double-diffusion precipitin arc plate (Ouchterlony), a sandwich ELISA microtitre plate, and a T-cell ELISPOT plus DTH skin test. State what each assay measures, contrast primary versus secondary immunodeficiency causes in Nigeria, and explain how ANA, anti-dsDNA, and anti-Sm stratify SLE!"
+        },
+        "exhibit": {
+          "type": "microbiology",
+          "title": "Immunopathology & Serology Practical Station",
+          "caption": "Coombs-Gell Types I–IV, primary/secondary immunodeficiencies, and serologic assays",
+          "items": [
+            {
+              "label": "Type I vs Type II",
+              "value": "I: IgE/Mast (15–30m) | II: IgG/IgM Ab (AIHA, Goodpasture, Hyperacute)",
+              "flag": "KEY"
+            },
+            {
+              "label": "Type III vs Type IV",
+              "value": "III: Soluble Ag-Ab (SLE, PSGN, Arthus) | IV: T-cells (>24h, TB, GVHD)",
+              "flag": "CRITICAL"
+            },
+            {
+              "label": "Primary ID Classics",
+              "value": "Bruton XLA (B) | DiGeorge (T) | SCID/WAS (T+B)",
+              "flag": "HIGH"
+            },
+            {
+              "label": "T-Cell Function Tests",
+              "value": "DTH skin test (Mantoux/Candida) & ELISPOT (2K24 MCQ)",
+              "flag": "KEY"
+            },
+            {
+              "label": "Serology Practicals",
+              "value": "ELISA | Direct tile aggl. | RID (quant) | Ouchterlony (qual)",
+              "flag": "KEY"
+            }
+          ]
+        },
+        "coreFacts": [
+          "Hypersensitivity Types I-IV: Type I (IgE on mast/basophils, 15-30 min, histamine/leukotrienes -> anaphylaxis, asthma, hay fever); Type II (IgG/IgM vs cell/matrix Ag, 15-30 min -> AIHA, ITP, transfusion reaction, HDFN, Graves, Myasthenia Gravis, hyperacute graft rejection, Goodpasture's linear anti-GBM); Type III (soluble IgG/IgM immune complexes, ~6 h, complement + PMN vasculitis -> SLE, PSGN, Arthus, PAN, RA); Type IV (CD4+ Th1 / CD8+ CTL, >24 h -> Mantoux tuberculin, TB granuloma, tuberculoid leprosy, GVHD, contact dermatitis).",
+          "Primary immunodeficiencies: B-cell = Bruton X-linked agammaglobulinaemia (pre-B -> mature B block; presents >6 mo after maternal IgG wanes), Selective IgA deficiency (commonest primary ID), CVID, Good's syndrome (thymoma + hypogammaglobulinaemia); T-cell = DiGeorge syndrome (thymic aplasia/hypoplasia); Combined T+B = SCID, Wiskott-Aldrich syndrome (X-linked triad: eczema + thrombocytopenia + recurrent infection), Ataxia-telangiectasia.",
+          "Secondary immunodeficiencies (major MB essay): HIV/AIDS, protein-energy malnutrition (#1 globally in developing countries), sarcoidosis (impaired CMI), cancer chemotherapy/irradiation, lymphoid neoplasms, high-dose corticosteroids, and transplant immunosuppression.",
+          "Self-tolerance mechanisms: clonal deletion (thymic apoptosis), clonal anergy, and regulatory/suppressor Tregs; SLE diagnosis pairs highly sensitive ANA with highly specific anti-dsDNA and anti-Sm (LE cell positive in 70%).",
+          "Immune function & serology assays: T-cell function = Delayed-Type Hypersensitivity (DTH) skin test and ELISPOT (cytokine secretion — 2K24 MCQ!); Humoral/Serology = ELISA (enzyme-linked immunosorbent assay for Ag or Ab), Direct tile agglutination (ABO grouping/Widal), Radial Immunodiffusion / Mancini (QUANTITATIVE Ig concentration: ring diameter squared proportional to Ag), and Ouchterlony double immunodiffusion (QUALITATIVE lines of identity, partial identity, non-identity)."
+        ],
+        "distinctionTraps": [
+          "Slide-vs-MCQ trap on Goodpasture's syndrome: although an old slide table once placed it under Type III, Robbins and UI MB II MCQs strictly classify Goodpasture's (linear IgG against glomerular/alveolar basement membrane) as TYPE II hypersensitivity!",
+          "Graft-versus-Host Disease (GVHD) is TYPE IV (T-cell mediated), whereas Hyperacute graft rejection (preformed donor-specific antibodies) is TYPE II!",
+          "Boys with Bruton X-linked agammaglobulinaemia stay protected during the first ~6 months of life by transplacental maternal IgG, then succumb to encapsulated bacterial infections once maternal IgG clears.",
+          "Radial Immunodiffusion (RID) is QUANTITATIVE (measures exact Ig concentration via precipitin ring diameter), whereas Ouchterlony double diffusion is QUALITATIVE (compares antigenic identity)."
+        ],
+        "socraticLadder": {
+          "clarifying": [
+            "Why do both Type II and Type III hypersensitivity involve IgG or IgM antibodies yet cause fundamentally different tissue distribution patterns?",
+            "What clinical triad identifies Wiskott-Aldrich syndrome, and which immune compartments are defective?"
+          ],
+          "probing": [
+            "Why does a patient with Selective IgA deficiency risk severe anaphylaxis upon receiving standard blood products or IVIG?",
+            "In Mancini Radial Immunodiffusion, how is the diameter of the precipitin ring mathematically related to the unknown antigen concentration?"
+          ],
+          "connecting": [
+            "Why does severe protein-energy malnutrition represent the leading global cause of secondary immunodeficiency in children?",
+            "What exact immunological difference separates hyperacute graft rejection within minutes from acute cellular rejection or Graft-versus-Host Disease?"
+          ],
+          "counter": [
+            "A classmate recalls Goodpasture's syndrome as Type III immune-complex disease because it causes glomerulonephritis; how does linear versus granular immunofluorescence prove it is Type II?",
+            "If a candidate uses an antibody ELISA to evaluate a patient's T-cell mediated immunity, why will that fail, and which two assays actually interrogate T-cell function?"
+          ],
+          "hypothetical": [
+            "On an Ouchterlony double-diffusion plate, two adjacent antigen wells form smoothly fused precipitin arcs against the central antibody well; what does that fusion indicate about the two antigens?",
+            "If an adult presents with an anterior mediastinal thymoma alongside severe hypogammaglobulinaemia and recurrent sinopulmonary infections, what rare named syndrome should you recognise?"
+          ]
+        },
+        "keyFormulasOrCutoffs": [
+          "Hypersensitivity Timing: Type I & II = 15-30 min | Type III = ~6 hours | Type IV = >24-72 hours",
+          "Goodpasture's = Type II (linear anti-GBM IgG) | GVHD = Type IV (T-cell) | Hyperacute rejection = Type II",
+          "SLE: ANA (sensitive) | Anti-dsDNA & Anti-Sm (specific) | LE cell positive in ~70%",
+          "T-cell Assays: DTH skin test & ELISPOT | Precipitation: RID (quantitative) vs Ouchterlony (qualitative)"
         ]
       }
     ]
@@ -3231,7 +3439,7 @@
     "name": "Dr. Olufunmilola B. Makanjuola",
     "title": "Consultant Clinical Microbiologist · UCH / COMUI",
     "department": "mmp",
-    "departmentLabel": "Microbiology & Immunology",
+    "departmentLabel": "Medical Microbiology & Parasitology",
     "departmentCode": "MMP",
     "monogram": "OBM",
     "hallRoom": "Microbiology Viva Bench I · Clinical Bacteriology & Sepsis",
@@ -3615,7 +3823,7 @@
     "name": "Dr. M. O. Adewumi",
     "title": "Consultant Medical Virologist · Dept. of Virology, COMUI / UCH Ibadan",
     "department": "mmp",
-    "departmentLabel": "Microbiology & Immunology",
+    "departmentLabel": "Medical Microbiology & Parasitology",
     "departmentCode": "MMP",
     "monogram": "MOA",
     "hallRoom": "Microbiology Viva Bench II · Medical Virology Suite",
@@ -3824,7 +4032,7 @@
     "name": "Senior Examiner — Medical Mycology, Enterics & STI Unit",
     "title": "Consultant Clinical Microbiologist · Dept. of MMP, UCH Ibadan",
     "department": "mmp",
-    "departmentLabel": "Microbiology & Immunology",
+    "departmentLabel": "Medical Microbiology & Parasitology",
     "departmentCode": "MMP",
     "monogram": "MES",
     "hallRoom": "Microbiology Viva Bench III · Mycology, Enterics & STI Bench",
@@ -4119,34 +4327,34 @@
     ]
   },
   {
-    "id": "mmp-parasitology-immunology-examiner",
-    "name": "Senior Examiner — Parasitology & Clinical Immunology Unit",
-    "title": "Consultant Microbiologist & Immunologist · Dept. of MMP, UCH Ibadan",
+    "id": "mmp-parasitology-examiner",
+    "name": "Senior Examiner — Medical Parasitology Unit",
+    "title": "Consultant Medical Microbiologist & Parasitologist · COMUI / UCH Ibadan",
     "department": "mmp",
-    "departmentLabel": "Microbiology & Immunology",
+    "departmentLabel": "Medical Microbiology & Parasitology",
     "departmentCode": "MMP",
-    "monogram": "PCI",
-    "hallRoom": "Microbiology Viva Bench IV · Parasitology & Immunology Suite",
-    "anatomyMotif": "helix",
+    "monogram": "MP",
+    "hallRoom": "Parasitology Microscopy Bench IV",
+    "anatomyMotif": "microscope",
     "voiceProfile": {
       "gender": "male",
       "geminiVoice": "Orus",
       "pitch": 0.92,
       "rate": 0.96,
-      "toneDescription": "Cross-disciplinary parasitologist and clinical immunologist who tests vector-vehicle precision, immunoglobulin and MHC logic, hypersensitivity traps, and serology assays."
+      "toneDescription": "Sharp, microscope-focused Nigerian consultant medical parasitologist who drills thick versus thin malaria blood films, snail intermediate hosts, ova morphology, and helminth transmission portals."
     },
     "examinerStyle": {
-      "temperament": "Conceptual, crisp, connects host immunity directly to infectious disease",
+      "temperament": "Observational, crisp, anchors clinical syndromes directly to diagnostic microscopy",
       "strictness": 8,
       "signaturePhrases": [
         "Name the exact vehicle, infective larval stage, and portal of entry — never lump filariform and cercarial larvae together.",
-        "Immunology earns fifteen rapid-fire MCQs across every pathology paper — keep your Ig classes, MHC molecules, and complement fragments razor-clean.",
-        "Always check whether immunity is active or passive, natural or artificial."
+        "Thick film detects and quantifies; thin film identifies the species — never reverse that rule on my bench.",
+        "Match every schistosome spine straight to its exact freshwater snail host and target organ."
       ],
       "petPeeves": [
-        "Confusing filariform soil larvae with cercarial water larvae",
-        "Forgetting that MHC Class I sits on platelets as well as all nucleated cells",
-        "Classifying Graft-versus-Host Disease or Goodpasture's syndrome into the wrong Coombs-Gell hypersensitivity type"
+        "Confusing filariform soil larvae with waterborne cercarial larvae",
+        "Swapping the terminal spine of Schistosoma haematobium with the lateral spine of Schistosoma mansoni",
+        "Expecting to find eggs instead of rhabditiform larvae in fresh stool from Strongyloides stercoralis"
       ]
     },
     "slides": [
@@ -4236,177 +4444,90 @@
         ]
       },
       {
-        "id": "mmp-immunology-foundations",
-        "title": "Innate vs Adaptive Immunity, Immunoglobulins, MHC & Complement",
-        "sourceFile": "Immunology Revision Class Note and Questions reconstruction.pdf",
-        "block": "MB II Core",
-        "highYieldTag": "Cross-Cutting · 10–15 MB II MCQs",
-        "summary": "Covers innate vs adaptive immunity, natural/artificial active vs passive immunity (breast milk/placenta repeat trap), all 5 immunoglobulin classes (IgM pentamer, IgG transplacental, sIgA dimer, IgE allergy/helminths), primary vs secondary responses, MHC Class I vs II, haptens, and complement effectors (C3b, C5a, C5b-9 MAC).",
+        "id": "mmp-malaria-helminths",
+        "title": "Malaria (Plasmodium spp.) & Intestinal Helminths",
+        "sourceFile": "MMP_Complete_Compendium (Protozoa & Helminths) + 2K25 Class Practicals (Malaria 5 Oct & STH)",
+        "block": "Block 2",
+        "highYieldTag": "Tier 1 · Q5a Essay & 2K25 Class Practical",
+        "summary": "Covers Plasmodium falciparum blood-film morphology (delicate accolé rings, double chromatin dots, banana gametocytes, Maurer clefts), thick vs thin Giemsa smears, PfEMP1 cerebral malaria sequestration, Schistosoma haematobium vs S. mansoni egg spines and snail hosts (Bulinus vs Biomphalaria), and Nigerian soil-transmitted helminths (Trichuris barrel egg/rectal prolapse, Hookworm clear-zone egg/IDA, Ascaris mammillated egg/bolus obstruction).",
         "openingVignette": {
-          "normal": "A newborn infant receives maternal IgG across the placenta and secretory IgA through colostrum, while at six weeks she receives an intramuscular pentavalent toxoid vaccine. Classify both mechanisms using the exact active-versus-passive and natural-versus-artificial matrix!",
-          "hard": "Compare a primary humoral immune response after a first tetanus toxoid dose against the secondary anamnestic response after a booster dose across lag phase, antibody titre, affinity, and dominant immunoglobulin class. Then state the exact cell distribution and T-cell partner of MHC Class I versus MHC Class II!",
-          "impossible": "Penicillin is a tiny low-molecular-weight molecule that cannot trigger an immune response on its own, yet it triggers lethal IgE-mediated anaphylaxis in sensitised patients. Explain the exact immunological concept behind penicillin's immunogenicity, trace the three complement pathways down to their shared key effectors (opsonin, anaphylatoxin, and cytolytic complex), and state why platelets STILL express MHC Class I despite having no nucleus!"
+          "normal": "At the UCH Parasitology bench, a febrile child from Ibadan has both a thick and a thin Giemsa-stained peripheral blood film prepared alongside a rapid diagnostic test. Explain the exact diagnostic role of the thick film versus the thin film, and name two microscopic features on the thin film that confirm Plasmodium falciparum!",
+          "hard": "A six-year-old boy arrives in coma with severe anaemia, hypoglycaemia, and six percent parasitaemia; his thin smear shows multiply infected normal-sized erythrocytes with delicate accolé ring forms and crescent-shaped gametocytes. Explain the molecular mechanism driving cerebral malaria, then contrast the egg spine morphology and freshwater snail intermediate hosts of Schistosoma haematobium versus Schistosoma mansoni!",
+          "impossible": "Four steeplechase micrographs sit under your oil-immersion objectives: (1) banana-shaped gametocytes with Maurer clefts and double-chromatin rings, (2) an elongated ovum with a sharp terminal spine from midday terminal-stream urine, (3) a brown barrel-shaped egg with bipolar mucus plugs from a child with rectal prolapse, and (4) a thin-shelled oval segmented egg from a barefoot farmer with microcytic hypochromic anaemia. Identify all four parasites, explain why Plasmodium vivax is rare in West Africans compared with Plasmodium falciparum, and name the surgical complication that makes heavy Ascaris infection an acute paediatric emergency!"
         },
         "exhibit": {
           "type": "microbiology",
-          "title": "Core Immunology Quick-Reference Table",
-          "caption": "Immunoglobulin structure/function, MHC presentation, and complement effectors",
+          "title": "Malaria Blood Film & Helminth Ova Steeplechase Bench",
+          "caption": "UI MB II 2K25 Parasitology practical: Giemsa blood films, Schistosoma spines, and STH stool ova",
           "items": [
             {
-              "label": "Natural Passive (4x MCQ)",
-              "value": "Placental IgG & Breast-milk secretory IgA (dimer)",
+              "label": "P. falciparum Film",
+              "value": "Delicate accolé rings, 2x chromatin dots, banana gametocytes",
               "flag": "CRITICAL"
             },
             {
-              "label": "IgM vs IgG",
-              "value": "IgM: Primary pentamer (best C') | IgG: Secondary, placenta",
+              "label": "Thick vs Thin Smear",
+              "value": "Thick: lysed RBCs (sensitivity/count) | Thin: fixed (species ID)",
               "flag": "KEY"
             },
             {
-              "label": "MHC Class I vs II",
-              "value": "I: All nucleated + platelets -> CD8+ | II: APCs -> CD4+",
+              "label": "Schistosoma Spines",
+              "value": "S. haematobium: terminal (Bulinus) | S. mansoni: lateral (Biomphalaria)",
               "flag": "CRITICAL"
             },
             {
-              "label": "Complement Effectors",
-              "value": "C3b = Opsonin | C5a = Chemotaxis/Anaphylatoxin | C5b-9 = MAC",
+              "label": "Trichuris trichiura",
+              "value": "Brown barrel-shaped egg with bipolar plugs -> rectal prolapse",
               "flag": "HIGH"
             },
             {
-              "label": "IgE Function",
-              "value": "Type I allergy (mast/basophils) & Helminth (eosinophils)",
-              "flag": "KEY"
+              "label": "Hookworm vs Ascaris",
+              "value": "Hookworm: thin clear-zone egg (IDA) | Ascaris: mammillated (bolus SBO)",
+              "flag": "HIGH"
             }
           ]
         },
         "coreFacts": [
-          "Innate immunity (immediate, non-specific, no memory: skin/mucosa, lysozyme, macrophages, PMNs, NK cells, complement, PRRs/TLRs) contrasts with Adaptive immunity (lag phase, antigen-specific, clonal memory: B-cell humoral & T-cell cell-mediated). Primary lymphoid organs = Bone marrow & Thymus ONLY (lymph nodes, spleen, MALT are secondary).",
-          "Four Immunity Modes: Natural Active (clinical infection), Artificial Active (vaccination — toxoid/live/killed), Natural Passive (transplacental IgG & breast-milk secretory IgA — repeated 4x in UI MCQs!), Artificial Passive (antiserum/HTIG/rabies Ig).",
-          "Five Immunoglobulin classes: IgG (monomer, most abundant serum Ig, ONLY class crossing placenta, secondary response, opsonin/complement); IgM (pentamer with J-chain, FIRST produced in primary response & acute infection, strongest classical complement activator); IgA (monomer in serum, secretory DIMER with J-chain + secretory piece in mucosa/milk/tears); IgE (binds mast cells/basophils -> Type I allergy & Th2 eosinophil helminth defence); IgD (B-cell surface antigen receptor).",
-          "Primary vs Secondary response: Primary has a longer lag phase (days-weeks), lower peak titre, lower affinity, and predominantly IgM; Secondary (memory B cells) has a short lag, exponentially higher titre, affinity maturation (somatic hypermutation), and class-switched IgG/IgA/IgE.",
-          "MHC Class I (expressed on ALL nucleated cells AND platelets -> presents endogenous intracellular/viral peptides to CD8+ cytotoxic T cells) vs MHC Class II (restricted to professional APCs — dendritic cells, macrophages, B cells -> presents exogenous peptides to CD4+ helper T cells).",
-          "Haptens are small non-immunogenic molecules (e.g., penicillin, urushiol) that become immunogenic only when covalently conjugated to a larger host carrier protein.",
-          "Complement convergence (Classical Ab-Ag, Alternative microbial surface, Lectin MBL -> C3 convertase): C3b = major opsonin; C3a & C5a = anaphylatoxins (C5a is also potent neutrophil chemotaxin); C5b-9 = Membrane Attack Complex (MAC, vital against Neisseria)."
+          "Plasmodium falciparum (causing >95% of Nigerian malaria and cerebral malaria) invades erythrocytes of ALL ages (normal-sized RBCs, parasitaemia can exceed 5%); thin Giemsa smear shows delicate ring trophozoites with double chromatin dots, marginal accolé/appliqué forms, multiple rings per RBC, Maurer clefts, and pathognomonic crescent/banana-shaped gametocytes (mature schizonts rarely circulate peripherally due to deep capillary sequestration).",
+          "Thick vs Thin Giemsa blood films (2K25 Class Practical, 5 Oct): Thick film is UNFIXED so RBCs lyse during staining, concentrating 20-40x more blood for maximal sensitivity and parasite density quantification (parasites/uL); Thin film is METHANOL-FIXED to preserve intact RBC morphology for definitive species identification (Schüffner stippling & enlarged RBCs in P. vivax/P. ovale; band forms in P. malariae). HRP-2 RDT is P. falciparum-specific (persists weeks post-clearance), whereas pLDH detects viable all-species parasitaemia.",
+          "Cerebral malaria pathogenesis & pathology: P. falciparum-infected RBCs express PfEMP1 surface knobs that cytoadhere to endothelial ICAM-1/CD36, causing microvascular sequestration, rosetting, hypoxia, and lactic acidosis; post-mortem shows slaty-grey brain/liver/spleen (haemozoin pigment), cerebral oedema, perivascular ring haemorrhages, and Dürck malarial granulomas. West Africans largely lack the Duffy blood group antigen Fy(a-b-), conferring innate resistance to P. vivax, whereas sickle cell trait (HbAS) protects against severe P. falciparum.",
+          "Schistosoma diagnostic & snail-host matrix (Q5a/b repeat): S. haematobium (Bulinus snail -> vesical venous plexus -> painless terminal haematuria, bladder sandy patches, squamous cell carcinoma; terminal-spined ova best recovered from midday 10am-2pm terminal-stream urine); S. mansoni (Biomphalaria snail -> inferior mesenteric venules -> lateral-spined ova in stool, Symmers pipe-stem periportal fibrosis & presinusoidal portal HTN); S. japonicum (Oncomelania snail -> small lateral knob).",
+          "Trichuris trichiura (whipworm; 8x steeplechase repeat) is acquired by ingesting embryonated eggs from faecally contaminated soil with direct intestinal maturation (no pulmonary migration); stool microscopy shows characteristic bile-stained brown barrel- or lemon-shaped eggs with translucent bipolar mucus plugs, and heavy childhood burden causes chronic bloody mucoid dysentery, clubbing, growth stunting, and rectal prolapse.",
+          "Hookworms (Ancylostoma duodenale & Necator americanus; 7x practical repeat) infect via soil filariform larvae penetrating unbroken skin, pass thin-shelled oval segmented (4-8 cell) eggs with a clear space between shell and embryo in stool, and cause chronic microcytic hypochromic iron-deficiency anaemia via mucosal blood loss; Ascaris lumbricoides infects via ingested thick-shelled golden-brown mammillated fertile eggs (elongated unfertilised/decorticated eggs also occur), undergoes hepatopulmonary migration (Löffler eosinophilic pneumonitis), and causes bolus small-bowel obstruction or biliary/pancreatic duct migration in Nigerian children."
         ],
         "distinctionTraps": [
-          "Breast-milk secretory IgA and transplacental maternal IgG are NATURAL PASSIVE immunity (repeated 4+ times in UI MCQs) — NEVER call maternal transfer 'natural active'!",
-          "MHC Class I is expressed on PLATELETS as well as all nucleated cells (mature erythrocytes lack MHC Class I).",
-          "IgM is the most potent activator of the classical complement cascade on a molar basis because a single pentameric IgM binds C1q, whereas IgG requires two adjacent molecules.",
-          "Terminal complement deficiency (C5-C9 MAC defect) selectively predisposes patients to recurrent disseminated Neisseria meningitidis and N. gonorrhoeae infections."
+          "Never reverse blood-film roles: THICK films (unfixed, lysed RBCs) are for sensitive detection and parasite density counting, whereas THIN films (methanol-fixed, intact RBCs) are for exact Plasmodium species identification!",
+          "Never swap Schistosoma ova spines or freshwater snail vectors: S. haematobium has a TERMINAL spine in urine (Bulinus snail -> bladder SCC), whereas S. mansoni has a LATERAL spine in stool (Biomphalaria snail -> pipe-stem hepatic fibrosis).",
+          "Do NOT expect mature P. falciparum schizonts on a routine peripheral thin smear — late trophozoites and schizonts sequester inside deep cerebral and visceral capillaries via PfEMP1 knobs (peripheral P. falciparum schizonts signify overwhelming, life-threatening parasitaemia!).",
+          "Separate the four classic Nigerian STH stool profiles: Hookworm passes thin-shelled clear-zone segmented eggs (not larvae); Strongyloides passes motile RHABDITIFORM larvae (not eggs); Trichuris passes bipolar-plugged barrel eggs (no lung migration, rectal prolapse); and Ascaris passes thick mammillated eggs (Löffler pneumonitis & bolus intestinal obstruction)."
         ],
         "socraticLadder": {
           "clarifying": [
-            "Which two organs alone constitute the primary lymphoid organs where lymphocytes mature and acquire self-tolerance?",
-            "Why does a single pentameric IgM molecule activate the classical complement pathway far more efficiently than a single IgG molecule?"
+            "Why must a laboratory scientist avoid fixing a thick malaria blood film in methanol before Giemsa staining, whereas methanol fixation is mandatory for the thin film?",
+            "What exact morphological feature on urine or stool microscopy immediately distinguishes a Schistosoma haematobium egg from a Schistosoma mansoni egg, and which freshwater snail hosts each?"
           ],
           "probing": [
-            "What structural addition protects secretory dimeric IgA from proteolytic digestion inside an infant's gastrointestinal tract?",
-            "Why does a virus replicating inside a hepatocyte trigger CD8+ cytotoxic T-cell killing via MHC Class I rather than CD4+ help via MHC Class II?"
+            "Why are mature trophozoites and schizonts of Plasmodium falciparum almost never spotted on a routine peripheral thin smear, even when the patient is deeply comatose?",
+            "How does the feeding behaviour of adult Ancylostoma duodenale or Necator americanus inside the small intestine produce severe microcytic hypochromic anaemia rather than megaloblastic anaemia?"
           ],
           "connecting": [
-            "How does a patient with terminal C5-C9 complement deficiency present clinically, and which specific bacterial genus exploits that exact defect?",
-            "Why is giving human tetanus immunoglobulin (HTIG) alongside tetanus toxoid an example of simultaneous artificial passive and artificial active immunisation?"
+            "Why is Plasmodium vivax remarkably rare across indigenous West African populations in Nigeria despite abundant Anopheles mosquitoes, and which red-cell surface antigen explains this protection?",
+            "How do the distinct venous plexuses inhabited by adult Schistosoma haematobium versus Schistosoma mansoni dictate their contrasting organ pathologies in a UI Pathology Q5a/Q5b paired essay?"
           ],
           "counter": [
-            "A student says 'Only nucleated cells express MHC Class I, so platelets have none'; correct that exam trap.",
-            "If a newborn's serum shows elevated rubella-specific IgM at birth, did that antibody cross the placenta from the mother?"
+            "A house officer declares malaria treatment failure solely because an HRP-2 rapid diagnostic test remains positive ten days after completed artemisinin-based combination therapy; what specific antigen kinetic property refutes that conclusion?",
+            "A classmate claims that heavy Trichuris trichiura infection triggers Löffler eosinophilic pneumonitis via lung migration just like Ascaris and hookworm; how does the Trichuris life cycle contradict that claim?"
           ],
           "hypothetical": [
-            "If a tiny drug molecule like penicillin cannot stimulate B or T cells by itself, how does covalent binding to host serum albumin turn it into an immunogen?",
-            "In a patient lacking memory B-cell class-switching enzymes (CD40L defect / Hyper-IgM syndrome), what happens to their secondary response IgG and IgA titres?"
+            "If a ten-year-old boy from a rural Oyo farm presents with painless terminal haematuria, what exact time window and urine fraction should you collect to maximise recovery of Schistosoma haematobium eggs, and what chronic bladder malignancy threatens him later in life?",
+            "If a four-year-old child presents with colicky abdominal pain, bilious vomiting, and a palpable sausage-like umbilical mass after passing long cylindrical pink worms, which soil-transmitted helminth is responsible and what egg morphology confirms it on stool microscopy?"
           ]
         },
         "keyFormulasOrCutoffs": [
-          "Primary Lymphoid Organs = Bone Marrow & Thymus ONLY | Secondary = Nodes, Spleen, MALT",
-          "Immunity Matrix: Placenta/Breast milk = Natural Passive | Vaccine = Artificial Active | HTIG = Artificial Passive",
-          "MHC I (All nucleated + platelets) -> CD8+ | MHC II (APCs: DC, Mac, B cell) -> CD4+",
-          "Complement: C3b (Opsonin) | C5a (Anaphylatoxin + Chemotaxis) | C5b-9 (MAC -> Neisseria defence)"
-        ]
-      },
-      {
-        "id": "mmp-hypersensitivity-serology",
-        "title": "Hypersensitivity (Types I–IV), Immunodeficiencies & Diagnostic Serology",
-        "sourceFile": "2. MBBS immunity infx and IMMUNOD.PPTX",
-        "block": "Block 3",
-        "highYieldTag": "Cross-Cutting · Practical Serology & Essays",
-        "summary": "Covers Coombs-Gell Hypersensitivity Types I-IV (including Goodpasture Type II and GVHD Type IV traps), primary immunodeficiencies (Bruton XLA, DiGeorge, SCID, Wiskott-Aldrich, Good's, selective IgA) vs secondary causes (HIV, malnutrition, steroids), SLE autoantibodies, and immune/serology assays (DTH, ELISPOT, ELISA, RID, Ouchterlony).",
-        "openingVignette": {
-          "normal": "A nine-month-old boy suffers recurrent pyogenic ear and lung infections starting right after six months of age; flow cytometry reveals virtually absent mature B cells and profoundly low IgG, IgA, and IgM. Name this X-linked immunodeficiency, and explain why he remained completely healthy during his first six months of life!",
-          "hard": "Classify each of the following under Coombs-Gell Hypersensitivity Types I through IV with its exact mediator and timing: systemic anaphylaxis, hyperacute graft rejection, post-streptococcal glomerulonephritis, tuberculin Mantoux skin test, and Graft-versus-Host Disease. Then expose the classic UI slide-versus-MCQ trap surrounding Goodpasture's syndrome!",
-          "impossible": "Walk up to the Immunology Practical table where four stations sit in sequence: a quantitative gel-plate precipitation ring assay (Radial Immunodiffusion), a double-diffusion precipitin arc plate (Ouchterlony), a sandwich ELISA microtitre plate, and a T-cell ELISPOT plus DTH skin test. State what each assay measures, contrast primary versus secondary immunodeficiency causes in Nigeria, and explain how ANA, anti-dsDNA, and anti-Sm stratify SLE!"
-        },
-        "exhibit": {
-          "type": "microbiology",
-          "title": "Immunopathology & Serology Practical Station",
-          "caption": "Coombs-Gell Types I–IV, primary/secondary immunodeficiencies, and serologic assays",
-          "items": [
-            {
-              "label": "Type I vs Type II",
-              "value": "I: IgE/Mast (15–30m) | II: IgG/IgM Ab (AIHA, Goodpasture, Hyperacute)",
-              "flag": "KEY"
-            },
-            {
-              "label": "Type III vs Type IV",
-              "value": "III: Soluble Ag-Ab (SLE, PSGN, Arthus) | IV: T-cells (>24h, TB, GVHD)",
-              "flag": "CRITICAL"
-            },
-            {
-              "label": "Primary ID Classics",
-              "value": "Bruton XLA (B) | DiGeorge (T) | SCID/WAS (T+B)",
-              "flag": "HIGH"
-            },
-            {
-              "label": "T-Cell Function Tests",
-              "value": "DTH skin test (Mantoux/Candida) & ELISPOT (2K24 MCQ)",
-              "flag": "KEY"
-            },
-            {
-              "label": "Serology Practicals",
-              "value": "ELISA | Direct tile aggl. | RID (quant) | Ouchterlony (qual)",
-              "flag": "KEY"
-            }
-          ]
-        },
-        "coreFacts": [
-          "Hypersensitivity Types I-IV: Type I (IgE on mast/basophils, 15-30 min, histamine/leukotrienes -> anaphylaxis, asthma, hay fever); Type II (IgG/IgM vs cell/matrix Ag, 15-30 min -> AIHA, ITP, transfusion reaction, HDFN, Graves, Myasthenia Gravis, hyperacute graft rejection, Goodpasture's linear anti-GBM); Type III (soluble IgG/IgM immune complexes, ~6 h, complement + PMN vasculitis -> SLE, PSGN, Arthus, PAN, RA); Type IV (CD4+ Th1 / CD8+ CTL, >24 h -> Mantoux tuberculin, TB granuloma, tuberculoid leprosy, GVHD, contact dermatitis).",
-          "Primary immunodeficiencies: B-cell = Bruton X-linked agammaglobulinaemia (pre-B -> mature B block; presents >6 mo after maternal IgG wanes), Selective IgA deficiency (commonest primary ID), CVID, Good's syndrome (thymoma + hypogammaglobulinaemia); T-cell = DiGeorge syndrome (thymic aplasia/hypoplasia); Combined T+B = SCID, Wiskott-Aldrich syndrome (X-linked triad: eczema + thrombocytopenia + recurrent infection), Ataxia-telangiectasia.",
-          "Secondary immunodeficiencies (major MB essay): HIV/AIDS, protein-energy malnutrition (#1 globally in developing countries), sarcoidosis (impaired CMI), cancer chemotherapy/irradiation, lymphoid neoplasms, high-dose corticosteroids, and transplant immunosuppression.",
-          "Self-tolerance mechanisms: clonal deletion (thymic apoptosis), clonal anergy, and regulatory/suppressor Tregs; SLE diagnosis pairs highly sensitive ANA with highly specific anti-dsDNA and anti-Sm (LE cell positive in 70%).",
-          "Immune function & serology assays: T-cell function = Delayed-Type Hypersensitivity (DTH) skin test and ELISPOT (cytokine secretion — 2K24 MCQ!); Humoral/Serology = ELISA (enzyme-linked immunosorbent assay for Ag or Ab), Direct tile agglutination (ABO grouping/Widal), Radial Immunodiffusion / Mancini (QUANTITATIVE Ig concentration: ring diameter squared proportional to Ag), and Ouchterlony double immunodiffusion (QUALITATIVE lines of identity, partial identity, non-identity)."
-        ],
-        "distinctionTraps": [
-          "Slide-vs-MCQ trap on Goodpasture's syndrome: although an old slide table once placed it under Type III, Robbins and UI MB II MCQs strictly classify Goodpasture's (linear IgG against glomerular/alveolar basement membrane) as TYPE II hypersensitivity!",
-          "Graft-versus-Host Disease (GVHD) is TYPE IV (T-cell mediated), whereas Hyperacute graft rejection (preformed donor-specific antibodies) is TYPE II!",
-          "Boys with Bruton X-linked agammaglobulinaemia stay protected during the first ~6 months of life by transplacental maternal IgG, then succumb to encapsulated bacterial infections once maternal IgG clears.",
-          "Radial Immunodiffusion (RID) is QUANTITATIVE (measures exact Ig concentration via precipitin ring diameter), whereas Ouchterlony double diffusion is QUALITATIVE (compares antigenic identity)."
-        ],
-        "socraticLadder": {
-          "clarifying": [
-            "Why do both Type II and Type III hypersensitivity involve IgG or IgM antibodies yet cause fundamentally different tissue distribution patterns?",
-            "What clinical triad identifies Wiskott-Aldrich syndrome, and which immune compartments are defective?"
-          ],
-          "probing": [
-            "Why does a patient with Selective IgA deficiency risk severe anaphylaxis upon receiving standard blood products or IVIG?",
-            "In Mancini Radial Immunodiffusion, how is the diameter of the precipitin ring mathematically related to the unknown antigen concentration?"
-          ],
-          "connecting": [
-            "Why does severe protein-energy malnutrition represent the leading global cause of secondary immunodeficiency in children?",
-            "What exact immunological difference separates hyperacute graft rejection within minutes from acute cellular rejection or Graft-versus-Host Disease?"
-          ],
-          "counter": [
-            "A classmate recalls Goodpasture's syndrome as Type III immune-complex disease because it causes glomerulonephritis; how does linear versus granular immunofluorescence prove it is Type II?",
-            "If a candidate uses an antibody ELISA to evaluate a patient's T-cell mediated immunity, why will that fail, and which two assays actually interrogate T-cell function?"
-          ],
-          "hypothetical": [
-            "On an Ouchterlony double-diffusion plate, two adjacent antigen wells form smoothly fused precipitin arcs against the central antibody well; what does that fusion indicate about the two antigens?",
-            "If an adult presents with an anterior mediastinal thymoma alongside severe hypogammaglobulinaemia and recurrent sinopulmonary infections, what rare named syndrome should you recognise?"
-          ]
-        },
-        "keyFormulasOrCutoffs": [
-          "Hypersensitivity Timing: Type I & II = 15-30 min | Type III = ~6 hours | Type IV = >24-72 hours",
-          "Goodpasture's = Type II (linear anti-GBM IgG) | GVHD = Type IV (T-cell) | Hyperacute rejection = Type II",
-          "SLE: ANA (sensitive) | Anti-dsDNA & Anti-Sm (specific) | LE cell positive in ~70%",
-          "T-cell Assays: DTH skin test & ELISPOT | Precipitation: RID (quantitative) vs Ouchterlony (qualitative)"
+          "Blood Films: Thick (unfixed, lysed RBCs = 20-40x sensitivity & parasite count) | Thin (methanol-fixed = species ID)",
+          "P. falciparum vs P. vivax: Pf = all RBC ages, >5% parasitaemia, accolé rings, banana gametocytes, Maurer clefts | Pv = reticulocytes, Duffy Fy(a-b-) receptor, Schüffner dots",
+          "Schistosoma Matrix: S. haematobium = Terminal spine / Bulinus / Midday terminal urine | S. mansoni = Lateral spine / Biomphalaria / Stool | S. japonicum = Small knob / Oncomelania",
+          "STH Ova Spotters: Trichuris = brown barrel + bipolar plugs (rectal prolapse) | Hookworm = thin clear-zone segmented egg (IDA) | Ascaris = thick mammillated egg (Löffler / bolus SBO)"
         ]
       }
     ]

@@ -1,26 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  CheckCircle2,
-  XCircle,
-  AlertTriangle,
-  BookOpen,
   RotateCcw,
   Flame,
   ArrowLeft,
   Download,
   ChevronDown,
   ChevronUp,
-  HelpCircle,
 } from 'lucide-react';
 import { playStampThud, playExamBell } from '../utils/soundscape.js';
 
 const AXIS_DEFS = [
-  { key: 'recallAccuracy', label: 'Recall Accuracy', short: 'Recall' },
-  { key: 'mechanisticDepth', label: 'Mechanistic Depth', short: 'Mechanism' },
-  { key: 'clinicalReasoning', label: 'Clinical Reasoning', short: 'Reasoning' },
-  { key: 'poiseUnderPressure', label: 'Poise Under Pressure', short: 'Poise' },
-  { key: 'synthesis', label: 'Synthesis', short: 'Synthesis' },
+  { key: 'recallAccuracy', label: 'Recall Accuracy' },
+  { key: 'mechanisticDepth', label: 'Mechanistic Depth' },
+  { key: 'clinicalReasoning', label: 'Clinical Reasoning' },
+  { key: 'poiseUnderPressure', label: 'Poise Under Pressure' },
+  { key: 'synthesis', label: 'Synthesis' },
 ];
 
 function extractCompetencies(raw) {
@@ -37,111 +32,21 @@ function extractCompetencies(raw) {
   });
 }
 
-function bandVisual(band = '', score = 50) {
+function stampColor(band = '', score = 50) {
   const b = `${band}`.toLowerCase();
   if (b.includes('distinction') || score >= 70) {
-    return {
-      color: 'text-brass-300 border-brass-300 bg-brass-500/15',
-      accent: '#E2C687',
-    };
+    return 'text-sage border-sage';
   }
   if (b.includes('credit') || b.includes('upper') || score >= 60) {
-    return {
-      color: 'text-formalin-400 border-formalin-400 bg-formalin-500/15',
-      accent: '#82A896',
-    };
+    return 'text-ink border-ink';
   }
   if (b.includes('pass') || score >= 50) {
-    return {
-      color: 'text-vellum-200 border-vellum-300/70 bg-obsidian-800',
-      accent: '#E5DCCB',
-    };
+    return 'text-ink-muted border-ink-muted';
   }
-  return {
-    color: 'text-arterial-400 border-arterial-500 bg-arterial-900/30',
-    accent: '#F04458',
-  };
+  return 'text-vermilion border-vermilion';
 }
 
-function CompetencyRadar({ axes, accentColor }) {
-  const size = 260;
-  const cx = size / 2;
-  const cy = size / 2;
-  const maxR = 88;
-  const count = axes.length;
-
-  const pointAt = (idx, pct) => {
-    const angle = -Math.PI / 2 + (idx / count) * Math.PI * 2;
-    const r = (pct / 100) * maxR;
-    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
-  };
-
-  const gridRings = [25, 50, 75, 100];
-  const polyPoints = axes.map((a, i) => pointAt(i, a.score).join(',')).join(' ');
-
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto w-full max-w-[260px]">
-      {gridRings.map((pct) => (
-        <polygon
-          key={pct}
-          points={axes.map((_, i) => pointAt(i, pct).join(',')).join(' ')}
-          fill="none"
-          stroke="rgba(196,154,76,0.18)"
-          strokeWidth="0.8"
-          strokeDasharray={pct === 100 ? undefined : '2 3'}
-        />
-      ))}
-
-      {axes.map((_, i) => {
-        const [x, y] = pointAt(i, 100);
-        return (
-          <line
-            key={i}
-            x1={cx}
-            y1={cy}
-            x2={x}
-            y2={y}
-            stroke="rgba(196,154,76,0.18)"
-            strokeWidth="0.8"
-          />
-        );
-      })}
-
-      <motion.polygon
-        initial={{ opacity: 0, scale: 0.5 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        style={{ transformOrigin: `${cx}px ${cy}px` }}
-        points={polyPoints}
-        fill={accentColor}
-        fillOpacity="0.18"
-        stroke={accentColor}
-        strokeWidth="1.8"
-      />
-
-      {axes.map((a, i) => {
-        const [px, py] = pointAt(i, a.score);
-        const [lx, ly] = pointAt(i, 122);
-        return (
-          <g key={a.key}>
-            <circle cx={px} cy={py} r="3.2" fill={accentColor} />
-            <text
-              x={lx}
-              y={ly}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fill="#D2C5AD"
-              fontSize="9"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              {a.short.toUpperCase()}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
+const EASE = [0.19, 1, 0.22, 1];
 
 export default function AutopsyReport({
   report,
@@ -155,13 +60,12 @@ export default function AutopsyReport({
   const [expandedTurn, setExpandedTurn] = useState(0);
 
   useEffect(() => {
-    const t = setTimeout(() => playStampThud(soundEnabled), 380);
+    const t = setTimeout(() => playStampThud(soundEnabled), 340);
     return () => clearTimeout(t);
   }, [soundEnabled]);
 
   const score = Math.round(Number(report?.overallScore ?? 0));
   const band = report?.band || 'Pass';
-  const style = bandVisual(band, score);
   const axes = extractCompetencies(report?.competencies);
 
   const factsNailed = Array.isArray(report?.factsNailed) ? report.factsNailed : [];
@@ -177,13 +81,13 @@ export default function AutopsyReport({
 
   const handleExportTxt = () => {
     const lines = [
-      'UNIVERSITY OF IBADAN · COLLEGE OF MEDICINE · MB II ORAL VIVA AUTOPSY SHEET',
-      '========================================================================',
+      'UNIVERSITY OF IBADAN · COLLEGE OF MEDICINE · MB II ORAL EXAMINATION MARK SHEET',
+      '==============================================================================',
       `Candidate: ${studentName || 'MB II Candidate'}`,
       `Examiner: ${meta?.lecturer?.name || 'UI Consultant'} (${meta?.lecturer?.departmentLabel || ''})`,
       `Slide Deck: ${meta?.slide?.title || ''} [${meta?.slide?.sourceFile || ''}]`,
-      `Atmosphere: ${(meta?.difficulty || 'normal').toUpperCase()}`,
-      `Overall Score: ${score}/100 · Band: ${band}`,
+      `Difficulty: ${(meta?.difficulty || 'normal').toUpperCase()}`,
+      `Composite Score: ${score}/100 · Band: ${band}`,
       '',
       'EXAMINER VERDICT:',
       report?.verdict || '',
@@ -196,7 +100,7 @@ export default function AutopsyReport({
         ? factsNailed.map((f) => `  [+] ${typeof f === 'string' ? f : f.fact || f.text || ''}`)
         : ['  (None recorded)']),
       '',
-      'EXPOSED GAPS & MODEL DISTINCTION ANSWERS:',
+      'EXPOSED GAPS & UNSEALED MODEL ANSWERS:',
       ...(factsMissed.length
         ? factsMissed.map((m) =>
             typeof m === 'string'
@@ -205,10 +109,10 @@ export default function AutopsyReport({
           )
         : ['  (No major gaps recorded)']),
       '',
-      'KEY FORMULAS & CUTOFFS TO MEMORIZE:',
+      'KEY FORMULAS & CUTOFFS:',
       ...formulas.map((f) => `  * ${f}`),
       '',
-      'INDEPENDENT FOLLOW-UP QUESTIONS:',
+      'NEXT STUDY QUESTIONS:',
       ...followUps.map((q, i) => `  ${i + 1}. ${q}`),
     ];
 
@@ -216,202 +120,266 @@ export default function AutopsyReport({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `viva-autopsy-${meta?.slide?.id || 'report'}-${score}.txt`;
+    a.download = `viva-marking-sheet-${meta?.slide?.id || 'report'}-${score}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] theatre-normal pb-20">
-      <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        {/* ARCHIVAL DOCKET HEADER */}
-        <div className="corner-brackets plaque-surface p-6 sm:p-9">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brass-500/20 pb-4 font-mono text-[10px] tracking-[0.22em] text-vellum-400 uppercase">
-            <span>UNIVERSITY OF IBADAN · MB II ORAL EXAMINATION DOCKET</span>
-            <span>
-              DIFFICULTY:{' '}
-              <strong
-                className={
-                  meta?.difficulty === 'impossible'
-                    ? 'text-arterial-400'
-                    : 'text-brass-300'
-                }
-              >
-                {(meta?.difficulty || 'normal').toUpperCase()}
-              </strong>
-            </span>
-          </div>
-
-          <div className="mt-7 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            {/* Left Dossier Details */}
-            <div className="lg:col-span-7">
-              <div className="font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-                POST-VIVA AUTOPSY &amp; MARKING SHEET
-              </div>
-              <h1 className="mt-2 font-serif text-4xl font-light text-vellum-50 sm:text-5xl">
-                {meta?.slide?.title || 'Oral Examination Debrief'}
-              </h1>
-
-              <div className="mt-4 grid grid-cols-1 gap-2 font-mono text-xs text-vellum-300 sm:grid-cols-2">
-                <div>
-                  <span className="text-vellum-500">CANDIDATE: </span>
-                  {studentName || 'MB II Candidate'}
-                </div>
-                <div>
-                  <span className="text-vellum-500">EXAMINER: </span>
-                  {meta?.lecturer?.name}
-                </div>
-                <div>
-                  <span className="text-vellum-500">DEPARTMENT: </span>
-                  {meta?.lecturer?.departmentLabel}
-                </div>
-                <div className="truncate">
-                  <span className="text-vellum-500">SLIDE: </span>
-                  {meta?.slide?.sourceFile || meta?.slide?.block}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Animated Band Stamp + Monumental Score */}
-            <div className="flex flex-col items-start justify-between gap-4 border-t border-brass-500/20 pt-6 sm:flex-row sm:items-center lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-              <div>
-                <div className="font-mono text-[10px] tracking-[0.22em] text-vellum-500 uppercase">
-                  COMPOSITE MARK
-                </div>
-                <div className="font-serif text-6xl font-light leading-none text-vellum-50 sm:text-7xl">
-                  {score}
-                  <span className="text-2xl text-vellum-500">/100</span>
-                </div>
-              </div>
-
-              <motion.div
-                initial={{ scale: 1.75, opacity: 0, rotate: -14 }}
-                animate={{ scale: 1, opacity: 1, rotate: -4 }}
-                transition={{
-                  delay: 0.25,
-                  type: 'spring',
-                  stiffness: 260,
-                  damping: 18,
-                }}
-                className={`exam-stamp px-4 py-2.5 text-center font-mono text-xs font-semibold ${style.color}`}
-              >
-                {band}
-              </motion.div>
-            </div>
-          </div>
-
-          {/* Examiner's Signed Verdict */}
-          {report?.verdict && (
-            <div className="mt-7 border-t border-brass-500/20 pt-6">
-              <div className="font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-                EXAMINER&apos;S VERBATIM VERDICT
-              </div>
-              <blockquote className="mt-2 font-serif text-xl italic leading-relaxed text-vellum-100 sm:text-2xl">
-                &ldquo;{report.verdict}&rdquo;
-              </blockquote>
-              <div className="mt-2 font-mono text-[10px] tracking-[0.18em] text-vellum-500 uppercase">
-                — SIGNED, {meta?.lecturer?.name} ({meta?.lecturer?.hallRoom})
-              </div>
-            </div>
-          )}
+    <div className="min-h-[calc(100vh-4rem)] bg-paper text-ink pb-24">
+      <div className="mx-auto max-w-[1160px] px-5 pt-10 sm:px-8 lg:px-12 lg:pt-14">
+        {/* PRINTED UNIVERSITY MARK SHEET MASTHEAD */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-3 font-mono text-[11px] tracking-[0.1em] uppercase">
+          <span className="text-ink-muted">
+            University of Ibadan · MB II Clinical Examination Mark Sheet
+          </span>
+          <span
+            className={
+              meta?.difficulty === 'impossible'
+                ? 'font-semibold text-vermilion'
+                : 'text-ink-muted'
+            }
+          >
+            Mode: {(meta?.difficulty || 'normal').toUpperCase()}
+          </span>
         </div>
 
-        {/* 5-AXIS COMPETENCY PROFILE + KEY FORMULAS */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Radar + Bars (7 cols) */}
-          <div className="border border-brass-500/20 bg-obsidian-900/70 p-6 lg:col-span-7">
-            <div className="mb-5 font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-              FIVE-AXIS CLINICAL COMPETENCY DISSECTION
-            </div>
-            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-12">
-              <div className="sm:col-span-5">
-                <CompetencyRadar axes={axes} accentColor={style.accent} />
+        {/* HERO SCORE & STAMP ROW */}
+        <section className="grid grid-cols-1 items-end gap-10 border-b border-ink/15 py-10 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+              {meta?.lecturer?.departmentLabel || 'MB II Oral Viva'}
+            </p>
+            <h1 className="mt-2 font-display text-4xl leading-[0.98] tracking-[-0.025em] text-ink sm:text-5xl">
+              {meta?.slide?.title || 'Oral Examination Debrief'}
+            </h1>
+
+            <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                  Candidate
+                </dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {studentName || 'MB II Candidate'}
+                </dd>
               </div>
-              <div className="space-y-3.5 sm:col-span-7">
-                {axes.map((a) => (
-                  <div key={a.key}>
-                    <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span className="text-vellum-200">{a.label}</span>
-                      <span className="tabular-nums text-brass-300">{a.score}%</span>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full bg-obsidian-800">
-                      <motion.div
-                        initial={{ width: 0 }}
-                        animate={{ width: `${a.score}%` }}
-                        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-                        className={`h-full ${
-                          a.score >= 70
-                            ? 'bg-formalin-400'
-                            : a.score >= 50
-                            ? 'bg-brass-400'
-                            : 'bg-arterial-500'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                ))}
+              <div>
+                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                  Presiding Examiner
+                </dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {meta?.lecturer?.name}
+                </dd>
               </div>
-            </div>
+              <div className="sm:col-span-2">
+                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                  Lecture Deck
+                </dt>
+                <dd className="mt-0.5 font-mono text-xs text-ink-muted">
+                  {meta?.slide?.sourceFile || meta?.slide?.block}
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          {/* Key Formulas & Cutoffs Reference Plaque (5 cols) */}
-          <div className="border border-brass-500/20 bg-obsidian-900/70 p-6 lg:col-span-5">
-            <div className="mb-4 flex items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-              <BookOpen className="h-3.5 w-3.5" />
-              HIGH-YIELD FORMULAS, CUTOFFS &amp; RULES
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-ink/15 pt-6 lg:col-span-5 lg:justify-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+            <div>
+              <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+                Composite Mark
+              </div>
+              <div className="mt-1 font-display text-7xl leading-none tabular-nums text-ink sm:text-[5.25rem]">
+                {score}
+                <span className="text-3xl text-ink-faint"> / 100</span>
+              </div>
             </div>
-            {formulas.length > 0 ? (
-              <ul className="space-y-2.5">
-                {formulas.map((f, idx) => (
-                  <li
-                    key={idx}
-                    className="border-l-2 border-brass-400/60 bg-obsidian-950/75 px-3.5 py-2.5 font-mono text-xs leading-relaxed text-vellum-100"
-                  >
-                    {f}
-                  </li>
-                ))}
+
+            <motion.div
+              initial={{ scale: 1.5, opacity: 0, rotate: -10 }}
+              animate={{ scale: 1, opacity: 1, rotate: -3 }}
+              transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 20 }}
+              className={`exam-stamp px-4 py-2 font-mono text-xs font-semibold ${stampColor(
+                band,
+                score
+              )}`}
+            >
+              {band}
+            </motion.div>
+          </div>
+        </section>
+
+        {/* EXAMINER VERBATIM VERDICT */}
+        {report?.verdict && (
+          <section className="border-b border-ink/15 py-10">
+            <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+              Examiner&apos;s Verbatim Verdict
+            </div>
+            <blockquote className="mt-4 max-w-4xl border-l-2 border-ink pl-6 font-editorial text-2xl italic leading-[1.45] text-ink sm:text-[1.7rem]">
+              &ldquo;{report.verdict}&rdquo;
+            </blockquote>
+            <div className="mt-4 pl-6 font-mono text-[11px] text-ink-faint">
+              — {meta?.lecturer?.name} ({meta?.lecturer?.hallRoom})
+            </div>
+          </section>
+        )}
+
+        {/* 5-ROW SWISS HORIZONTAL COMPETENCY BAR CHART */}
+        <section className="grid grid-cols-1 gap-12 border-b border-ink/15 py-12 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
+              Marking Rubric
+            </p>
+            <h2 className="mt-1 font-display text-3xl text-ink">
+              Five-Axis Breakdown
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+              Scored against your spoken defence, mechanistic reasoning, and poise
+              under cross-examination.
+            </p>
+          </div>
+
+          <div className="space-y-5 lg:col-span-8">
+            {axes.map((a) => (
+              <div key={a.key}>
+                <div className="flex items-baseline justify-between gap-4">
+                  <span className="text-sm font-medium text-ink">{a.label}</span>
+                  <span className="font-mono text-xs font-medium tabular-nums text-ink">
+                    {a.score}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2 w-full bg-paper-alt">
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${a.score}%` }}
+                    transition={{ duration: 0.7, ease: EASE }}
+                    className={`h-full ${
+                      a.score >= 70
+                        ? 'bg-sage'
+                        : a.score >= 50
+                        ? 'bg-ink'
+                        : 'bg-vermilion'
+                    }`}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* TWO-COLUMN AUDIT: FACTS DEFENDED VS EXPOSED GAPS & UNSEALED MODEL ANSWERS */}
+        <section className="grid grid-cols-1 gap-12 border-b border-ink/15 py-12 lg:grid-cols-2">
+          {/* Column 1: Facts Defended */}
+          <div>
+            <div className="flex items-baseline justify-between border-b border-ink/15 pb-3">
+              <h2 className="font-display text-3xl text-ink">Facts Defended</h2>
+              <span className="font-mono text-xs tabular-nums text-sage">
+                {factsNailed.length} verified
+              </span>
+            </div>
+
+            {factsNailed.length > 0 ? (
+              <ul className="mt-6 space-y-5">
+                {factsNailed.map((item, idx) => {
+                  const isStr = typeof item === 'string';
+                  return (
+                    <li key={idx} className="border-l-2 border-sage pl-4">
+                      <p className="text-sm leading-relaxed text-ink">
+                        {isStr ? item : item.fact || item.text || ''}
+                      </p>
+                      {!isStr && item.evidence && (
+                        <p className="mt-1 font-mono text-[11px] text-sage">
+                          Evidence: {item.evidence}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
-              <p className="text-xs text-vellum-500">
-                Review the slide-grounded gaps below for high-yield values from this deck.
+              <p className="mt-6 font-editorial text-base italic text-ink-muted">
+                No core slide facts were fully defended aloud during this sitting.
               </p>
             )}
+          </div>
 
+          {/* Column 2: Exposed Gaps & Unsealed Model Answers */}
+          <div>
+            <div className="flex items-baseline justify-between border-b border-ink/15 pb-3">
+              <h2 className="font-display text-3xl text-ink">
+                Exposed Gaps &amp; Model Answers
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-vermilion">
+                {factsMissed.length} unsealed
+              </span>
+            </div>
+
+            {factsMissed.length > 0 ? (
+              <div className="mt-6 space-y-6">
+                {factsMissed.map((item, idx) => {
+                  const isStr = typeof item === 'string';
+                  return (
+                    <div key={idx} className="border-l-2 border-vermilion pl-4">
+                      <div className="text-sm font-semibold text-ink">
+                        {isStr ? item : item.fact || item.gap || 'Missed clinical concept'}
+                      </div>
+                      {!isStr && item.modelAnswer && (
+                        <p className="mt-2 font-editorial text-[15px] leading-relaxed text-ink-muted">
+                          <span className="font-mono text-[10px] font-medium tracking-[0.1em] text-ink uppercase">
+                            Model Answer:{' '}
+                          </span>
+                          {item.modelAnswer}
+                        </p>
+                      )}
+                      {!isStr && item.slideCitation && (
+                        <div className="mt-1.5 font-mono text-[10px] text-ink-faint">
+                          Slide: {item.slideCitation}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-6 font-editorial text-base italic text-sage">
+                No core slide concepts were left unaddressed.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* DISTINCTION TRAPS + KEY FORMULAS & CUTOFFS */}
+        {(traps.length > 0 || formulas.length > 0) && (
+          <section className="grid grid-cols-1 gap-12 border-b border-ink/15 py-12 lg:grid-cols-2">
             {traps.length > 0 && (
-              <div className="mt-6 border-t border-brass-500/18 pt-4">
-                <div className="mb-2.5 flex items-center gap-2 font-mono text-[10px] tracking-[0.2em] text-arterial-400 uppercase">
-                  <AlertTriangle className="h-3.5 w-3.5" />
-                  DISTINCTION TRAPS ENCOUNTERED
-                </div>
-                <ul className="space-y-2.5">
+              <div>
+                <h2 className="border-b border-ink/15 pb-3 font-display text-3xl text-ink">
+                  Distinction Traps Encountered
+                </h2>
+                <ul className="mt-6 divide-y divide-ink/10">
                   {traps.map((t, idx) => {
                     const isStr = typeof t === 'string';
                     const status = isStr ? '' : (t.status || '').toLowerCase();
-                    const statusBadge =
-                      status === 'defended'
-                        ? 'border-formalin-400/50 bg-formalin-500/15 text-formalin-400'
-                        : status === 'exposed'
-                        ? 'border-arterial-500/50 bg-arterial-900/35 text-arterial-400'
-                        : 'border-brass-500/30 bg-obsidian-900 text-vellum-400';
                     return (
-                      <li
-                        key={idx}
-                        className="border border-arterial-500/25 bg-arterial-900/15 px-3 py-2.5 text-xs leading-relaxed text-vellum-200"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-medium text-vellum-100">
+                      <li key={idx} className="py-4 first:pt-0">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-sm font-medium text-ink">
                             {isStr ? t : t.trap || t.description || ''}
                           </span>
                           {status && (
                             <span
-                              className={`shrink-0 border px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] uppercase ${statusBadge}`}
+                              className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.1em] uppercase ${
+                                status === 'defended'
+                                  ? 'text-sage'
+                                  : status === 'exposed'
+                                  ? 'text-vermilion'
+                                  : 'text-ink-faint'
+                              }`}
                             >
                               {status}
                             </span>
                           )}
                         </div>
                         {!isStr && t.distinctionInsight && (
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-vellum-400">
+                          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
                             {t.distinctionInsight}
                           </p>
                         )}
@@ -421,162 +389,109 @@ export default function AutopsyReport({
                 </ul>
               </div>
             )}
-          </div>
-        </div>
 
-        {/* SLIDE-FACT AUDIT: DEFENDED VS EXPOSED GAPS (MODEL ANSWERS NOW REVEALED!) */}
-        <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {/* Column 1: Facts Defended */}
-          <div className="border border-formalin-500/30 bg-obsidian-900/70 p-6">
-            <div className="mb-4 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-formalin-400 uppercase">
-              <span className="inline-flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4" />
-                FACTS DEFENDED ({factsNailed.length})
-              </span>
-              <span>VERIFIED</span>
-            </div>
-            {factsNailed.length > 0 ? (
-              <ul className="space-y-3">
-                {factsNailed.map((item, idx) => {
-                  const isStr = typeof item === 'string';
-                  return (
+            {formulas.length > 0 && (
+              <div>
+                <h2 className="border-b border-ink/15 pb-3 font-display text-3xl text-ink">
+                  Key Formulas &amp; Cutoffs
+                </h2>
+                <ul className="mt-6 space-y-3">
+                  {formulas.map((f, idx) => (
                     <li
                       key={idx}
-                      className="border-l-2 border-formalin-400/70 bg-formalin-500/8 px-4 py-3 text-xs leading-relaxed text-vellum-100"
+                      className="bg-paper-alt px-4 py-3 font-mono text-xs leading-relaxed text-ink"
                     >
-                      <div>{isStr ? item : item.fact || item.text || ''}</div>
-                      {!isStr && item.evidence && (
-                        <div className="mt-1.5 font-mono text-[10px] text-formalin-400/90">
-                          Evidence: {item.evidence}
-                        </div>
-                      )}
+                      {f}
                     </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="py-4 text-xs italic text-vellum-500">
-                Few core slide mechanisms were explicitly nailed aloud during this sitting.
-              </p>
-            )}
-          </div>
-
-          {/* Column 2: Exposed Gaps & Distinction Model Answers */}
-          <div className="border border-arterial-500/35 bg-obsidian-900/70 p-6">
-            <div className="mb-4 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-arterial-400 uppercase">
-              <span className="inline-flex items-center gap-2">
-                <XCircle className="h-4 w-4" />
-                EXPOSED GAPS &amp; MODEL ANSWERS ({factsMissed.length})
-              </span>
-              <span>NOW UNSEALED</span>
-            </div>
-            {factsMissed.length > 0 ? (
-              <div className="space-y-4">
-                {factsMissed.map((item, idx) => {
-                  const isStr = typeof item === 'string';
-                  return (
-                    <div
-                      key={idx}
-                      className="border border-arterial-500/25 bg-obsidian-950/80 p-4"
-                    >
-                      <div className="text-xs font-semibold text-vellum-100">
-                        {isStr ? item : item.fact || item.gap || 'Missed Clinical Concept'}
-                      </div>
-                      {!isStr && item.modelAnswer && (
-                        <p className="mt-2 border-l-2 border-brass-400/60 pl-3 text-xs leading-relaxed text-vellum-200">
-                          <span className="font-mono text-[9px] tracking-[0.16em] text-brass-300 uppercase">
-                            DISTINCTION ANSWER:{' '}
-                          </span>
-                          {item.modelAnswer}
-                        </p>
-                      )}
-                      {!isStr && item.slideCitation && (
-                        <div className="mt-2 font-mono text-[10px] text-vellum-500">
-                          Source: {item.slideCitation}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                  ))}
+                </ul>
               </div>
-            ) : (
-              <p className="py-4 text-xs italic text-formalin-400">
-                Remarkable — no core slide facts were left unaddressed.
-              </p>
             )}
-          </div>
-        </div>
+          </section>
+        )}
 
-        {/* ANNOTATED SOCRATIC TURN REPLAY */}
+        {/* TURN-BY-TURN SOCRATIC DISSECTION */}
         {turns.length > 0 && (
-          <div className="mt-8 border border-brass-500/20 bg-obsidian-900/70 p-6">
-            <div className="mb-4 font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-              ANNOTATED SOCRATIC TURN DISSECTION ({turns.length} EXCHANGES)
+          <section className="border-b border-ink/15 py-12">
+            <div className="flex items-baseline justify-between pb-6">
+              <h2 className="font-display text-3xl text-ink">
+                Turn-by-Turn Socratic Dissection
+              </h2>
+              <span className="font-mono text-xs tabular-nums text-ink-faint">
+                {turns.length} exchanges
+              </span>
             </div>
-            <div className="divide-y divide-brass-500/15 border border-brass-500/15">
+
+            <div className="divide-y divide-ink/15 border-y border-ink/15">
               {turns.map((t, idx) => {
                 const open = expandedTurn === idx;
                 return (
-                  <div key={idx} className="bg-obsidian-950/55">
+                  <div key={idx}>
                     <button
                       type="button"
                       onClick={() => setExpandedTurn(open ? -1 : idx)}
-                      className="flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left hover:bg-obsidian-900/70"
+                      aria-expanded={open}
+                      className="flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-paper-alt/65 sm:px-2"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="font-mono text-[10px] text-brass-400">
-                          TURN {t.turnNumber ?? t.turn ?? idx + 1}
+                      <div className="flex min-w-0 items-baseline gap-4">
+                        <span className="shrink-0 font-mono text-xs tabular-nums text-ink-faint">
+                          {String(t.turnNumber ?? t.turn ?? idx + 1).padStart(2, '0')}
                         </span>
-                        {(t.moveLabel || t.move) && (
-                          <span className="border border-brass-500/25 px-1.5 py-0.5 font-mono text-[9px] text-vellum-400 uppercase">
-                            {t.moveLabel || t.move}
-                          </span>
-                        )}
-                        <span className="truncate font-serif text-base text-vellum-100">
+                        <span className="truncate font-editorial text-lg text-ink">
                           {t.examinerQuestion || t.question || 'Examiner prompt'}
                         </span>
                       </div>
-                      {open ? (
-                        <ChevronUp className="h-4 w-4 shrink-0 text-brass-400" />
-                      ) : (
-                        <ChevronDown className="h-4 w-4 shrink-0 text-vellum-500" />
-                      )}
+                      <div className="flex shrink-0 items-center gap-3">
+                        {(t.moveLabel || t.move) && (
+                          <span className="hidden font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase sm:inline">
+                            {t.moveLabel || t.move}
+                          </span>
+                        )}
+                        {open ? (
+                          <ChevronUp className="h-4 w-4 text-ink-muted" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4 text-ink-faint" />
+                        )}
+                      </div>
                     </button>
+
                     {open && (
-                      <div className="space-y-3 border-t border-brass-500/12 px-4 py-4 text-xs">
+                      <div className="space-y-4 bg-paper-alt/55 px-4 py-5 sm:pl-12">
                         {t.examinerQuestion && (
                           <div>
-                            <div className="font-mono text-[9px] tracking-[0.18em] text-brass-400 uppercase">
-                              EXAMINER PROMPT
+                            <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                              Examiner Question
                             </div>
-                            <p className="mt-1 font-serif text-base text-vellum-100">
+                            <p className="mt-1 font-editorial text-lg text-ink">
                               &ldquo;{t.examinerQuestion}&rdquo;
                             </p>
                           </div>
                         )}
                         {t.studentAnswer && (
                           <div>
-                            <div className="font-mono text-[9px] tracking-[0.18em] text-formalin-400 uppercase">
-                              YOUR DEFENCE
+                            <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                              Your Response
                             </div>
-                            <p className="mt-1 text-vellum-200">{t.studentAnswer}</p>
+                            <p className="mt-1 text-sm leading-relaxed text-ink">
+                              {t.studentAnswer}
+                            </p>
                           </div>
                         )}
                         {(t.note || t.critique || t.feedback) && (
-                          <div className="border-l-2 border-brass-400/50 bg-obsidian-900/80 px-3 py-2 text-vellum-300">
-                            <span className="font-mono text-[9px] tracking-[0.16em] text-brass-300 uppercase">
-                              EXAMINER MARGIN NOTE:{' '}
-                            </span>
+                          <p className="border-l-2 border-ink pl-3 text-sm leading-relaxed text-ink-muted">
+                            <strong className="font-mono text-[10px] uppercase text-ink">
+                              Margin Note:{' '}
+                            </strong>
                             {t.note || t.critique || t.feedback}
-                          </div>
+                          </p>
                         )}
                         {t.idealPivot && (
-                          <div className="border-l-2 border-formalin-400/55 bg-formalin-500/10 px-3 py-2 text-vellum-200">
-                            <span className="font-mono text-[9px] tracking-[0.16em] text-formalin-400 uppercase">
-                              DISTINCTION PIVOT:{' '}
-                            </span>
+                          <p className="border-l-2 border-sage pl-3 text-sm leading-relaxed text-ink">
+                            <strong className="font-mono text-[10px] uppercase text-sage">
+                              Distinction Pivot:{' '}
+                            </strong>
                             {t.idealPivot}
-                          </div>
+                          </p>
                         )}
                       </div>
                     )}
@@ -584,31 +499,28 @@ export default function AutopsyReport({
                 );
               })}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* INDEPENDENT FOLLOW-UP STUDY QUESTIONS */}
+        {/* NEXT STUDY QUESTIONS */}
         {followUps.length > 0 && (
-          <div className="mt-8 border border-brass-500/20 bg-obsidian-900/70 p-6">
-            <div className="mb-3 flex items-center gap-2 font-mono text-[10px] tracking-[0.22em] text-brass-400 uppercase">
-              <HelpCircle className="h-3.5 w-3.5" />
-              INDEPENDENT FOLLOW-UP QUESTIONS FOR NEXT REVISION
-            </div>
-            <ol className="space-y-2.5 pl-4">
+          <section className="border-b border-ink/15 py-12">
+            <h2 className="font-display text-3xl text-ink">Next Study Questions</h2>
+            <ol className="mt-6 space-y-3 pl-5">
               {followUps.map((q, idx) => (
                 <li
                   key={idx}
-                  className="list-decimal font-serif text-lg text-vellum-200 pl-1"
+                  className="list-decimal pl-2 font-editorial text-lg leading-relaxed text-ink"
                 >
                   {q}
                 </li>
               ))}
             </ol>
-          </div>
+          </section>
         )}
 
-        {/* ACTION BAR */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-brass-500/20 pt-8">
+        {/* CRISP ACTION BAR */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -616,10 +528,10 @@ export default function AutopsyReport({
                 playExamBell(meta?.difficulty || 'normal', soundEnabled);
                 onReExamine();
               }}
-              className="inline-flex items-center gap-2 border border-brass-300/75 bg-brass-500/15 px-5 py-3 font-mono text-xs tracking-[0.18em] text-brass-300 uppercase transition hover:bg-brass-500 hover:text-obsidian-950"
+              className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-vermilion"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Re-Examine This Slide
+              <RotateCcw className="h-4 w-4" />
+              <span>Re-Examine This Slide</span>
             </button>
 
             {meta?.difficulty !== 'impossible' && (
@@ -629,31 +541,31 @@ export default function AutopsyReport({
                   playExamBell('impossible', soundEnabled);
                   onEscalateImpossible();
                 }}
-                className="inline-flex items-center gap-2 border border-arterial-400 bg-arterial-600/85 px-5 py-3 font-mono text-xs tracking-[0.18em] text-vellum-50 uppercase shadow-arterial transition hover:bg-arterial-500"
+                className="inline-flex items-center gap-2 bg-vermilion px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-vermilion-dark"
               >
-                <Flame className="h-3.5 w-3.5" />
-                Escalate to IMPOSSIBLE
+                <Flame className="h-4 w-4" />
+                <span>Attempt in Impossible</span>
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4">
             <button
               type="button"
               onClick={handleExportTxt}
-              className="inline-flex items-center gap-2 border border-brass-500/25 bg-obsidian-900 px-4 py-3 font-mono text-[11px] tracking-[0.16em] text-vellum-300 uppercase hover:border-brass-400/60 hover:text-vellum-50"
+              className="inline-flex items-center gap-2 border border-ink/25 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink"
             >
-              <Download className="h-3.5 w-3.5" />
-              Export Sheet (.txt)
+              <Download className="h-4 w-4" />
+              <span>Download Transcript (.txt)</span>
             </button>
 
             <button
               type="button"
               onClick={onReturnBoard}
-              className="inline-flex items-center gap-2 border border-brass-500/30 bg-obsidian-900 px-5 py-3 font-mono text-[11px] tracking-[0.16em] text-vellum-200 uppercase hover:border-brass-300 hover:text-brass-300"
+              className="inline-flex items-center gap-1.5 border-b border-ink/40 pb-0.5 text-sm font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Return to Examination Board
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Board</span>
             </button>
           </div>
         </div>

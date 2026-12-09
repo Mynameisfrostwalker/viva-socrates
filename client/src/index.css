@@ -4,18 +4,21 @@
 
 @layer base {
   :root {
-    --hall-brass: #c49a4c;
-    --hall-brass-bright: #e2c687;
-    --hall-arterial: #d62839;
-    --hall-arterial-deep: #b5172a;
-    --hall-vellum: #f2ede2;
-    --hall-obsidian: #07080a;
-    --hall-sage: #648c79;
+    --vs-paper: #f5f1e8;
+    --vs-paper-bright: #faf7f0;
+    --vs-paper-alt: #ece6d9;
+    --vs-ink: #141311;
+    --vs-ink-muted: #5e584f;
+    --vs-ink-faint: #8f887d;
+    --vs-rule: rgba(20, 19, 17, 0.14);
+    --vs-vermilion: #b81d24;
+    --vs-sage: #1c5c45;
+    --vs-chamber: #121110;
   }
 
   html {
-    background-color: #07080a;
-    color: #f2ede2;
+    background-color: #f5f1e8;
+    color: #141311;
     scroll-behavior: smooth;
     font-feature-settings: "kern" 1, "liga" 1;
   }
@@ -23,205 +26,97 @@
   body {
     margin: 0;
     min-height: 100vh;
-    background-color: #07080a;
-    font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    background-color: #f5f1e8;
+    color: #141311;
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
     overflow-x: hidden;
   }
 }
 
-/* Archival Film & Copperplate Paper Grain Overlay */
-.archival-grain {
+/* Subtle cotton-rag archival paper fiber (barely perceptible tactile grain) */
+.paper-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 60;
-  opacity: 0.042;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-  mix-blend-mode: overlay;
+  z-index: 30;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
 }
 
-/* Fine Engraved Brass Hairline Borders */
-.hairline-brass {
-  border-color: rgba(196, 154, 76, 0.2);
-}
-
-.hairline-brass-strong {
-  border-color: rgba(226, 198, 135, 0.36);
-}
-
-.hairline-arterial {
-  border-color: rgba(214, 40, 57, 0.36);
-}
-
-/* Architectural Plaque Surface */
-.plaque-surface {
-  background: linear-gradient(
-    180deg,
-    rgba(21, 25, 32, 0.88) 0%,
-    rgba(11, 13, 16, 0.94) 100%
-  );
-  border: 1px solid rgba(196, 154, 76, 0.18);
-  box-shadow:
-    0 24px 60px -24px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(226, 198, 135, 0.12);
-}
-
-.plaque-surface-impossible {
-  background: linear-gradient(
-    180deg,
-    rgba(30, 12, 16, 0.9) 0%,
-    rgba(10, 7, 9, 0.96) 100%
-  );
-  border: 1px solid rgba(214, 40, 57, 0.32);
-  box-shadow:
-    0 24px 64px -22px rgba(181, 23, 42, 0.35),
-    inset 0 1px 0 rgba(240, 68, 88, 0.18);
-}
-
-/* Corner engraved surgical brackets */
-.corner-brackets {
-  position: relative;
-}
-.corner-brackets::before,
-.corner-brackets::after {
-  content: "";
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  pointer-events: none;
-  border-color: rgba(226, 198, 135, 0.45);
-  transition: border-color 300ms ease;
-}
-.corner-brackets::before {
-  top: -1px;
-  left: -1px;
-  border-top: 1px solid;
-  border-left: 1px solid;
-}
-.corner-brackets::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 1px solid;
-  border-right: 1px solid;
-}
-.corner-brackets-crimson::before,
-.corner-brackets-crimson::after {
-  border-color: rgba(240, 68, 88, 0.65);
-}
-
-/* Atmospheric Examination Theatre Vignettes */
-.theatre-normal {
-  background-image:
-    radial-gradient(ellipse 72% 48% at 50% 0%, rgba(196, 154, 76, 0.11) 0%, rgba(7, 8, 10, 0) 68%),
-    radial-gradient(ellipse 60% 45% at 85% 95%, rgba(100, 140, 121, 0.05) 0%, rgba(7, 8, 10, 0) 60%);
-}
-
-.theatre-hard {
-  background-image:
-    radial-gradient(ellipse 75% 50% at 50% 0%, rgba(212, 176, 106, 0.15) 0%, rgba(7, 8, 10, 0) 66%),
-    radial-gradient(ellipse 60% 45% at 15% 100%, rgba(181, 23, 42, 0.09) 0%, rgba(7, 8, 10, 0) 60%);
-}
-
-.theatre-impossible {
-  background-image:
-    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(181, 23, 42, 0.28) 0%, rgba(7, 8, 10, 0) 65%),
-    radial-gradient(ellipse 90% 40% at 50% 100%, rgba(138, 16, 32, 0.22) 0%, rgba(7, 8, 10, 0) 65%);
-}
-
-/* Archival Wax / Brass Examination Stamp */
+/* Printed University Examination Mark Stamp */
 .exam-stamp {
-  position: relative;
   border: 2px double currentColor;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  transform: rotate(-4deg);
+  transform: rotate(-3deg);
 }
 
-/* Editorial Rule Lines */
-.editorial-rule {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(196, 154, 76, 0) 0%,
-    rgba(196, 154, 76, 0.35) 20%,
-    rgba(226, 198, 135, 0.5) 50%,
-    rgba(196, 154, 76, 0.35) 80%,
-    rgba(196, 154, 76, 0) 100%
-  );
-}
-
-.editorial-rule-crimson {
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(214, 40, 57, 0) 0%,
-    rgba(214, 40, 57, 0.45) 25%,
-    rgba(240, 68, 88, 0.7) 50%,
-    rgba(214, 40, 57, 0.45) 75%,
-    rgba(214, 40, 57, 0) 100%
-  );
-}
-
-/* Editorial Ticker Marquee */
-@keyframes ticker-scroll {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.ticker-track {
-  display: flex;
-  width: max-content;
-  animation: ticker-scroll 42s linear infinite;
-}
-.ticker-track:hover {
-  animation-play-state: paused;
-}
-
-/* Custom Dark Surgical Scrollbars */
+/* Clean Editorial Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
-  background: #07080a;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(196, 154, 76, 0.24);
-  border-radius: 2px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(226, 198, 135, 0.48);
+  background: transparent;
 }
 
-/* Custom Range Input for Voice Studio */
-input[type="range"].brass-slider {
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 19, 17, 0.18);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 19, 17, 0.36);
+}
+
+.chamber-scroll::-webkit-scrollbar-thumb {
+  background: rgba(245, 241, 232, 0.2);
+}
+
+.chamber-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 241, 232, 0.38);
+}
+
+/* Minimal Swiss Range Slider for Calibration */
+input[type="range"].ink-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 3px;
-  background: rgba(196, 154, 76, 0.25);
-  border-radius: 999px;
+  height: 2px;
+  background: rgba(20, 19, 17, 0.22);
   outline: none;
 }
-input[type="range"].brass-slider::-webkit-slider-thumb {
+
+input[type="range"].ink-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #e2c687;
-  border: 2px solid #07080a;
+  background: #141311;
+  border: 2px solid #f5f1e8;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(226, 198, 135, 0.5);
 }
-input[type="range"].brass-slider::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
+
+input[type="range"].ink-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #e2c687;
-  border: 2px solid #07080a;
+  background: #141311;
+  border: 2px solid #f5f1e8;
   cursor: pointer;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
