@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="22" fill="#07080A"/>
+  <rect x="7" y="7" width="114" height="114" rx="16" stroke="#C49A4C" stroke-opacity="0.45" stroke-width="1.5"/>
+  <circle cx="64" cy="64" r="42" stroke="#C49A4C" stroke-opacity="0.28" stroke-width="1" stroke-dasharray="3 4"/>
+  <circle cx="64" cy="64" r="32" stroke="#E2C687" stroke-opacity="0.55" stroke-width="1.2"/>
+  <!-- Stylized Socratic Staff / ECG Pulse Crest -->
+  <line x1="64" y1="22" x2="64" y2="106" stroke="#E2C687" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M46 36 C54 28, 74 28, 82 36 C74 44, 54 44, 46 36 Z" stroke="#C49A4C" stroke-width="1.8" fill="none"/>
+  <path d="M26 66 L44 66 L50 56 L58 82 L66 42 L74 74 L80 66 L102 66" stroke="#D62839" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="22" r="3.5" fill="#E2C687"/>
+  <circle cx="64" cy="106" r="2.5" fill="#C49A4C"/>
+</svg>

@@ -1,0 +1,32 @@
+{
+  "name": "Viva Socrates — UI MBBS II Oral Examination Hall",
+  "short_name": "Viva Socrates",
+  "description": "Voice-first Socratic oral examination hall for University of Ibadan MBBS II students across Chemical Pathology, Haematology, Histopathology, Microbiology & Immunology, and Pharmacology.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07080A",
+  "theme_color": "#07080A",
+  "categories": ["education", "medical"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

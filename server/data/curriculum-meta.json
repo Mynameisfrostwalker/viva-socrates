@@ -1,0 +1,68 @@
+{
+  "curriculum": "University of Ibadan MBBS 2K25 MB II (Pathology & Pharmacology)",
+  "institution": "College of Medicine, University of Ibadan / University College Hospital (UCH), Ibadan",
+  "generatedAt": "2026-12-09T17:24:19.283Z",
+  "totalLecturers": 20,
+  "totalSlides": 55,
+  "realNamedLecturersCount": 16,
+  "subSpecialtyExaminersCount": 4,
+  "includesImmunology": true,
+  "departments": {
+    "chem-path": {
+      "label": "Chemical Pathology",
+      "code": "CHEM",
+      "lecturers": 4,
+      "slides": 11,
+      "realLecturers": [
+        "Dr. M. A. Kuti",
+        "Dr. Eluyera",
+        "Dr. Jason"
+      ]
+    },
+    "haematology": {
+      "label": "Haematology",
+      "code": "HAEM",
+      "lecturers": 4,
+      "slides": 11,
+      "realLecturers": [
+        "Prof. T. S. Akingbola",
+        "Prof. Foluke Fasola",
+        "Dr. Chima Uzoma Akunwata",
+        "Dr. Peter Ogundeji"
+      ]
+    },
+    "histopathology": {
+      "label": "Histopathology",
+      "code": "HISTO",
+      "lecturers": 4,
+      "slides": 10,
+      "realLecturers": [
+        "Dr. O. O. Adegoke",
+        "Dr. Uwom Eze",
+        "Dr. M. A. Ajani"
+      ]
+    },
+    "mmp": {
+      "label": "Microbiology & Immunology",
+      "code": "MMP",
+      "lecturers": 4,
+      "slides": 12,
+      "realLecturers": [
+        "Dr. Olufunmilola B. Makanjuola",
+        "Dr. M. O. Adewumi"
+      ]
+    },
+    "pharmacology": {
+      "label": "Pharmacology",
+      "code": "PHARM",
+      "lecturers": 4,
+      "slides": 11,
+      "realLecturers": [
+        "Dr. O. S. Michael",
+        "Dr. Waheed Adedeji",
+        "Dr. J. A. Badejo",
+        "Dr. Taiwo O. Omotoso"
+      ]
+    }
+  }
+}
