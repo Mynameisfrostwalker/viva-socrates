@@ -25,10 +25,15 @@ function blobToBase64(blob) {
   });
 }
 
-function pickBestBrowserVoice(voices, preferredURI, gender = 'male') {
+function pickBestBrowserVoice(
+  voices,
+  preferredURI,
+  gender = 'male',
+  { preferAlternate = false, excludeURI = '' } = {}
+) {
   if (!voices || voices.length === 0) return null;
 
-  if (preferredURI) {
+  if (preferredURI && !preferAlternate) {
     const explicit = voices.find((v) => v.voiceURI === preferredURI);
     if (explicit) return explicit;
   }
@@ -80,6 +85,14 @@ function pickBestBrowserVoice(voices, preferredURI, gender = 'male') {
   };
 
   const sorted = [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+  if (preferAlternate && sorted.length > 1) {
+    const skip = excludeURI || preferredURI;
+    const distinct = sorted.find((v) => v.voiceURI !== skip);
+    if (distinct) return distinct;
+    return sorted[1] || sorted[0];
+  }
+
   return sorted[0] || null;
 }
 
@@ -112,6 +125,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
   const speakTokenRef = useRef(0);
   const lastSpokenRef = useRef(null);
+  const primaryBrowserVoiceURIRef = useRef('');
   const browserSpeakingRef = useRef(false);
   const browserEnergyRef = useRef(0);
   const speechWatchdogRef = useRef(null);
@@ -217,7 +231,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   }, []);
 
   const speakWithBrowser = useCallback(
-    ({ text, lecturer, onEnd, token }) => {
+    ({ text, lecturer, voiceProfileOverride, speakerRole, onEnd, token }) => {
       if (typeof window === 'undefined' || !window.speechSynthesis || !text) {
         setVoiceState('idle');
         onEnd?.();
@@ -230,22 +244,48 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         // Ignore
       }
 
+      const activeProfile = voiceProfileOverride || lecturer?.voiceProfile || {};
+      const internalProfile = lecturer?.voiceProfile || {};
+      const isDistinctExternal =
+        speakerRole === 'external' ||
+        (Boolean(voiceProfileOverride) &&
+          Boolean(internalProfile.geminiVoice) &&
+          voiceProfileOverride.geminiVoice &&
+          voiceProfileOverride.geminiVoice !== internalProfile.geminiVoice);
+
       const utter = new SpeechSynthesisUtterance(text);
       const voices = window.speechSynthesis.getVoices() || availableVoices;
       const chosen = pickBestBrowserVoice(
         voices,
         prefs?.browserVoiceURI,
-        lecturer?.voiceProfile?.gender || 'male'
+        activeProfile.gender || internalProfile.gender || 'male',
+        {
+          preferAlternate: isDistinctExternal,
+          excludeURI: isDistinctExternal ? primaryBrowserVoiceURIRef.current : '',
+        }
       );
       if (chosen) {
+        if (!isDistinctExternal) {
+          primaryBrowserVoiceURIRef.current = chosen.voiceURI;
+        }
         utter.voice = chosen;
         utter.lang = chosen.lang;
       } else {
         utter.lang = 'en-GB';
       }
 
-      const basePitch = lecturer?.voiceProfile?.pitch ?? 0.96;
-      const baseRate = lecturer?.voiceProfile?.rate ?? 0.98;
+      let basePitch = activeProfile.pitch ?? internalProfile.pitch ?? 0.96;
+      const baseRate = activeProfile.rate ?? internalProfile.rate ?? 0.98;
+      // Guarantee an audible pitch contrast if browser only offers one voice and both speakers collide
+      if (
+        isDistinctExternal &&
+        chosen &&
+        chosen.voiceURI === primaryBrowserVoiceURIRef.current &&
+        Math.abs(basePitch - (internalProfile.pitch ?? 0.96)) < 0.05
+      ) {
+        basePitch = basePitch >= 0.95 ? basePitch - 0.09 : basePitch + 0.09;
+      }
+
       const userRate = prefs?.speechRate ?? 1.0;
 
       utter.pitch = Math.min(1.4, Math.max(0.65, basePitch));
@@ -288,7 +328,14 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   );
 
   const speak = useCallback(
-    async ({ text, lecturer, difficulty = 'normal', onEnd }) => {
+    async ({
+      text,
+      lecturer,
+      voiceProfileOverride,
+      speakerRole,
+      difficulty = 'normal',
+      onEnd,
+    }) => {
       if (!text || !text.trim()) {
         onEnd?.();
         return;
@@ -296,8 +343,15 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
       stopSpeaking();
       const token = speakTokenRef.current;
-      lastSpokenRef.current = { text, lecturer, difficulty };
+      lastSpokenRef.current = {
+        text,
+        lecturer,
+        voiceProfileOverride,
+        speakerRole,
+        difficulty,
+      };
 
+      const activeProfile = voiceProfileOverride || lecturer?.voiceProfile || {};
       const shouldTryGemini = prefs?.voiceEngine !== 'browser' && hasAnyGeminiKey;
 
       if (shouldTryGemini) {
@@ -309,8 +363,9 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         try {
           const res = await speakVoice({
             text,
-            voiceName: lecturer?.voiceProfile?.geminiVoice,
-            toneDescription: lecturer?.voiceProfile?.toneDescription,
+            voiceName: activeProfile.geminiVoice || lecturer?.voiceProfile?.geminiVoice,
+            toneDescription:
+              activeProfile.toneDescription || lecturer?.voiceProfile?.toneDescription,
             difficulty,
           });
 
@@ -357,7 +412,14 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       }
 
       if (speakTokenRef.current !== token) return;
-      speakWithBrowser({ text, lecturer, onEnd, token });
+      speakWithBrowser({
+        text,
+        lecturer,
+        voiceProfileOverride,
+        speakerRole,
+        onEnd,
+        token,
+      });
     },
     [stopSpeaking, prefs?.voiceEngine, prefs?.speechRate, hasAnyGeminiKey, ensureAudioContext, speakWithBrowser]
   );

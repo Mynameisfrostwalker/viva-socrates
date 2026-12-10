@@ -69,9 +69,9 @@ const DIFFICULTY_LEVELS = [
     stress: 54,
     quote:
       '"Every 300-level student can recite microcytic hypochromic. Look at the ferritin and RDW in front of you—why does that single result dismantle your iron-deficiency hypothesis?"',
-    examiner: 'Haematology Panel · Pathology Museum Table II',
+    examiner: 'Haematology Dual Panel · UI Chair & Visiting External',
     brief:
-      'Vignette-first cross-examination. Vague buzzwords are cut short, lab discrepancies are pressed directly, and mechanistic precision is expected across every turn.',
+      'Vignette-first cross-examination alongside a Visiting External Examiner. Vague buzzwords are cut short, lab discrepancies are pressed directly, and cross-disciplinary links are tested across every turn.',
   },
   {
     id: 'impossible',
@@ -82,9 +82,9 @@ const DIFFICULTY_LEVELS = [
     stress: 88,
     quote:
       '"Suppose I grant your mechanism—then explain why giving propranolol first in this phaeochromocytoma precipitates an alpha-mediated hypertensive crisis, and state the receptor kinetics."',
-    examiner: 'Pharmacology Viva Chair · Distinction Table',
+    examiner: 'Pharmacology Distinction Table · UI Chair & Visiting External',
     brief:
-      'Relentless distinction-table interrogation. Opens on edge-case paradoxes from your slides, plays devil’s advocate even when you are right, and tests composure under pressure.',
+      'Relentless distinction-table interrogation by Internal and Visiting External examiners. Plays devil’s advocate even when you are right and enforces patient-killer clinical safety gates.',
   },
 ];
 
@@ -159,7 +159,9 @@ export default function FoyerLanding({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/15 pb-3.5 font-mono text-[11px] tracking-[0.08em] text-ink-muted">
           <span>University of Ibadan · MB II Oral Practice</span>
           <span className="tabular-nums text-ink-faint">
-            {stats?.totalLecturers || 21} Examiners · {stats?.totalSlides || 56} Lecture Decks
+            {stats?.totalLecturers || 21} UI Examiners ·{' '}
+            {stats?.totalExternalExaminers || 10} Visiting Externals ·{' '}
+            {stats?.totalSlides || 56} Slide Decks
           </span>
         </div>
 
@@ -182,9 +184,10 @@ export default function FoyerLanding({
               transition={{ duration: 0.65, delay: 0.12, ease: EASE }}
               className="mt-8 max-w-xl text-base leading-[1.68] text-ink-muted sm:text-[1.0625rem]"
             >
-              Practice spoken oral vivas with simulated University of Ibadan consultants
-              grounded strictly in your lecture slides. Every answer is probed by the
-              Socratic method—never spoon-fed until the final marking sheet.
+              Practice spoken oral vivas before simulated University of Ibadan consultants
+              paired with Visiting External Examiners, grounded strictly in your lecture
+              slides. Every answer is probed by the Socratic method with patient-killer
+              clinical safety gates—never spoon-fed until the final marking sheet.
             </motion.p>
 
             <motion.div
@@ -297,7 +300,7 @@ export default function FoyerLanding({
                   </span>
                   <span className="col-span-10 col-start-3 text-sm text-ink-muted sm:col-span-5 sm:col-start-auto">
                     <span className="font-mono text-[11px] text-ink">
-                      {count} Examiners
+                      {count} UI · 2 External
                     </span>
                     <span className="mx-2 text-ink/30">·</span>
                     <span>{dept.topics}</span>
@@ -496,8 +499,10 @@ export default function FoyerLanding({
               </p>
               <p className="mt-4 text-base leading-[1.7] text-ink-muted">
                 In Viva Socrates, even saying &ldquo;I don&rsquo;t know&rdquo; only
-                narrows the question back to first principles. Model answers stay sealed
-                until the post-viva marking sheet.
+                narrows the question back to first principles. Unsafe bedside calls
+                trigger an immediate Visiting External intervention and patient-killer
+                safety gate, while model answers stay sealed until the joint marking
+                sheet.
               </p>
             </div>
 

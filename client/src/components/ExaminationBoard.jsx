@@ -40,6 +40,28 @@ const DIFFICULTIES = [
   },
 ];
 
+const PANEL_MODES = [
+  { id: 'panel', label: 'UI + External', shortLabel: 'UI + Ext' },
+  { id: 'internal', label: 'Solo UI', shortLabel: 'Solo UI' },
+  { id: 'external', label: 'External', shortLabel: 'External' },
+];
+
+function formatExternalParts(ext) {
+  if (!ext) return { displayName: '', shortInst: '' };
+  const displayName = (ext.name || ext.shortName || '')
+    .replace(/\s*\([^)]*External[^)]*\)\s*/i, '')
+    .trim();
+  const parenMatch = (ext.institution || ext.name || '').match(/\(([^)]+)\)/);
+  let shortInst = parenMatch
+    ? parenMatch[1].replace(/^External\s*·\s*/i, '').trim()
+    : '';
+  shortInst = shortInst.replace(/\s*\/\s*/g, '/');
+  if (!shortInst && ext.institution) {
+    shortInst = ext.institution;
+  }
+  return { displayName, shortInst };
+}
+
 function getExhibitLabel(slide, lecturer) {
   const type = slide?.exhibit?.type;
   if (!type) return null;
@@ -59,6 +81,7 @@ function getExhibitLabel(slide, lecturer) {
 
 export default function ExaminationBoard({
   lecturers,
+  externalExaminers = [],
   loading,
   error,
   onRetryLoad,
@@ -75,13 +98,42 @@ export default function ExaminationBoard({
   const [activeDept, setActiveDept] = useState(initialDepartment || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [difficulty, setDifficulty] = useState(initialDifficulty || 'normal');
+  const [panelMode, setPanelMode] = useState(() =>
+    initialDifficulty === 'hard' || initialDifficulty === 'impossible'
+      ? 'panel'
+      : 'internal'
+  );
+  const [panelModePinned, setPanelModePinned] = useState(false);
+  const [externalIdxByDept, setExternalIdxByDept] = useState({});
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
   const [selectedSlideId, setSelectedSlideId] = useState(null);
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
-    if (initialDifficulty) setDifficulty(initialDifficulty);
+    if (initialDifficulty) {
+      setDifficulty(initialDifficulty);
+      setPanelMode(
+        initialDifficulty === 'hard' || initialDifficulty === 'impossible'
+          ? 'panel'
+          : 'internal'
+      );
+      setPanelModePinned(false);
+    }
   }, [initialDifficulty]);
+
+  const handleSelectDifficulty = (nextDiff) => {
+    setDifficulty(nextDiff);
+    if (!panelModePinned) {
+      setPanelMode(
+        nextDiff === 'hard' || nextDiff === 'impossible' ? 'panel' : 'internal'
+      );
+    }
+  };
+
+  const handleSelectPanelMode = (nextMode) => {
+    setPanelMode(nextMode);
+    setPanelModePinned(true);
+  };
 
   useEffect(() => {
     if (initialDepartment) setActiveDept(initialDepartment);
@@ -147,6 +199,40 @@ export default function ExaminationBoard({
     );
   }, [selectedLecturer, selectedSlideId]);
 
+  const deptExternals = useMemo(() => {
+    if (!selectedLecturer?.department) return [];
+    return externalExaminers.filter(
+      (ext) => ext.department === selectedLecturer.department
+    );
+  }, [externalExaminers, selectedLecturer?.department]);
+
+  const selectedExternal = useMemo(() => {
+    if (!deptExternals.length) return null;
+    const deptKey = selectedLecturer?.department;
+    const pinnedIdx = deptKey ? externalIdxByDept[deptKey] : undefined;
+    if (typeof pinnedIdx === 'number') {
+      return deptExternals[pinnedIdx % deptExternals.length];
+    }
+    const lecVoice = selectedLecturer?.voiceProfile?.geminiVoice;
+    const contrasting = lecVoice
+      ? deptExternals.find((e) => e.voiceProfile?.geminiVoice !== lecVoice)
+      : null;
+    return contrasting || deptExternals[0];
+  }, [deptExternals, selectedLecturer, externalIdxByDept]);
+
+  const handleSwapExternal = () => {
+    if (!selectedLecturer?.department || deptExternals.length < 2) return;
+    const deptKey = selectedLecturer.department;
+    const currentIdx = Math.max(
+      0,
+      deptExternals.findIndex((e) => e.id === selectedExternal?.id)
+    );
+    setExternalIdxByDept((prev) => ({
+      ...prev,
+      [deptKey]: (currentIdx + 1) % deptExternals.length,
+    }));
+  };
+
   const handleSelectSlide = (lec, slide) => {
     setSelectedLecturerId(lec.id);
     setSelectedSlideId(slide.id);
@@ -159,6 +245,13 @@ export default function ExaminationBoard({
     const slides = randLec.slides || [];
     if (!slides.length) return;
     const randSlide = slides[Math.floor(Math.random() * slides.length)];
+    const randDeptExternals = externalExaminers.filter(
+      (e) => e.department === randLec.department
+    );
+    const randExt =
+      panelMode !== 'internal' && randDeptExternals.length > 0
+        ? randDeptExternals[Math.floor(Math.random() * randDeptExternals.length)]
+        : null;
     setSelectedLecturerId(randLec.id);
     setSelectedSlideId(randSlide.id);
     playExamBell(difficulty, soundEnabled);
@@ -166,6 +259,8 @@ export default function ExaminationBoard({
       lecturer: randLec,
       slide: randSlide,
       difficulty,
+      panelMode,
+      externalExaminerId: randExt?.id,
     });
   };
 
@@ -176,11 +271,15 @@ export default function ExaminationBoard({
       lecturer: selectedLecturer,
       slide: selectedSlide,
       difficulty,
+      panelMode,
+      externalExaminerId:
+        panelMode === 'internal' ? undefined : selectedExternal?.id,
     });
   };
 
   const isImpossible = difficulty === 'impossible';
   const exhibitLabel = getExhibitLabel(selectedSlide, selectedLecturer);
+  const externalParts = formatExternalParts(selectedExternal);
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-paper text-ink">
@@ -399,9 +498,9 @@ export default function ExaminationBoard({
             {/* Right Column (4–5 cols): Sticky Printed Examination Slip */}
             <aside className="lg:col-span-5 xl:col-span-4">
               <div className="sticky top-[4.5rem] space-y-3">
-                <div className="border border-ink/20 bg-paper-bright p-5 shadow-sheet">
+                <div className="border border-ink/20 bg-paper-bright p-4 shadow-sheet sm:p-5">
                   {/* Slip Header */}
-                  <div className="flex items-center justify-between border-b border-ink/15 pb-2.5 font-mono text-[10px] tracking-[0.16em] uppercase">
+                  <div className="flex items-center justify-between border-b border-ink/15 pb-2 font-mono text-[10px] tracking-[0.16em] uppercase">
                     <span className="font-medium text-ink">Examination Slip</span>
                     <span className="text-ink-faint">
                       {selectedLecturer?.departmentCode || 'MB II'}
@@ -411,11 +510,15 @@ export default function ExaminationBoard({
                   {selectedLecturer && selectedSlide ? (
                     <>
                       {/* Presiding Examiner */}
-                      <div className="mt-3">
+                      <div className="mt-2.5">
                         <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                          Presiding Examiner
+                          {panelMode === 'external'
+                            ? 'UI Slide Author'
+                            : panelMode === 'panel'
+                            ? 'Internal Chair (UI)'
+                            : 'Presiding Examiner'}
                         </div>
-                        <div className="mt-0.5 font-display text-[1.55rem] leading-tight text-ink">
+                        <div className="mt-0.5 font-display text-[1.45rem] leading-tight text-ink">
                           {selectedLecturer.name}
                         </div>
                         <div className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
@@ -425,30 +528,94 @@ export default function ExaminationBoard({
                       </div>
 
                       {/* Selected Slide Summary */}
-                      <div className="mt-3.5 border-t border-ink/15 pt-3">
+                      <div className="mt-2.5 border-t border-ink/15 pt-2.5">
                         <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
                           <span>Selected Slide</span>
                           <span>{selectedSlide.block}</span>
                         </div>
-                        <div className="mt-1 font-editorial text-[1.05rem] font-medium leading-snug text-ink">
+                        <div className="mt-0.5 font-editorial text-[1rem] font-medium leading-snug text-ink">
                           {selectedSlide.title}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-muted">
                           {selectedSlide.summary}
                         </p>
                         {exhibitLabel && (
-                          <div className="mt-2 font-mono text-[10px] text-sage">
+                          <div className="mt-1.5 font-mono text-[10px] text-sage">
                             Desk Exhibit: {exhibitLabel}
                           </div>
                         )}
                       </div>
 
+                      {/* 3-Segment Panel Format Control */}
+                      <div className="mt-2.5 border-t border-ink/15 pt-2.5">
+                        <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
+                          <span>Panel Format</span>
+                          <span className="text-ink-muted">
+                            {panelMode === 'panel'
+                              ? 'Dual Table'
+                              : panelMode === 'external'
+                              ? 'External Chair'
+                              : 'Single Seat'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 divide-x divide-ink/20 border border-ink/20">
+                          {PANEL_MODES.map((pm) => {
+                            const active = panelMode === pm.id;
+                            return (
+                              <button
+                                key={pm.id}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => handleSelectPanelMode(pm.id)}
+                                className={`px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tracking-[0.04em] transition-colors ${
+                                  active
+                                    ? 'bg-ink text-paper'
+                                    : 'bg-transparent text-ink-muted hover:bg-paper-alt hover:text-ink'
+                                }`}
+                              >
+                                {pm.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {/* Paired Visiting External Hairline Row */}
+                        {(panelMode === 'panel' || panelMode === 'external') &&
+                          selectedExternal && (
+                            <div className="mt-2 flex items-baseline justify-between gap-2 border-t border-ink/10 pt-2 text-[11px]">
+                              <div className="min-w-0 truncate">
+                                <span className="font-mono text-[10px] tracking-[0.08em] text-ink-faint uppercase">
+                                  External:{' '}
+                                </span>
+                                <span className="font-medium text-ink">
+                                  {externalParts.displayName}
+                                </span>
+                                {externalParts.shortInst && (
+                                  <span className="text-ink-muted">
+                                    {' '}
+                                    · {externalParts.shortInst}
+                                  </span>
+                                )}
+                              </div>
+                              {deptExternals.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={handleSwapExternal}
+                                  className="shrink-0 border-b border-ink/30 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase transition-colors hover:border-vermilion hover:text-vermilion"
+                                >
+                                  Swap
+                                </button>
+                              )}
+                            </div>
+                          )}
+                      </div>
+
                       {/* 3-Segment Difficulty Toggle */}
-                      <div className="mt-3.5 border-t border-ink/15 pt-3">
+                      <div className="mt-2.5 border-t border-ink/15 pt-2.5">
                         <div className="mb-1.5 font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
                           Difficulty
                         </div>
-                        <div className="grid grid-cols-3 border border-ink/20 divide-x divide-ink/20">
+                        <div className="grid grid-cols-3 divide-x divide-ink/20 border border-ink/20">
                           {DIFFICULTIES.map((d) => {
                             const active = difficulty === d.id;
                             const imp = d.id === 'impossible';
@@ -457,8 +624,8 @@ export default function ExaminationBoard({
                                 key={d.id}
                                 type="button"
                                 aria-pressed={active}
-                                onClick={() => setDifficulty(d.id)}
-                                className={`px-2 py-2 text-center transition-colors ${
+                                onClick={() => handleSelectDifficulty(d.id)}
+                                className={`px-2 py-1.5 text-center transition-colors ${
                                   active
                                     ? imp
                                       ? 'bg-vermilion text-paper'
@@ -466,7 +633,7 @@ export default function ExaminationBoard({
                                     : 'bg-transparent text-ink-muted hover:bg-paper-alt hover:text-ink'
                                 }`}
                               >
-                                <div className="font-mono text-[11px] font-medium tracking-[0.06em] uppercase">
+                                <div className="font-mono text-[10px] font-medium tracking-[0.06em] uppercase">
                                   {d.label}
                                 </div>
                                 <div className="mt-0.5 font-mono text-[9px] opacity-75">
@@ -476,13 +643,13 @@ export default function ExaminationBoard({
                             );
                           })}
                         </div>
-                        <p className="mt-1.5 text-xs leading-snug text-ink-muted">
+                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-ink-muted">
                           {DIFFICULTIES.find((d) => d.id === difficulty)?.desc}
                         </p>
                       </div>
 
                       {/* Optional Candidate Name */}
-                      <div className="mt-3.5">
+                      <div className="mt-2.5">
                         <label
                           htmlFor="candidate-name-input"
                           className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
@@ -495,12 +662,12 @@ export default function ExaminationBoard({
                           value={studentName}
                           onChange={(e) => onChangeStudentName(e.target.value)}
                           placeholder="e.g., O. Adeyemi"
-                          className="mt-1 w-full border-b border-ink/25 bg-transparent py-1 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
+                          className="mt-0.5 w-full border-b border-ink/25 bg-transparent py-1 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
                         />
                       </div>
 
                       {startError && (
-                        <div className="mt-2.5 border-l-2 border-vermilion bg-vermilion-soft px-3 py-2 text-xs text-vermilion">
+                        <div className="mt-2 border-l-2 border-vermilion bg-vermilion-soft px-3 py-2 text-xs text-vermilion">
                           {startError}
                         </div>
                       )}
@@ -510,7 +677,7 @@ export default function ExaminationBoard({
                         type="button"
                         disabled={startingViva}
                         onClick={handleBeginClick}
-                        className={`mt-4 flex w-full items-center justify-center gap-2.5 px-5 py-3 text-sm font-medium text-paper transition-colors disabled:opacity-50 ${
+                        className={`mt-3.5 flex w-full items-center justify-center gap-2.5 px-5 py-2.5 text-sm font-medium text-paper transition-colors disabled:opacity-50 ${
                           isImpossible
                             ? 'bg-vermilion hover:bg-vermilion-dark'
                             : 'bg-ink hover:bg-vermilion'
@@ -592,16 +759,35 @@ export default function ExaminationBoard({
 
       {/* Mobile Sticky Bottom Quick-Launch Bar */}
       {!loading && !error && selectedLecturer && selectedSlide && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper-bright/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="truncate font-mono text-[10px] text-ink-faint uppercase">
-                {selectedLecturer.name}
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper-bright/95 px-4 py-2.5 backdrop-blur-sm lg:hidden">
+          <div className="mx-auto max-w-xl">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="truncate font-mono text-[10px] text-ink-faint uppercase">
+                  {selectedLecturer.name}
+                  {(panelMode === 'panel' || panelMode === 'external') &&
+                    selectedExternal &&
+                    ` · ${externalParts.displayName}`}
+                </div>
+                <div className="truncate text-xs font-medium text-ink">
+                  {selectedSlide.title}
+                </div>
               </div>
-              <div className="truncate text-xs font-medium text-ink">
-                {selectedSlide.title}
-              </div>
-              <div className="mt-1 flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={startingViva}
+                onClick={handleBeginClick}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-medium text-paper disabled:opacity-50 ${
+                  isImpossible ? 'bg-vermilion' : 'bg-ink'
+                }`}
+              >
+                <span>{startingViva ? 'Starting...' : 'Begin Viva'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-ink/10 pt-2">
+              <div className="flex items-center gap-1">
                 {DIFFICULTIES.map((d) => {
                   const active = difficulty === d.id;
                   const imp = d.id === 'impossible';
@@ -609,7 +795,7 @@ export default function ExaminationBoard({
                     <button
                       key={d.id}
                       type="button"
-                      onClick={() => setDifficulty(d.id)}
+                      onClick={() => handleSelectDifficulty(d.id)}
                       className={`px-1.5 py-0.5 font-mono text-[9px] uppercase transition-colors ${
                         active
                           ? imp
@@ -623,18 +809,37 @@ export default function ExaminationBoard({
                   );
                 })}
               </div>
+
+              <div className="flex items-center gap-1">
+                {PANEL_MODES.map((pm) => {
+                  const active = panelMode === pm.id;
+                  return (
+                    <button
+                      key={pm.id}
+                      type="button"
+                      onClick={() => handleSelectPanelMode(pm.id)}
+                      className={`px-1.5 py-0.5 font-mono text-[9px] uppercase transition-colors ${
+                        active
+                          ? 'bg-ink text-paper'
+                          : 'border border-ink/20 text-ink-muted'
+                      }`}
+                    >
+                      {pm.shortLabel}
+                    </button>
+                  );
+                })}
+                {(panelMode === 'panel' || panelMode === 'external') &&
+                  deptExternals.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={handleSwapExternal}
+                      className="ml-1 border-b border-ink/30 font-mono text-[9px] text-ink-muted uppercase hover:text-vermilion"
+                    >
+                      Swap
+                    </button>
+                  )}
+              </div>
             </div>
-            <button
-              type="button"
-              disabled={startingViva}
-              onClick={handleBeginClick}
-              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-2.5 text-xs font-medium text-paper disabled:opacity-50 ${
-                isImpossible ? 'bg-vermilion' : 'bg-ink'
-              }`}
-            >
-              <span>{startingViva ? 'Starting...' : 'Begin Viva'}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
       )}

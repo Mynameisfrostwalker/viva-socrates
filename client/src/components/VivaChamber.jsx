@@ -59,6 +59,63 @@ function exhibitFlagClass(flag) {
   return 'text-ink-faint';
 }
 
+function formatExternalParts(ext, fallbackName = '', fallbackInst = '') {
+  const rawName = ext?.name || ext?.shortName || fallbackName || '';
+  const displayName = rawName
+    .replace(/\s*\([^)]*External[^)]*\)\s*/i, '')
+    .trim();
+  const instSource = ext?.institution || fallbackInst || rawName;
+  const parenMatch = instSource.match(/\(([^)]+)\)/);
+  let shortInst = parenMatch
+    ? parenMatch[1].replace(/^External\s*·\s*/i, '').trim()
+    : '';
+  shortInst = shortInst.replace(/\s*\/\s*/g, '/');
+  if (!shortInst && (ext?.institution || fallbackInst)) {
+    shortInst = (ext?.institution || fallbackInst).split(',')[0].trim();
+  }
+  return { displayName: displayName || 'Visiting External', shortInst };
+}
+
+function formatPhaseDisplay(phase, fallbackLabel) {
+  const map = {
+    phase1_inspection: 'Phase I · Inspection',
+    phase2_drill: 'Phase II · Core Drill',
+    phase3_external_pivot: 'Phase III · External Pivot',
+    phase4_safety_synthesis: 'Phase IV · Safety & Synthesis',
+  };
+  if (phase && map[phase]) return map[phase];
+  return fallbackLabel || 'Phase I · Inspection';
+}
+
+function formatDemeanorLabel(demeanor, fallback) {
+  const map = {
+    chairing: 'Chairing',
+    observing: 'Observing',
+    intervening: 'Intervening',
+    taking_over: 'Taking Over',
+    conferring: 'Conferring',
+  };
+  return (demeanor && map[demeanor]) || fallback || 'Observing';
+}
+
+function formatStandingCue(borderlineStatus) {
+  const map = {
+    fail_risk: { label: 'Safety Risk', className: 'text-vermilion-bright' },
+    borderline_rescue: { label: 'Borderline Rescue', className: 'text-vermilion-bright' },
+    pass_track: { label: 'Pass Track', className: 'text-paper/65' },
+    credit_track: { label: 'Credit Track', className: 'text-paper/85' },
+    distinction_watch: { label: 'Distinction Trajectory', className: 'text-sage-bright' },
+    distinction_track: { label: 'Distinction Trajectory', className: 'text-sage-bright' },
+  };
+  return (borderlineStatus && map[borderlineStatus]) || null;
+}
+
+function getRedFlagLabel(rf) {
+  if (!rf) return '';
+  if (typeof rf === 'string') return rf;
+  return rf.label || rf.clinicalConsequence || rf.id || 'Clinical safety violation';
+}
+
 const EASE = [0.19, 1, 0.22, 1];
 
 export default function VivaChamber({
@@ -70,26 +127,65 @@ export default function VivaChamber({
   onExitToBoard,
   concluding,
 }) {
+  const lecturer = initialSession.lecturer;
+  const externalExaminer = initialSession.externalExaminer || null;
+  const panelMode =
+    initialSession.panelMode || initialSession.sessionState?.panelMode || 'internal';
+  const slide = initialSession.slide;
+  const exhibit = initialSession.exhibit || slide?.exhibit || null;
+  const difficulty = initialSession.difficulty || 'normal';
+  const isImpossible = difficulty === 'impossible';
+
   const [sessionState, setSessionState] = useState(initialSession.sessionState);
   const [examinerMessage, setExaminerMessage] = useState(initialSession.examinerMessage);
   const [telemetry, setTelemetry] = useState(() => ({
     stressIndex:
-      initialSession.difficulty === 'impossible'
+      initialSession.telemetry?.stressIndex ??
+      (initialSession.difficulty === 'impossible'
         ? 58
         : initialSession.difficulty === 'hard'
         ? 34
-        : 18,
-    ladderLevel: 0,
-    turnCount: 0,
+        : 18),
+    ladderLevel: initialSession.telemetry?.ladderLevel ?? 0,
+    turnCount: initialSession.telemetry?.turnCount ?? 0,
     maxTurns:
-      initialSession.difficulty === 'impossible'
+      initialSession.telemetry?.maxTurns ??
+      (initialSession.difficulty === 'impossible'
         ? 9
         : initialSession.difficulty === 'hard'
         ? 8
-        : 6,
-    factCoveragePct: 0,
+        : 6),
+    factCoveragePct: initialSession.telemetry?.factCoveragePct ?? 0,
+    phase:
+      initialSession.telemetry?.phase ||
+      initialSession.examinerMessage?.phase ||
+      'phase1_inspection',
+    phaseLabel:
+      initialSession.telemetry?.phaseLabel ||
+      initialSession.examinerMessage?.phaseLabel ||
+      'Presentation & Inspection',
+    thetaEstimate: initialSession.telemetry?.thetaEstimate ?? null,
+    borderlineStatus: initialSession.telemetry?.borderlineStatus || null,
+    activeSpeaker:
+      initialSession.telemetry?.activeSpeaker ||
+      initialSession.examinerMessage?.activeSpeaker ||
+      (panelMode === 'external' ? 'external' : 'internal'),
+    adaptivePolicy:
+      initialSession.telemetry?.adaptivePolicy ||
+      initialSession.examinerMessage?.adaptivePolicy ||
+      'standard_ladder',
+    redFlagsCount: initialSession.telemetry?.redFlagsCount ?? 0,
   }));
   const [engineMode, setEngineMode] = useState(initialSession.engineMode || 'gemini');
+
+  const openingSpeaker =
+    initialSession.examinerMessage?.activeSpeaker ||
+    (panelMode === 'external' ? 'external' : 'internal');
+  const openingExtParts = formatExternalParts(
+    externalExaminer,
+    initialSession.examinerMessage?.speakerName,
+    initialSession.examinerMessage?.speakerInstitution
+  );
 
   const [transcriptLog, setTranscriptLog] = useState(() => [
     {
@@ -99,6 +195,19 @@ export default function VivaChamber({
       move: initialSession.examinerMessage?.move || 'opening',
       moveLabel: initialSession.examinerMessage?.moveLabel || 'Opening Vignette',
       expression: initialSession.examinerMessage?.expression || 'Composed',
+      activeSpeaker: openingSpeaker,
+      speakerName:
+        openingSpeaker === 'external'
+          ? openingExtParts.displayName
+          : initialSession.examinerMessage?.speakerName || lecturer?.name || 'Internal Chair',
+      speakerInstitution:
+        openingSpeaker === 'external' ? openingExtParts.shortInst : 'UI',
+      phase: initialSession.examinerMessage?.phase || 'phase1_inspection',
+      phaseLabel: formatPhaseDisplay(
+        initialSession.examinerMessage?.phase || 'phase1_inspection',
+        initialSession.examinerMessage?.phaseLabel
+      ),
+      redFlagTriggered: initialSession.examinerMessage?.redFlagTriggered || null,
       timestamp: Date.now(),
     },
   ]);
@@ -112,11 +221,17 @@ export default function VivaChamber({
   const [showMobileExhibit, setShowMobileExhibit] = useState(false);
   const [revealedWordCount, setRevealedWordCount] = useState(999);
 
-  const lecturer = initialSession.lecturer;
-  const slide = initialSession.slide;
-  const exhibit = initialSession.exhibit || slide?.exhibit || null;
-  const difficulty = initialSession.difficulty || 'normal';
-  const isImpossible = difficulty === 'impossible';
+  const resolveVoiceProfileForMessage = useCallback(
+    (msg) => {
+      if (msg?.voiceProfile) return msg.voiceProfile;
+      const role = msg?.activeSpeaker || (panelMode === 'external' ? 'external' : 'internal');
+      if (role === 'external' && externalExaminer?.voiceProfile) {
+        return externalExaminer.voiceProfile;
+      }
+      return lecturer?.voiceProfile || null;
+    },
+    [externalExaminer, lecturer, panelMode]
+  );
 
   const sessionStateRef = useRef(sessionState);
   const isDeliberatingRef = useRef(isDeliberating);
@@ -175,14 +290,19 @@ export default function VivaChamber({
   // Speak opening vignette on mount
   useEffect(() => {
     mountedRef.current = true;
-    const openingText = initialSession.examinerMessage?.text;
+    const openingMsg = initialSession.examinerMessage;
+    const openingText = openingMsg?.text;
     if (openingText) {
+      const openingRole =
+        openingMsg?.activeSpeaker || (panelMode === 'external' ? 'external' : 'internal');
       voice.speak({
         text: openingText,
         lecturer,
+        voiceProfileOverride: resolveVoiceProfileForMessage(openingMsg),
+        speakerRole: openingRole,
         difficulty,
         onEnd: () => {
-          if (!initialSession.examinerMessage?.shouldConclude) {
+          if (!openingMsg?.shouldConclude) {
             scheduleAutoListen();
           }
         },
@@ -243,29 +363,53 @@ export default function VivaChamber({
         }
         if (res.engineMode) setEngineMode(res.engineMode);
 
+        const msg = res.examinerMessage || {};
+        const turnSpeaker =
+          msg.activeSpeaker ||
+          res.telemetry?.activeSpeaker ||
+          (panelMode === 'external' ? 'external' : 'internal');
+        const turnExtParts = formatExternalParts(
+          externalExaminer,
+          msg.speakerName,
+          msg.speakerInstitution
+        );
+        const turnPhase = msg.phase || res.telemetry?.phase || telemetry.phase;
+
         setTranscriptLog((prev) => [
           ...prev,
           {
             id: `ex-${Date.now()}`,
             role: 'examiner',
-            text: res.examinerMessage?.text || '',
-            move: res.examinerMessage?.move || 'probing',
-            moveLabel: res.examinerMessage?.moveLabel || 'Socratic Follow-up',
-            expression: res.examinerMessage?.expression || 'Probing',
-            assessment: res.examinerMessage?.assessment,
+            text: msg.text || '',
+            move: msg.move || 'probing',
+            moveLabel: msg.moveLabel || 'Socratic Follow-up',
+            expression: msg.expression || 'Probing',
+            assessment: msg.assessment,
+            activeSpeaker: turnSpeaker,
+            speakerName:
+              turnSpeaker === 'external'
+                ? turnExtParts.displayName
+                : msg.speakerName || lecturer?.name || 'Internal Chair',
+            speakerInstitution: turnSpeaker === 'external' ? turnExtParts.shortInst : 'UI',
+            phase: turnPhase,
+            phaseLabel: formatPhaseDisplay(turnPhase, msg.phaseLabel || res.telemetry?.phaseLabel),
+            redFlagTriggered: msg.redFlagTriggered || null,
+            handoffNote: msg.handoffNote || null,
             timestamp: Date.now(),
           },
         ]);
 
         setIsDeliberating(false);
 
-        if (res.examinerMessage?.text) {
+        if (msg.text) {
           voice.speak({
-            text: res.examinerMessage.text,
+            text: msg.text,
             lecturer,
+            voiceProfileOverride: resolveVoiceProfileForMessage(msg),
+            speakerRole: turnSpeaker,
             difficulty,
             onEnd: () => {
-              if (!res.examinerMessage?.shouldConclude) {
+              if (!msg.shouldConclude) {
                 scheduleAutoListen();
               }
             },
@@ -279,7 +423,16 @@ export default function VivaChamber({
         );
       }
     },
-    [voice, lecturer, difficulty, scheduleAutoListen]
+    [
+      voice,
+      lecturer,
+      externalExaminer,
+      panelMode,
+      difficulty,
+      scheduleAutoListen,
+      resolveVoiceProfileForMessage,
+      telemetry.phase,
+    ]
   );
 
   submitAnswerRef.current = submitAnswer;
@@ -334,6 +487,8 @@ export default function VivaChamber({
       lecturer,
       slide,
       difficulty,
+      panelMode,
+      externalExaminer,
     });
   };
 
@@ -377,15 +532,93 @@ export default function VivaChamber({
     ? 'transcribing'
     : voice.voiceState;
 
+  const activeSpeaker =
+    examinerMessage?.activeSpeaker ||
+    telemetry.activeSpeaker ||
+    (panelMode === 'external' ? 'external' : 'internal');
+  const isExternalSpeaking = activeSpeaker === 'external';
+  const isDualPanel = panelMode === 'panel' && Boolean(externalExaminer);
+  const externalParts = formatExternalParts(
+    externalExaminer,
+    isExternalSpeaking ? examinerMessage?.speakerName : '',
+    isExternalSpeaking ? examinerMessage?.speakerInstitution : ''
+  );
+
+  const activeRedFlag = examinerMessage?.redFlagTriggered || null;
+  const activeRedFlagLabel = getRedFlagLabel(activeRedFlag);
+  const handoffType = examinerMessage?.handoffType || 'none';
+  const handoffNote = examinerMessage?.handoffNote || null;
+  const showHandoffCue = Boolean(handoffNote && handoffType !== 'none');
+
+  const panelDemeanor = examinerMessage?.panelDemeanor || {
+    internal: isExternalSpeaking ? 'observing' : 'chairing',
+    external: isExternalSpeaking ? 'taking_over' : 'observing',
+  };
+  const internalRoleLabel = formatDemeanorLabel(
+    panelDemeanor.internal,
+    isExternalSpeaking ? 'Observing' : 'Chairing'
+  );
+  const externalRoleLabel = formatDemeanorLabel(
+    panelDemeanor.external,
+    isExternalSpeaking ? 'Taking Over' : 'Observing'
+  );
+  const isExternalHot =
+    isExternalSpeaking &&
+    (Boolean(activeRedFlag) ||
+      handoffType === 'redFlag' ||
+      handoffType === 'escalate' ||
+      isImpossible);
+
+  const currentPhase =
+    examinerMessage?.phase || telemetry.phase || 'phase1_inspection';
+  const phaseDisplay = formatPhaseDisplay(
+    currentPhase,
+    examinerMessage?.phaseLabel || telemetry.phaseLabel
+  );
+  const standingCue = formatStandingCue(telemetry.borderlineStatus);
+  const thetaDisplay =
+    Number.isFinite(Number(telemetry.thetaEstimate)) && telemetry.turnCount > 0
+      ? Math.round(Number(telemetry.thetaEstimate))
+      : null;
+
   const statusLabel = isDeliberating
-    ? 'Examiner deliberating'
+    ? isDualPanel
+      ? 'Panel deliberating'
+      : 'Examiner deliberating'
     : voice.voiceState === 'transcribing'
     ? 'Transcribing audio'
     : voice.voiceState === 'speaking'
-    ? 'Examiner speaking'
+    ? isExternalSpeaking
+      ? 'External Examiner speaking'
+      : 'Examiner speaking'
     : voice.voiceState === 'listening'
     ? 'Listening — speak your answer'
     : 'Your turn — press Space or Speak';
+
+  const activeAttribution = isExternalSpeaking
+    ? `${externalParts.displayName}${
+        externalParts.shortInst ? ` (External · ${externalParts.shortInst})` : ' (External)'
+      }`
+    : isDualPanel
+    ? `${lecturer?.name} (UI)`
+    : lecturer?.name;
+
+  const handoffHeading =
+    handoffType === 'return_chair'
+      ? `INTERNAL CHAIR RECLAIMS FLOOR · ${(lecturer?.name || 'UI CHAIR').toUpperCase()}`
+      : handoffType === 'closure'
+      ? 'PANEL CLOSURE · CONCLUDING REMARKS'
+      : `${
+          handoffType === 'redFlag'
+            ? 'EXTERNAL INTERVENTION'
+            : handoffType === 'escalate'
+            ? 'DISTINCTION CROSS-EXAMINATION'
+            : handoffType === 'rescue'
+            ? 'EXTERNAL SAFETY CHECK'
+            : 'EXTERNAL HANDOFF'
+        } · ${externalParts.displayName.toUpperCase()}${
+          externalParts.shortInst ? ` (${externalParts.shortInst.toUpperCase()})` : ''
+        }`;
 
   const highlightTarget = (examinerMessage?.exhibitHighlight || '').trim().toLowerCase();
 
@@ -475,24 +708,110 @@ export default function VivaChamber({
       {/* MINIMAL TOP TELEMETRY STRIP */}
       <div className="sticky top-16 z-30 border-b border-paper/15 bg-chamber/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 py-2.5 sm:px-8 lg:px-12">
-          {/* Left: Lecturer & Slide */}
+          {/* Left: Two-Seat Panel Strip (or Single Examiner) & Slide */}
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              <span className="truncate font-display text-xl leading-none text-paper sm:text-2xl">
-                {lecturer?.name}
-              </span>
-              <span
-                className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${
-                  isImpossible
-                    ? 'text-vermilion-bright'
-                    : difficulty === 'hard'
-                    ? 'text-paper/85'
-                    : 'text-paper/55'
-                }`}
-              >
-                {isImpossible ? 'IMPOSSIBLE' : difficulty}
-              </span>
-            </div>
+            {isDualPanel ? (
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                {/* Internal UI Seat */}
+                <span
+                  className={`inline-flex items-baseline gap-1.5 transition-colors ${
+                    !isExternalSpeaking ? 'text-paper' : 'text-paper/45'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`font-mono text-[10px] ${
+                      !isExternalSpeaking ? 'text-paper' : 'text-paper/35'
+                    }`}
+                  >
+                    {!isExternalSpeaking ? '●' : '○'}
+                  </span>
+                  <span className="font-display text-lg leading-none sm:text-xl">
+                    {lecturer?.name}
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.06em] opacity-75">
+                    (UI)
+                  </span>
+                  <span className="hidden font-mono text-[9px] tracking-[0.12em] uppercase opacity-60 xl:inline">
+                    · {internalRoleLabel}
+                  </span>
+                </span>
+
+                <span className="font-mono text-xs text-paper/30" aria-hidden="true">
+                  ·
+                </span>
+
+                {/* Visiting External Seat */}
+                <span
+                  className={`inline-flex items-baseline gap-1.5 transition-colors ${
+                    isExternalHot
+                      ? 'text-vermilion-bright'
+                      : isExternalSpeaking
+                      ? 'text-paper'
+                      : 'text-paper/45'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`font-mono text-[10px] ${
+                      isExternalHot
+                        ? 'text-vermilion-bright'
+                        : isExternalSpeaking
+                        ? 'text-paper'
+                        : 'text-paper/35'
+                    }`}
+                  >
+                    {isExternalSpeaking ? '●' : '○'}
+                  </span>
+                  <span className="font-display text-lg leading-none sm:text-xl">
+                    {externalParts.displayName}
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.06em] opacity-80">
+                    (External{externalParts.shortInst ? ` · ${externalParts.shortInst}` : ''})
+                  </span>
+                  <span className="hidden font-mono text-[9px] tracking-[0.12em] uppercase opacity-65 xl:inline">
+                    · {externalRoleLabel}
+                  </span>
+                </span>
+
+                <span
+                  className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${
+                    isImpossible
+                      ? 'text-vermilion-bright'
+                      : difficulty === 'hard'
+                      ? 'text-paper/80'
+                      : 'text-paper/55'
+                  }`}
+                >
+                  {isImpossible ? 'IMPOSSIBLE' : difficulty}
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3">
+                <span className="truncate font-display text-xl leading-none text-paper sm:text-2xl">
+                  {panelMode === 'external' && externalExaminer
+                    ? externalParts.displayName
+                    : lecturer?.name}
+                </span>
+                {panelMode === 'external' && externalExaminer && (
+                  <span className="hidden shrink-0 font-mono text-[10px] tracking-[0.1em] text-paper/65 uppercase sm:inline">
+                    External
+                    {externalParts.shortInst ? ` · ${externalParts.shortInst}` : ''}
+                  </span>
+                )}
+                <span
+                  className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${
+                    isImpossible
+                      ? 'text-vermilion-bright'
+                      : difficulty === 'hard'
+                      ? 'text-paper/85'
+                      : 'text-paper/55'
+                  }`}
+                >
+                  {isImpossible ? 'IMPOSSIBLE' : difficulty}
+                </span>
+              </div>
+            )}
             <div className="mt-1 truncate font-mono text-[11px] text-paper/50">
               {lecturer?.departmentCode} · {slide?.title}
             </div>
@@ -554,12 +873,16 @@ export default function VivaChamber({
       <div className="mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-1 gap-8 px-5 py-4 sm:px-8 lg:grid-cols-12 lg:px-12 lg:py-6">
         {/* LEFT / CENTER STAGE (8 cols) */}
         <div className="flex flex-col justify-between lg:col-span-8">
-          {/* Quiet Single-Line Socratic Stage & Voice Status */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper/10 pb-3 font-mono text-[10px] tracking-[0.14em] uppercase">
-            <div className="flex items-center gap-2.5">
+          {/* Quiet Single-Line 4-Phase Nigerian Viva + Trajectory Header */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-paper/10 pb-3 font-mono text-[10px] tracking-[0.12em] uppercase">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-medium text-paper">{phaseDisplay}</span>
+              <span className="text-paper/30">·</span>
               <span
                 className={
-                  isImpossible ? 'font-medium text-vermilion-bright' : 'font-medium text-paper'
+                  isImpossible || activeRedFlag
+                    ? 'font-medium text-vermilion-bright'
+                    : 'text-paper/80'
                 }
               >
                 {examinerMessage?.moveLabel || 'Opening'}
@@ -570,17 +893,28 @@ export default function VivaChamber({
               </span>
             </div>
 
-            <span
-              className={
-                voice.voiceState === 'listening'
-                  ? 'font-medium text-sage-bright'
-                  : isImpossible
-                  ? 'text-vermilion-bright'
-                  : 'text-paper/65'
-              }
-            >
-              {statusLabel}
-            </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              {standingCue && (
+                <>
+                  <span className={`tabular-nums ${standingCue.className}`}>
+                    {standingCue.label}
+                    {thetaDisplay !== null ? ` · θ ${thetaDisplay}` : ''}
+                  </span>
+                  <span className="text-paper/25">·</span>
+                </>
+              )}
+              <span
+                className={
+                  voice.voiceState === 'listening'
+                    ? 'font-medium text-sage-bright'
+                    : isImpossible || activeRedFlag
+                    ? 'text-vermilion-bright'
+                    : 'text-paper/65'
+                }
+              >
+                {statusLabel}
+              </span>
+            </div>
           </div>
 
           {/* CENTERPIECE: ANALOG OSCILLOGRAPH RIBBON + OPEN-AIR NEWSREADER PROMPT */}
@@ -597,14 +931,50 @@ export default function VivaChamber({
               />
             </div>
 
+            {/* Refined External Handoff & Clinical Safety Red-Flag Hairline Cues */}
+            {(showHandoffCue || activeRedFlag) && (
+              <div className="mt-6 space-y-2.5">
+                {showHandoffCue && (
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-paper/15 pb-2 font-mono text-[10px] tracking-[0.12em]">
+                    <span
+                      className={`font-medium uppercase ${
+                        handoffType === 'redFlag' || isExternalHot
+                          ? 'text-vermilion-bright'
+                          : 'text-paper/90'
+                      }`}
+                    >
+                      {handoffHeading}
+                    </span>
+                    <span className="text-paper/55">{handoffNote}</span>
+                  </div>
+                )}
+
+                {activeRedFlag && (
+                  <div className="border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-2.5 font-mono text-[11px] leading-relaxed text-paper/90">
+                    <span className="font-semibold tracking-[0.1em] text-vermilion-bright uppercase">
+                      Clinical Safety Red Flag · {activeRedFlagLabel}
+                    </span>
+                    <span className="text-paper/70">
+                      {' '}
+                      — Trace the ward consequence before moving on
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Open Editorial Examiner Spoken Prompt (Zero enclosing box!) */}
             <motion.div
               key={examinerMessage?.text}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: EASE }}
-              className={`mt-7 border-l-2 pl-6 ${
-                isImpossible ? 'border-vermilion-bright' : 'border-paper/30'
+              className={`mt-6 border-l-2 pl-6 ${
+                activeRedFlag || isExternalHot || isImpossible
+                  ? 'border-vermilion-bright'
+                  : isExternalSpeaking
+                  ? 'border-paper/65'
+                  : 'border-paper/30'
               }`}
             >
               <p className="max-w-3xl font-editorial text-2xl font-normal leading-[1.38] text-paper sm:text-[1.8rem]">
@@ -612,7 +982,9 @@ export default function VivaChamber({
               </p>
 
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-paper/50">
-                <span>— {lecturer?.name}</span>
+                <span className={isExternalHot ? 'text-vermilion-bright' : ''}>
+                  — {activeAttribution}
+                </span>
                 <button
                   type="button"
                   onClick={handleRepeat}
@@ -943,33 +1315,62 @@ export default function VivaChamber({
               </div>
 
               <div className="chamber-scroll flex-1 divide-y divide-paper/10 overflow-y-auto px-6">
-                {transcriptLog.map((entry) => (
-                  <div key={entry.id} className="py-5">
-                    <div className="mb-1.5 flex items-baseline justify-between gap-2 font-mono text-[10px] tracking-[0.12em] uppercase">
-                      <span
+                {transcriptLog.map((entry) => {
+                  const isEx = entry.role === 'examiner';
+                  const isExt = isEx && entry.activeSpeaker === 'external';
+                  const rfLabel = getRedFlagLabel(entry.redFlagTriggered);
+                  return (
+                    <div key={entry.id} className="py-5">
+                      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] tracking-[0.1em] uppercase">
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span
+                            className={
+                              !isEx
+                                ? 'text-sage-bright'
+                                : isExt
+                                ? 'text-vermilion-bright'
+                                : 'text-paper/90'
+                            }
+                          >
+                            {isEx ? entry.speakerName || lecturer?.name : 'Candidate'}
+                          </span>
+                          {isEx && (
+                            <span className="text-paper/45">
+                              {isExt
+                                ? `External${
+                                    entry.speakerInstitution
+                                      ? ` · ${entry.speakerInstitution}`
+                                      : ''
+                                  }`
+                                : 'Internal · UI'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 text-paper/40">
+                          {entry.phaseLabel && <span>{entry.phaseLabel}</span>}
+                          {entry.phaseLabel && entry.moveLabel && <span>·</span>}
+                          {entry.moveLabel && <span>{entry.moveLabel}</span>}
+                        </div>
+                      </div>
+
+                      {rfLabel && (
+                        <div className="mb-2 border-l-2 border-vermilion-bright pl-2.5 font-mono text-[10px] tracking-[0.08em] text-vermilion-bright uppercase">
+                          Red Flag · {rfLabel}
+                        </div>
+                      )}
+
+                      <p
                         className={
-                          entry.role === 'examiner'
-                            ? 'text-paper/85'
-                            : 'text-sage-bright'
+                          isEx
+                            ? 'font-editorial text-lg leading-relaxed text-paper'
+                            : 'text-sm leading-relaxed text-paper/80'
                         }
                       >
-                        {entry.role === 'examiner' ? lecturer?.name : 'Candidate'}
-                      </span>
-                      {entry.moveLabel && (
-                        <span className="text-paper/40">{entry.moveLabel}</span>
-                      )}
+                        {entry.text}
+                      </p>
                     </div>
-                    <p
-                      className={
-                        entry.role === 'examiner'
-                          ? 'font-editorial text-lg leading-relaxed text-paper'
-                          : 'text-sm leading-relaxed text-paper/80'
-                      }
-                    >
-                      {entry.text}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </motion.div>
           </motion.div>

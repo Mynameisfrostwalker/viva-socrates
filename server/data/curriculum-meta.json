@@ -4,15 +4,26 @@
   "generatedAt": "2026-12-09T17:55:00.000Z",
   "totalLecturers": 21,
   "totalSlides": 56,
+  "externalExaminerCount": 10,
+  "redFlagRulesCount": 30,
   "realNamedLecturersCount": 16,
   "subSpecialtyExaminersCount": 5,
   "includesImmunology": true,
+  "visitingInstitutions": [
+    "College of Medicine, University of Lagos (CMUL / LUTH)",
+    "Obafemi Awolowo University Teaching Hospitals Complex (OAU / OAUTHC Ile-Ife)",
+    "College of Medicine, University of Nigeria (UNN / UNTH Enugu)",
+    "Ahmadu Bello University Teaching Hospital (ABU / ABUTH Zaria)",
+    "University of Benin Teaching Hospital (UNIBEN / UBTH Benin City)"
+  ],
   "departments": {
     "chem-path": {
       "label": "Chemical Pathology & Immunology",
       "code": "CHEM & IMM",
       "lecturers": 5,
       "slides": 13,
+      "externalExaminers": 2,
+      "redFlagRules": 6,
       "realLecturers": [
         "Dr. M. A. Kuti",
         "Dr. Eluyera",
@@ -24,6 +35,8 @@
       "code": "HAEM",
       "lecturers": 4,
       "slides": 11,
+      "externalExaminers": 2,
+      "redFlagRules": 6,
       "realLecturers": [
         "Prof. T. S. Akingbola",
         "Prof. Foluke Fasola",
@@ -36,6 +49,8 @@
       "code": "HISTO",
       "lecturers": 4,
       "slides": 10,
+      "externalExaminers": 2,
+      "redFlagRules": 6,
       "realLecturers": [
         "Dr. O. O. Adegoke",
         "Dr. Uwom Eze",
@@ -47,6 +62,8 @@
       "code": "MMP",
       "lecturers": 4,
       "slides": 11,
+      "externalExaminers": 2,
+      "redFlagRules": 6,
       "realLecturers": [
         "Dr. Olufunmilola B. Makanjuola",
         "Dr. M. O. Adewumi"
@@ -57,6 +74,8 @@
       "code": "PHARM",
       "lecturers": 4,
       "slides": 11,
+      "externalExaminers": 2,
+      "redFlagRules": 6,
       "realLecturers": [
         "Dr. O. S. Michael",
         "Dr. Waheed Adedeji",

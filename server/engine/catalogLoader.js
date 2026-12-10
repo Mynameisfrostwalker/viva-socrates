@@ -1,6 +1,7 @@
 import fs from 'fs';
 
 const DATA_URL = new URL('../data/lecturers.json', import.meta.url);
+const EXTERNAL_DATA_URL = new URL('../data/external-examiners.json', import.meta.url);
 
 export const CANONICAL_DEPARTMENTS = [
   { id: 'chem-path', label: 'Chemical Pathology & Immunology', code: 'CHEM & IMM' },
@@ -12,13 +13,40 @@ export const CANONICAL_DEPARTMENTS = [
 
 const DEPT_BY_ID = new Map(CANONICAL_DEPARTMENTS.map((d) => [d.id, d]));
 
+const MALE_CONTRAST_VOICES = ['Algenib', 'Alnilam', 'Sadaltager', 'Rasalgethi', 'Iapetus', 'Fenrir', 'Orus', 'Charon'];
+const FEMALE_CONTRAST_VOICES = ['Gacrux', 'Erinome', 'Despina', 'Callirrhoe', 'Vindemiatrix', 'Aoede', 'Leda', 'Kore'];
+
 let cachedMtimeMs = -1;
 let cachedLecturers = [];
 let warnedMissing = false;
 
+let cachedExternalMtimeMs = -1;
+let cachedExternals = [];
+let warnedExternalMissing = false;
+
 function normalizeStringArray(val) {
   if (!Array.isArray(val)) return [];
   return val.map((item) => (typeof item === 'string' ? item.trim() : '')).filter(Boolean);
+}
+
+function normalizeRedFlagRule(rawRule, dept, idx) {
+  const r = rawRule && typeof rawRule === 'object' ? rawRule : {};
+  const rawSeverity = String(r.severity || 'fatal').trim().toLowerCase();
+  const severity = ['fatal', 'critical', 'major'].includes(rawSeverity) ? rawSeverity : 'fatal';
+  return {
+    id: String(r.id || `rf-${dept}-${idx + 1}`).trim(),
+    label: String(r.label || 'Clinical Safety Violation').trim(),
+    triggerPatterns: normalizeStringArray(r.triggerPatterns),
+    counterQuestion: String(
+      r.counterQuestion ||
+        'Stop right there, Doctor. Re-examine the physiological consequence of what you just proposed — what harm follows immediately?'
+    ).trim(),
+    severity,
+    correctionNote: String(r.correctionNote || '').trim(),
+    matchType: r.matchType === 'omission' ? 'omission' : 'trigger',
+    requiredSafetyConcept: normalizeStringArray(r.requiredSafetyConcept),
+    department: dept,
+  };
 }
 
 function normalizeSlide(rawSlide, lecturerId, index) {
@@ -68,6 +96,11 @@ function normalizeSlide(rawSlide, lecturerId, index) {
       hypothetical: normalizeStringArray(rawLadder.hypothetical),
     },
     keyFormulasOrCutoffs: normalizeStringArray(s.keyFormulasOrCutoffs),
+    crossDisciplinaryPivot: String(s.crossDisciplinaryPivot || '').trim(),
+    redFlagIds: normalizeStringArray(s.redFlagIds),
+    redFlags: Array.isArray(s.redFlags)
+      ? s.redFlags.map((rf, i) => normalizeRedFlagRule(rf, id, i))
+      : [],
   };
 }
 
@@ -85,18 +118,20 @@ function normalizeLecturer(rawLecturer, index) {
     : [];
 
   const name = String(l.name || 'Senior MB II Examiner').trim();
-  const initials = name
-    .replace(/^(Prof\.|Dr\.|Senior Examiner)\s*/i, '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() || '')
-    .join('') || 'UI';
+  const initials =
+    name
+      .replace(/^(Prof\.|Dr\.|Senior Examiner)\s*/i, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'UI';
 
   return {
     id,
     name,
     title: String(l.title || 'Consultant Examiner · UCH Ibadan').trim(),
+    institution: String(l.institution || 'College of Medicine, University of Ibadan (UCH)').trim(),
     department,
     departmentLabel: String(l.departmentLabel || canonicalDept?.label || department).trim(),
     departmentCode: String(l.departmentCode || canonicalDept?.code || 'MBII').trim().toUpperCase(),
@@ -119,6 +154,79 @@ function normalizeLecturer(rawLecturer, index) {
       petPeeves: normalizeStringArray(rawStyle.petPeeves),
     },
     slides,
+  };
+}
+
+function normalizeExternalExaminer(rawExternal, index) {
+  const e = rawExternal && typeof rawExternal === 'object' ? rawExternal : {};
+  const id = String(e.id || `external-examiner-${index + 1}`).trim();
+  const department = String(e.department || 'chem-path').trim().toLowerCase();
+  const canonicalDept = DEPT_BY_ID.get(department);
+
+  const rawVoice = e.voiceProfile && typeof e.voiceProfile === 'object' ? e.voiceProfile : {};
+  const rawStyle = e.examinerStyle && typeof e.examinerStyle === 'object' ? e.examinerStyle : {};
+  const rawHandoffs =
+    rawStyle.handoffOpeners && typeof rawStyle.handoffOpeners === 'object' ? rawStyle.handoffOpeners : {};
+
+  const name = String(e.name || 'Visiting External Examiner').trim();
+  const shortName =
+    String(e.shortName || '').trim() ||
+    name.replace(/\s*\(.*?\)\s*/g, '').trim() ||
+    'Visiting External';
+
+  const initials =
+    shortName
+      .replace(/^(Prof\.|Dr\.)\s*/i, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'EX';
+
+  const gender = rawVoice.gender === 'female' ? 'female' : 'male';
+  const defaultVoice = gender === 'female' ? 'Gacrux' : 'Algenib';
+
+  return {
+    id,
+    isExternal: true,
+    isArchetype: e.isArchetype !== false,
+    name,
+    shortName,
+    title: String(e.title || `Visiting External Examiner · ${canonicalDept?.label || department}`).trim(),
+    institution: String(e.institution || 'Visiting Federal College of Medicine').trim(),
+    department,
+    departmentLabel: String(e.departmentLabel || canonicalDept?.label || department).trim(),
+    departmentCode: String(e.departmentCode || canonicalDept?.code || 'MBII').trim().toUpperCase(),
+    monogram: String(e.monogram || initials).trim().toUpperCase().slice(0, 3),
+    hallRoom: String(e.hallRoom || 'External Chair · MB II Oral Table').trim(),
+    anatomyMotif: String(e.anatomyMotif || 'microscope').trim().toLowerCase(),
+    voiceProfile: {
+      gender,
+      geminiVoice: String(rawVoice.geminiVoice || defaultVoice).trim(),
+      pitch: Number.isFinite(Number(rawVoice.pitch)) ? Number(rawVoice.pitch) : gender === 'female' ? 0.99 : 0.87,
+      rate: Number.isFinite(Number(rawVoice.rate)) ? Number(rawVoice.rate) : 0.94,
+      toneDescription: String(
+        rawVoice.toneDescription ||
+          'Authoritative Nigerian visiting professor probing universal first principles and patient safety.'
+      ).trim(),
+    },
+    examinerStyle: {
+      temperament: String(rawStyle.temperament || 'First-Principles Sceptic').trim(),
+      strictness: Math.min(10, Math.max(1, Number(rawStyle.strictness) || 9)),
+      interventionStyle: String(rawStyle.interventionStyle || 'devil_advocate').trim(),
+      signaturePhrases: normalizeStringArray(rawStyle.signaturePhrases),
+      handoffOpeners: {
+        escalate: normalizeStringArray(rawHandoffs.escalate),
+        rescue: normalizeStringArray(rawHandoffs.rescue),
+        redFlag: normalizeStringArray(rawHandoffs.redFlag),
+        pivot: normalizeStringArray(rawHandoffs.pivot),
+      },
+      petPeeves: normalizeStringArray(rawStyle.petPeeves),
+    },
+    crossSchoolProbes: normalizeStringArray(e.crossSchoolProbes),
+    redFlagRules: Array.isArray(e.redFlagRules)
+      ? e.redFlagRules.map((rule, i) => normalizeRedFlagRule(rule, department, i))
+      : [],
   };
 }
 
@@ -160,21 +268,172 @@ export function loadLecturers({ forceReload = false } = {}) {
   }
 }
 
+export function loadExternalExaminers({ forceReload = false } = {}) {
+  try {
+    const stat = fs.statSync(EXTERNAL_DATA_URL);
+    if (!forceReload && cachedExternals.length > 0 && stat.mtimeMs === cachedExternalMtimeMs) {
+      return cachedExternals;
+    }
+
+    const raw = fs.readFileSync(EXTERNAL_DATA_URL, 'utf8');
+    if (!raw || !raw.trim()) {
+      return cachedExternals;
+    }
+
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.externalExaminers)
+        ? parsed.externalExaminers
+        : [];
+
+    if (list.length === 0) {
+      return cachedExternals;
+    }
+
+    cachedExternals = list.map((item, idx) => normalizeExternalExaminer(item, idx));
+    cachedExternalMtimeMs = stat.mtimeMs;
+    warnedExternalMissing = false;
+    return cachedExternals;
+  } catch (err) {
+    if (!warnedExternalMissing) {
+      console.warn(
+        `[catalogLoader] Unable to read server/data/external-examiners.json (${err.code || err.message}). Returning cached/empty external catalog.`
+      );
+      warnedExternalMissing = true;
+    }
+    return cachedExternals;
+  }
+}
+
+export function getExternalExaminerById(externalId) {
+  if (!externalId) return null;
+  const target = String(externalId).trim().toLowerCase();
+  const externals = loadExternalExaminers();
+  return externals.find((e) => e.id.toLowerCase() === target) || null;
+}
+
+export function getExternalExaminersForDepartment(department) {
+  const externals = loadExternalExaminers();
+  if (!department || department === 'all') return externals;
+  const target = String(department).trim().toLowerCase();
+  return externals.filter((e) => e.department === target);
+}
+
+export function getDepartmentRedFlagRules(department, externalExaminer = null) {
+  const targetDept = String(department || externalExaminer?.department || '').trim().toLowerCase();
+  const rulesById = new Map();
+
+  // Prefer active external examiner's tailored counterQuestions first
+  if (externalExaminer && Array.isArray(externalExaminer.redFlagRules)) {
+    for (const rule of externalExaminer.redFlagRules) {
+      if (rule?.id && !rulesById.has(rule.id)) {
+        rulesById.set(rule.id, rule);
+      }
+    }
+  }
+
+  // Merge all department rules from external-examiners.json
+  const deptExternals = targetDept ? getExternalExaminersForDepartment(targetDept) : loadExternalExaminers();
+  for (const ext of deptExternals) {
+    for (const rule of ext.redFlagRules || []) {
+      if (rule?.id && !rulesById.has(rule.id)) {
+        rulesById.set(rule.id, rule);
+      }
+    }
+  }
+
+  return Array.from(rulesById.values());
+}
+
+export function pickExternalExaminerForDepartment(
+  department,
+  { internalLecturer = null, difficulty = 'hard', externalExaminerId = null } = {}
+) {
+  if (externalExaminerId) {
+    const explicit = getExternalExaminerById(externalExaminerId);
+    if (explicit) return explicit;
+  }
+
+  const deptPool = getExternalExaminersForDepartment(department);
+  const pool = deptPool.length > 0 ? deptPool : loadExternalExaminers();
+  if (pool.length === 0) return null;
+  if (pool.length === 1) return pool[0];
+
+  const internalVoice = internalLecturer?.voiceProfile?.geminiVoice || '';
+  const internalGender = internalLecturer?.voiceProfile?.gender || '';
+  const normDiff = String(difficulty || 'hard').trim().toLowerCase();
+
+  const scored = pool.map((ext) => {
+    let score = 0;
+    if (internalVoice && ext.voiceProfile?.geminiVoice !== internalVoice) {
+      score += 40;
+    }
+    if (internalGender && ext.voiceProfile?.gender !== internalGender) {
+      score += 18;
+    }
+    const strict = Number(ext.examinerStyle?.strictness) || 8;
+    if (normDiff === 'impossible') {
+      score += strict * 2;
+    } else if (normDiff === 'normal') {
+      score += (11 - strict) * 2;
+    } else {
+      score += strict;
+    }
+    return { ext, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored[0].ext;
+}
+
+export function resolveContrastingVoiceProfile(externalExaminer, internalLecturer = null) {
+  if (!externalExaminer?.voiceProfile) return null;
+  const base = { ...externalExaminer.voiceProfile };
+  if (!internalLecturer?.voiceProfile) return base;
+
+  const intVoice = internalLecturer.voiceProfile.geminiVoice;
+  const intPitch = Number(internalLecturer.voiceProfile.pitch) || 0.96;
+
+  if (base.geminiVoice === intVoice) {
+    const candidates = base.gender === 'female' ? FEMALE_CONTRAST_VOICES : MALE_CONTRAST_VOICES;
+    const alt = candidates.find((v) => v !== intVoice);
+    if (alt) base.geminiVoice = alt;
+  }
+
+  if (Math.abs((Number(base.pitch) || 0.94) - intPitch) < 0.04) {
+    const offset = base.gender === 'female' ? 0.08 : -0.08;
+    base.pitch = Math.round(Math.min(1.25, Math.max(0.75, intPitch + offset)) * 100) / 100;
+  }
+
+  return base;
+}
+
 export function getCatalogStats() {
   const lecturers = loadLecturers();
+  const externals = loadExternalExaminers();
   const slideCount = lecturers.reduce((sum, l) => sum + (l.slides?.length || 0), 0);
+  const uniqueRedFlagIds = new Set();
+  for (const ext of externals) {
+    for (const r of ext.redFlagRules || []) {
+      if (r?.id) uniqueRedFlagIds.add(r.id);
+    }
+  }
   return {
     lecturerCount: lecturers.length,
     slideCount,
+    externalExaminerCount: externals.length,
+    redFlagRuleCount: uniqueRedFlagIds.size,
   };
 }
 
 export function getCatalogSummary({ department, q } = {}) {
   const allLecturers = loadLecturers();
+  const allExternals = loadExternalExaminers();
 
   const deptCounts = new Map();
   for (const d of CANONICAL_DEPARTMENTS) {
-    deptCounts.set(d.id, { ...d, lecturerCount: 0, slideCount: 0 });
+    deptCounts.set(d.id, { ...d, lecturerCount: 0, slideCount: 0, externalExaminerCount: 0 });
   }
 
   for (const l of allLecturers) {
@@ -185,6 +444,7 @@ export function getCatalogSummary({ department, q } = {}) {
         code: l.departmentCode,
         lecturerCount: 0,
         slideCount: 0,
+        externalExaminerCount: 0,
       });
     }
     const entry = deptCounts.get(l.department);
@@ -192,10 +452,18 @@ export function getCatalogSummary({ department, q } = {}) {
     entry.slideCount += l.slides.length;
   }
 
+  for (const ext of allExternals) {
+    if (deptCounts.has(ext.department)) {
+      deptCounts.get(ext.department).externalExaminerCount += 1;
+    }
+  }
+
   let filtered = allLecturers;
+  let filteredExternals = allExternals;
   if (department && department !== 'all') {
     const targetDept = String(department).trim().toLowerCase();
     filtered = filtered.filter((l) => l.department === targetDept);
+    filteredExternals = filteredExternals.filter((e) => e.department === targetDept);
   }
 
   if (q && String(q).trim()) {
@@ -222,10 +490,14 @@ export function getCatalogSummary({ department, q } = {}) {
 
   return {
     lecturers: filtered,
+    externalExaminers: filteredExternals,
+    externalExaminerCount: allExternals.length,
     departments: Array.from(deptCounts.values()),
     stats: {
       totalLecturers: allLecturers.length,
       totalSlides,
+      totalExternalExaminers: allExternals.length,
+      externalExaminerCount: allExternals.length,
     },
   };
 }

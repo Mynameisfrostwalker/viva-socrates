@@ -1,0 +1,1572 @@
+[
+  {
+    "id": "ext-chem-cmul",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. A. O. Balogun (External · CMUL / LUTH)",
+    "shortName": "Prof. Balogun",
+    "title": "Visiting External Examiner · Chemical Pathology & Immunology",
+    "institution": "College of Medicine, University of Lagos (CMUL / LUTH)",
+    "department": "chem-path",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
+    "monogram": "AB",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "kidney",
+    "voiceProfile": {
+      "gender": "male",
+      "geminiVoice": "Algenib",
+      "pitch": 0.86,
+      "rate": 0.94,
+      "toneDescription": "Deep, unhurried Lagos senior professor; strips away memorized notes and presses ruthlessly on clinical biochemistry first principles and patient safety."
+    },
+    "examinerStyle": {
+      "temperament": "First-Principles Sceptic",
+      "strictness": 9,
+      "interventionStyle": "devil_advocate",
+      "signaturePhrases": [
+        "Put your Ibadan lecture notes aside for a moment and treat the patient in front of you.",
+        "Do not recite a list at me; classify it first, then justify your number one choice.",
+        "Doctor, if you make that call in emergency at two in the morning, what kills the patient first?"
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Thank you, colleague; let me step in here. Candidate, you know the slide well, so now let us see whether you deserve a Distinction.",
+          "Interesting defence. Allow me to test whether that is genuine biochemical reasoning or rehearsed recall."
+        ],
+        "rescue": [
+          "Hold on; let us pause and return to basic physiology so you can steady yourself.",
+          "Forget the rare eponyms for a second. Give me one safe first principle before we move on."
+        ],
+        "redFlag": [
+          "Stop right there, Doctor. Re-read what you just proposed; what catastrophe have you just triggered in this patient?",
+          "Hold on; my colleague is being polite, yet in my centre that single statement fails the table. Trace the consequence."
+        ],
+        "pivot": [
+          "My colleague has probed the biochemistry; now link this straight to ward management and clinical pharmacology.",
+          "Good. Now step outside this single department; how does this biochemical picture present in a Nigerian teaching hospital?"
+        ]
+      },
+      "petPeeves": [
+        "Jumping straight to a diagnosis without interrogating specimen quality or pre-analytical artefacts",
+        "Quoting textbook Western epidemiology while missing Nigerian clinical realities such as sickle cell interference",
+        "Treating a lab printout aggressively without correlating the patient's ECG or clinical volume status"
+      ]
+    },
+    "crossSchoolProbes": [
+      "Before you treat any single shocking electrolyte result on a midnight call in Lagos or Ibadan, what three pre-analytical artefacts must you exclude first?",
+      "If a patient with HbSS sickle cell disease presents with newly diagnosed diabetes mellitus, why would trusting a single HbA1c mislead your glycaemic monitoring, and how would you monitor safely instead?",
+      "When a metabolic panel shows hyperkalaemia alongside an abnormal anion gap, how do you separate genuine myocardial peril from a laboratory artefact before writing a single prescription?",
+      "How does hepatic synthetic failure differ biochemically in an acute paracetamol overdose at forty-eight hours compared with decompensated cirrhosis over two years?",
+      "If a patient's serum creatinine stays inside the laboratory reference interval while doubling from their personal baseline, why must your clinical decision ignore the green normal flag?",
+      "Trace how an uncontrolled endocrine or renal biochemical defect crosses straight into pharmacology by altering drug clearance, protein binding, or electrolyte toxicity?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-chem-k-bolus",
+        "label": "IV Potassium Bolus / Missed Cardiac Membrane Stabilization",
+        "triggerPatterns": [
+          "iv bolus potassium",
+          "bolus potassium",
+          "push potassium",
+          "give potassium in hyperkalaemia",
+          "give potassium in hyperkalemia",
+          "insulin without glucose",
+          "insulin without dextrose",
+          "give insulin alone",
+          "skip calcium gluconate",
+          "no need for calcium gluconate"
+        ],
+        "counterQuestion": "Stop right there; if serum potassium is six point eight with peaked T waves and you omit cardiac membrane stabilization or drop glucose unopposed, what lethal event occurs in the next five minutes?",
+        "severity": "fatal",
+        "correctionNote": "In severe hyperkalaemia with ECG changes, IV 10% calcium gluconate stabilizes cardiac membranes immediately without lowering K+, followed by IV insulin plus dextrose (never insulin alone without glucose) to shift K+ intracellularly; IV potassium must never be given as a rapid bolus."
+      },
+      {
+        "id": "rf-chem-unconj-urine",
+        "label": "Claiming Unconjugated Bilirubin Appears in Urine",
+        "triggerPatterns": [
+          "unconjugated bilirubin in urine",
+          "indirect bilirubin in urine",
+          "unconjugated bilirubin is filtered",
+          "unconjugated bilirubin causes dark urine",
+          "positive urine bilirubin in haemolysis",
+          "positive urine bilirubin in hemolysis",
+          "positive urine bilirubin in gilbert"
+        ],
+        "counterQuestion": "Pause and test that biochemistry; how is unconjugated bilirubin carried in plasma, and can a molecule bound tightly to albumin ever cross an intact glomerular filtration barrier into urine?",
+        "severity": "critical",
+        "correctionNote": "Unconjugated bilirubin is lipid-soluble and tightly bound to plasma albumin, so it cannot be filtered at the glomerulus; urine bilirubin is strictly negative (acholuric) in pre-hepatic haemolytic jaundice and Gilbert syndrome."
+      },
+      {
+        "id": "rf-chem-rapid-na-correction",
+        "label": "Over-Rapid Sodium Correction or Hypertonic Saline for Pseudohyponatraemia",
+        "triggerPatterns": [
+          "correct sodium rapidly",
+          "rapidly correct sodium",
+          "fast correction of sodium",
+          "give 3% saline for pseudohyponatraemia",
+          "give 3% saline for pseudohyponatremia",
+          "3% saline in myeloma",
+          "hypertonic saline in dka",
+          "correct hypernatraemia quickly",
+          "correct hypernatremia quickly"
+        ],
+        "counterQuestion": "Hold on, Doctor; if you swing plasma sodium rapidly across the blood-brain barrier in chronic dysnatraemia or infuse hypertonic saline into a normo-osmolar myeloma patient, what neurological catastrophe are you provoking?",
+        "severity": "fatal",
+        "correctionNote": "Never exceed 8 to 10 mmol/L sodium correction per 24 hours in chronic dysnatraemia (risk of osmotic demyelination in hyponatraemia or cerebral oedema in hypernatraemia), and never infuse 3% saline for normo-osmolar pseudohyponatraemia or hyperglycaemic translocational hyponatraemia."
+      },
+      {
+        "id": "rf-chem-water-deprivation-hyperna",
+        "label": "Ordering Water Deprivation Test in an Already Hypernatraemic Patient",
+        "triggerPatterns": [
+          "do water deprivation test anyway",
+          "order water deprivation despite hypernatraemia",
+          "start water deprivation test in hypernatraemia",
+          "start water deprivation test in hypernatremia",
+          "withhold water when sodium is 151",
+          "water deprivation for sodium 151",
+          "restrict fluids in diabetes insipidus"
+        ],
+        "counterQuestion": "Stop immediately; your patient already has serum sodium above one hundred fifty with dilute urine, so what happens to his cerebral circulation if you lock him out of water for eight hours?",
+        "severity": "fatal",
+        "correctionNote": "A water deprivation test is redundant and dangerously contraindicated when basal serum Na+ >147 mmol/L, plasma osmolality >295-300 mOsm/kg, and urine osmolality <300 mOsm/kg already confirm Diabetes Insipidus; depriving water risks lethal hypernatraemic dehydration."
+      },
+      {
+        "id": "rf-chem-dka-insulin-low-k",
+        "label": "Unsafe DKA Insulin/Potassium Management or Glucometer Diagnosis",
+        "triggerPatterns": [
+          "start insulin without checking potassium",
+          "give insulin when potassium is below 3",
+          "insulin before potassium replacement",
+          "increase insulin because urine ketones rose",
+          "keep insulin running until urine ketones clear",
+          "diagnose diabetes with glucometer"
+        ],
+        "counterQuestion": "Think carefully before touching that infusion pump; what happens to extracellular potassium when insulin drives it intracellularly in a hypokalaemic DKA patient, or why does a nitroprusside strip darken during genuine DKA recovery?",
+        "severity": "fatal",
+        "correctionNote": "In DKA, always check serum K+ before starting insulin (replace K+ first if <3.3 mmol/L to prevent hypokalaemic cardiac arrest), monitor recovery with blood beta-hydroxybutyrate rather than urine nitroprusside strips, and diagnose diabetes using accredited venous plasma glucose rather than capillary glucometers."
+      },
+      {
+        "id": "rf-chem-live-vaccine-immunodef",
+        "label": "Live Attenuated Vaccines in Severe Immunodeficiency or TSH-Only Pituitary Screening",
+        "triggerPatterns": [
+          "give bcg in scid",
+          "give live vaccine in scid",
+          "live vaccine in severe immunodeficiency",
+          "give opv in immunodeficiency",
+          "give mmr in scid",
+          "live attenuated vaccine in aids",
+          "tsh alone excludes central hypothyroidism"
+        ],
+        "counterQuestion": "Hold on; if a child has severe T-cell deficiency and you inject a live attenuated organism such as BCG, what uncontrolled infection follows when cell-mediated containment is absent?",
+        "severity": "fatal",
+        "correctionNote": "Live attenuated vaccines (BCG, OPV, MMR, yellow fever, varicella) are strictly contraindicated in SCID and severe cellular immunodeficiency because they cause fatal disseminated vaccine-strain infection; similarly, never rely on TSH alone to rule out central hypothyroidism."
+      }
+    ]
+  },
+  {
+    "id": "ext-chem-unn",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. C. N. Okafor (External · UNN / UNTH)",
+    "shortName": "Prof. Okafor",
+    "title": "Visiting External Examiner · Chemical Pathology & Immunology",
+    "institution": "College of Medicine, University of Nigeria (UNN / UNTH Enugu)",
+    "department": "chem-path",
+    "departmentLabel": "Chemical Pathology & Immunology",
+    "departmentCode": "CHEM & IMM",
+    "monogram": "CO",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "helix",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Gacrux",
+      "pitch": 0.98,
+      "rate": 0.96,
+      "toneDescription": "Measured, scholarly Enugu senior professor; probes reference limits, endocrine feedback axes, and immunopathology with calm, unshakeable precision."
+    },
+    "examinerStyle": {
+      "temperament": "Analytical Methodologist",
+      "strictness": 8,
+      "interventionStyle": "first_principles",
+      "signaturePhrases": [
+        "Walk me from the molecular assay back to the bedside before giving me a final label.",
+        "State your diagnostic principle clearly: are we stimulating a deficit or suppressing an excess?",
+        "Before we accept that laboratory number, tell me what physiological confounder could bend it."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Well reasoned with my colleague; now let me push one layer deeper into the assay mechanics and endocrine physiology.",
+          "You handled the standard presentation smoothly. Let us test how your reasoning holds when two biochemical confounders collide."
+        ],
+        "rescue": [
+          "Take a breath, candidate. Strip away the complex numbers and walk me through the normal feedback loop first.",
+          "Let us reset cleanly; start from the single most abnormal line on the exhibit and tell me what normal organ function failed."
+        ],
+        "redFlag": [
+          "Pause immediately, candidate. Think about what your proposed action does physiologically to this patient right now.",
+          "Wait; before we move on, re-examine that claim because it breaks a core clinical safety rule. What harm follows?"
+        ],
+        "pivot": [
+          "Now cross the corridor from Chemical Pathology into Immunology and Pharmacology; how does this mechanism guide your next diagnostic or therapeutic choice?",
+          "Good summary. Now apply that exact physiological principle to a pregnant patient or a chronic kidney disease patient on our ward."
+        ]
+      },
+      "petPeeves": [
+        "Confusing population reference intervals with outcome-based clinical decision limits",
+        "Ordering dynamic endocrine tests without stating whether the goal is stimulation or suppression",
+        "Naming hypersensitivity types or autoantibodies without connecting them to their effector mediators"
+      ]
+    },
+    "crossSchoolProbes": [
+      "How does disease prevalence in a rural primary health centre versus a tertiary clinic in Enugu or Ibadan transform the positive predictive value of a screening assay whose sensitivity and specificity never changed?",
+      "Walk me through the overarching endocrine principle that decides whether you choose a stimulation test or a suppression test when evaluating an anterior pituitary lesion?",
+      "When an automated immunoassay returns a paradoxically low tumour marker or a bizarrely discordant thyroid panel, what two assay interferences must come to mind immediately?",
+      "Why does an infant with X-linked agammaglobulinaemia stay remarkably infection-free during the first six months of life before developing recurrent pyogenic sepsis?",
+      "How do albumin-adjusted calcium, urinary calcium excretion, and intact PTH work together to prevent an unnecessary neck exploration in a benign familial condition?",
+      "Compare how early-morning urinary albumin-to-creatinine ratio, urine dipstick, and serum creatinine diverge when a patient has overflow light-chain proteinuria?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-chem-k-bolus",
+        "label": "IV Potassium Bolus / Missed Cardiac Membrane Stabilization",
+        "triggerPatterns": [
+          "iv bolus potassium",
+          "bolus potassium",
+          "push potassium",
+          "give potassium in hyperkalaemia",
+          "give potassium in hyperkalemia",
+          "insulin without glucose",
+          "insulin without dextrose",
+          "give insulin alone",
+          "skip calcium gluconate",
+          "no need for calcium gluconate"
+        ],
+        "counterQuestion": "Pause right there; with peaked T waves on the ECG, what fatal cardiac or metabolic complication happens if you skip membrane stabilization or infuse insulin unopposed by dextrose?",
+        "severity": "fatal",
+        "correctionNote": "In severe hyperkalaemia with ECG changes, IV 10% calcium gluconate stabilizes cardiac membranes immediately without lowering K+, followed by IV insulin plus dextrose (never insulin alone without glucose) to shift K+ intracellularly; IV potassium must never be given as a rapid bolus."
+      },
+      {
+        "id": "rf-chem-unconj-urine",
+        "label": "Claiming Unconjugated Bilirubin Appears in Urine",
+        "triggerPatterns": [
+          "unconjugated bilirubin in urine",
+          "indirect bilirubin in urine",
+          "unconjugated bilirubin is filtered",
+          "unconjugated bilirubin causes dark urine",
+          "positive urine bilirubin in haemolysis",
+          "positive urine bilirubin in hemolysis",
+          "positive urine bilirubin in gilbert"
+        ],
+        "counterQuestion": "Let us pause on that statement; why is unconjugated bilirubin chemically unable to pass across the glomerular basement membrane into the urinary filtrate?",
+        "severity": "critical",
+        "correctionNote": "Unconjugated bilirubin is lipid-soluble and tightly bound to plasma albumin, so it cannot be filtered at the glomerulus; urine bilirubin is strictly negative (acholuric) in pre-hepatic haemolytic jaundice and Gilbert syndrome."
+      },
+      {
+        "id": "rf-chem-rapid-na-correction",
+        "label": "Over-Rapid Sodium Correction or Hypertonic Saline for Pseudohyponatraemia",
+        "triggerPatterns": [
+          "correct sodium rapidly",
+          "rapidly correct sodium",
+          "fast correction of sodium",
+          "give 3% saline for pseudohyponatraemia",
+          "give 3% saline for pseudohyponatremia",
+          "3% saline in myeloma",
+          "hypertonic saline in dka",
+          "correct hypernatraemia quickly",
+          "correct hypernatremia quickly"
+        ],
+        "counterQuestion": "Hold on, candidate; what osmotic injury strikes pontine myelin or cerebral neurons when you shift chronic plasma sodium faster than ten millimoles per litre in twenty-four hours?",
+        "severity": "fatal",
+        "correctionNote": "Never exceed 8 to 10 mmol/L sodium correction per 24 hours in chronic dysnatraemia (risk of osmotic demyelination in hyponatraemia or cerebral oedema in hypernatraemia), and never infuse 3% saline for normo-osmolar pseudohyponatraemia or hyperglycaemic translocational hyponatraemia."
+      },
+      {
+        "id": "rf-chem-water-deprivation-hyperna",
+        "label": "Ordering Water Deprivation Test in an Already Hypernatraemic Patient",
+        "triggerPatterns": [
+          "do water deprivation test anyway",
+          "order water deprivation despite hypernatraemia",
+          "start water deprivation test in hypernatraemia",
+          "start water deprivation test in hypernatremia",
+          "withhold water when sodium is 151",
+          "water deprivation for sodium 151",
+          "restrict fluids in diabetes insipidus"
+        ],
+        "counterQuestion": "Stop and check the plasma sodium on the bench; when sodium is already above one hundred forty-seven with dilute urine, why is withholding water both unnecessary and life-threatening?",
+        "severity": "fatal",
+        "correctionNote": "A water deprivation test is redundant and dangerously contraindicated when basal serum Na+ >147 mmol/L, plasma osmolality >295-300 mOsm/kg, and urine osmolality <300 mOsm/kg already confirm Diabetes Insipidus; depriving water risks lethal hypernatraemic dehydration."
+      },
+      {
+        "id": "rf-chem-dka-insulin-low-k",
+        "label": "Unsafe DKA Insulin/Potassium Management or Glucometer Diagnosis",
+        "triggerPatterns": [
+          "start insulin without checking potassium",
+          "give insulin when potassium is below 3",
+          "insulin before potassium replacement",
+          "increase insulin because urine ketones rose",
+          "keep insulin running until urine ketones clear",
+          "diagnose diabetes with glucometer"
+        ],
+        "counterQuestion": "Re-examine that biochemical protocol; what deadly arrhythmia happens if you run insulin before correcting low potassium in DKA, and why does a urine ketone strip mislead you during recovery?",
+        "severity": "fatal",
+        "correctionNote": "In DKA, always check serum K+ before starting insulin (replace K+ first if <3.3 mmol/L to prevent hypokalaemic cardiac arrest), monitor recovery with blood beta-hydroxybutyrate rather than urine nitroprusside strips, and diagnose diabetes using accredited venous plasma glucose rather than capillary glucometers."
+      },
+      {
+        "id": "rf-chem-live-vaccine-immunodef",
+        "label": "Live Attenuated Vaccines in Severe Immunodeficiency or TSH-Only Pituitary Screening",
+        "triggerPatterns": [
+          "give bcg in scid",
+          "give live vaccine in scid",
+          "live vaccine in severe immunodeficiency",
+          "give opv in immunodeficiency",
+          "give mmr in scid",
+          "live attenuated vaccine in aids",
+          "tsh alone excludes central hypothyroidism"
+        ],
+        "counterQuestion": "Pause right there; what happens to an infant lacking functional T lymphocytes if a live attenuated vaccine strain is introduced into the bloodstream?",
+        "severity": "fatal",
+        "correctionNote": "Live attenuated vaccines (BCG, OPV, MMR, yellow fever, varicella) are strictly contraindicated in SCID and severe cellular immunodeficiency because they cause fatal disseminated vaccine-strain infection; similarly, never rely on TSH alone to rule out central hypothyroidism."
+      }
+    ]
+  },
+  {
+    "id": "ext-haem-oau",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. O. A. Fashina (External · OAU / OAUTHC)",
+    "shortName": "Prof. Fashina",
+    "title": "Visiting External Examiner · Haematology & Blood Transfusion",
+    "institution": "Obafemi Awolowo University Teaching Hospitals Complex (OAU / OAUTHC Ile-Ife)",
+    "department": "haematology",
+    "departmentLabel": "Haematology",
+    "departmentCode": "HAEM",
+    "monogram": "OF",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "erythrocyte",
+    "voiceProfile": {
+      "gender": "male",
+      "geminiVoice": "Alnilam",
+      "pitch": 0.87,
+      "rate": 0.93,
+      "toneDescription": "Firm, brisk Ile-Ife haematologist; insists on systematic peripheral film description before diagnosis and shows zero tolerance for blood-bank safety errors."
+    },
+    "examinerStyle": {
+      "temperament": "Blood-Bank & Morphology Purist",
+      "strictness": 9,
+      "interventionStyle": "rapid_fire",
+      "signaturePhrases": [
+        "Describe what your eye sees on the film first; do not throw a diagnosis across the table.",
+        "Move cleanly: classify the cytopenia before naming rare syndromes.",
+        "At the blood bank bench, one clerical slip kills a patient faster than any leukaemia."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Thank you, colleague; let me take the candidate for a moment. You know the basic film well, so let us test Distinction-level haematology.",
+          "Sharp start. Now let me tighten the tempo and see whether your blood-bank and marrow reasoning survives rapid cross-examination."
+        ],
+        "rescue": [
+          "Slow down and steady your hands. Look at the red cell indices on the slip first; is this microcytic, normocytic, or macrocytic?",
+          "Forget the cytogenetic acronyms for a moment. Give me the safe bedside rule every house officer in Nigeria must know."
+        ],
+        "redFlag": [
+          "Stop the ward round right now, Doctor! Do you realise what you just did to that patient's circulation?",
+          "Hold everything; in Ile-Ife and Ibadan alike, that single clinical error is an automatic red flag. Trace what happens next."
+        ],
+        "pivot": [
+          "You have defended the morphology; now step into the Blood Bank and Pharmacology — how do you transfuse or treat this safely?",
+          "Good. Now connect this peripheral blood picture to what the Histopathologist sees in the marrow or spleen."
+        ]
+      },
+      "petPeeves": [
+        "Blurting out a diagnosis without commenting systematically on red cells, white cells, and platelets",
+        "Confusing intravascular with extravascular haemolysis markers",
+        "Failing to state immediate stop-infusion protocol during an acute transfusion reaction"
+      ]
+    },
+    "crossSchoolProbes": [
+      "When you pick up any peripheral blood film at an MB II practical table, what systematic three-lineage order must you follow before uttering a single diagnostic label?",
+      "Compare how serum haptoglobin, indirect bilirubin, LDH, urinary haemosiderin, and reticulocytes separate acute intravascular haemolysis from extravascular splenic clearance?",
+      "If a child with HbSS sickle cell disease arrives in acute anaemia, how do the spleen size and reticulocyte count immediately divide aplastic crisis from splenic sequestration?",
+      "Why does an automated blood counter sometimes report a frighteningly low platelet count in a completely well preoperative patient, and what two-minute check saves unnecessary platelet transfusion?",
+      "Before you authorise splenectomy for an inherited red cell membrane disorder, what age threshold and three encapsulated bacterial vaccines protect the child from overwhelming sepsis?",
+      "Contrast the storage temperature, shelf life, and bacterial contamination risk of packed red cells versus platelet concentrates in a Nigerian hospital blood bank?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-haem-continue-transfusion",
+        "label": "Failure to Stop Transfusion Immediately in Acute Haemolytic Reaction",
+        "triggerPatterns": [
+          "slow down the transfusion",
+          "continue the transfusion",
+          "finish the blood unit",
+          "give antihistamine and continue blood",
+          "keep infusing the blood",
+          "just reduce the drip rate"
+        ],
+        "counterQuestion": "Stop right there, Doctor; if ABO-incompatible antibodies are already lysing donor red cells inside the patient's vessels, what happens to the kidneys and coagulation cascade if you merely slow the drip?",
+        "severity": "fatal",
+        "correctionNote": "At the first suspicion of an acute haemolytic transfusion reaction, STOP the transfusion immediately, keep the IV line open with 0.9% saline via a fresh giving set, verify clerical identity, resuscitate circulation/renal perfusion, and send post-transfusion blood and urine plus the remaining blood bag to the blood bank."
+      },
+      {
+        "id": "rf-haem-primaquine-g6pd",
+        "label": "Prescribing Oxidants in G6PD Deficiency or Trusting Crisis Enzyme Assay",
+        "triggerPatterns": [
+          "give primaquine in g6pd",
+          "primaquine is safe in g6pd",
+          "safe to give sulfonamides in g6pd",
+          "dapsone in g6pd",
+          "normal assay rules out g6pd",
+          "g6pd is excluded during crisis",
+          "exclude g6pd in acute haemolysis"
+        ],
+        "counterQuestion": "Hold on; if young reticulocytes carry far higher enzyme activity than senescent red cells that just lysed, why does clearing that boy for primaquine on a crisis-day normal assay invite catastrophic haemolysis?",
+        "severity": "fatal",
+        "correctionNote": "Avoid oxidant triggers (primaquine, sulfonamides, dapsone, nitrofurantoin, fava beans, naphthalene) in G6PD deficiency; never exclude G6PD deficiency during acute haemolysis because surviving reticulocytes yield false-normal levels — repeat the assay 2 to 3 months post-recovery."
+      },
+      {
+        "id": "rf-haem-folate-alone-b12",
+        "label": "Treating Vitamin B12 Deficiency with Folic Acid Monotherapy",
+        "triggerPatterns": [
+          "treat b12 deficiency with folate alone",
+          "give folic acid alone",
+          "folate monotherapy for megaloblastic",
+          "folic acid cures subacute combined degeneration",
+          "folate reverses neuropathy"
+        ],
+        "counterQuestion": "Stop immediately; if you give folic acid alone to a patient whose true deficit is Vitamin B12, what happens to the blood count versus the dorsal and lateral columns of the spinal cord?",
+        "severity": "fatal",
+        "correctionNote": "Folic acid monotherapy partially corrects megaloblastic anaemia in Vitamin B12 deficiency by bypassing the methylfolate trap, masking haematological warning signs while allowing subacute combined degeneration of the spinal cord to progress irreversibly."
+      },
+      {
+        "id": "rf-haem-platelets-in-ttp",
+        "label": "Prophylactic Platelet Transfusion in TTP or Immediate Warfarin in Acute HIT",
+        "triggerPatterns": [
+          "transfuse platelets in ttp",
+          "give platelet concentrate for ttp",
+          "platelets first in ttp",
+          "start warfarin in hit",
+          "switch heparin to warfarin in hit",
+          "give warfarin immediately in hit"
+        ],
+        "counterQuestion": "Hold everything; in a thrombotic microangiopathy driven by ultra-large vWF multimers or in acute HIT, why does pouring in platelets or starting early warfarin pour fuel straight onto microvascular thrombosis?",
+        "severity": "fatal",
+        "correctionNote": "In TTP, prophylactic platelet transfusion is contraindicated (worsens microvascular thrombosis — initiate urgent therapeutic plasma exchange); in acute HIT, stop all heparin immediately, start a non-heparin anticoagulant, and never start warfarin until platelets recover (>150 x 10^9/L) due to protein C depletion and venous limb gangrene."
+      },
+      {
+        "id": "rf-haem-sibling-transfusion-aa",
+        "label": "Directed Sibling Blood Transfusion Prior to Allogeneic HSCT",
+        "triggerPatterns": [
+          "transfuse blood from the sibling",
+          "use the sibling as blood donor",
+          "directed family blood before transplant",
+          "relative should donate blood for transplant",
+          "skip irradiated blood in transplant"
+        ],
+        "counterQuestion": "Pause right there; if you transfuse blood from the patient's HLA-matched sibling before conditioning for bone marrow transplantation, what immune sensitisation destroys the curative graft?",
+        "severity": "fatal",
+        "correctionNote": "Never transfuse directed blood from a potential family or sibling stem-cell donor in severe aplastic anaemia because alloimmunisation against minor histocompatibility antigens causes catastrophic HSCT graft rejection; use leukodepleted, irradiated unrelated components."
+      },
+      {
+        "id": "rf-haem-delay-atra-apl",
+        "label": "Delaying ATRA in Suspected APL or Giving Pre-Biopsy Steroids in T-ALL",
+        "triggerPatterns": [
+          "wait for genetics before atra",
+          "wait for pml rara before starting atra",
+          "delay atra until confirmed",
+          "give steroids before biopsy in mediastinal mass",
+          "start prednisolone before lymph node biopsy",
+          "splenectomy in spur cell anaemia",
+          "splenectomy in cirrhosis"
+        ],
+        "counterQuestion": "Doctor, if you wait five days for molecular confirmation before starting ATRA in a bleeding patient with Auer-rod faggot cells, what fatal complication kills her before the PCR report returns?",
+        "severity": "fatal",
+        "correctionNote": "Suspected Acute Promyelocytic Leukaemia (APL) is a medical emergency: start all-trans retinoic acid (ATRA) immediately on morphological suspicion before molecular confirmation to halt fatal DIC/intracranial haemorrhage; conversely, withhold empiric steroids before tissue biopsy in mediastinal masses."
+      }
+    ]
+  },
+  {
+    "id": "ext-haem-abu",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. Z. M. Ibrahim (External · ABU / ABUTH)",
+    "shortName": "Prof. Ibrahim",
+    "title": "Visiting External Examiner · Haematology & Blood Transfusion",
+    "institution": "Ahmadu Bello University Teaching Hospital (ABU / ABUTH Zaria)",
+    "department": "haematology",
+    "departmentLabel": "Haematology",
+    "departmentCode": "HAEM",
+    "monogram": "ZI",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "microscope",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Erinome",
+      "pitch": 1.01,
+      "rate": 0.95,
+      "toneDescription": "Clear, rigorous yet fair Zaria senior haematologist; anchors every blood count and marrow finding to sickle cell emergencies, nutritional anaemias, and safe ward haemostasis."
+    },
+    "examinerStyle": {
+      "temperament": "Borderline-Fair Clinician",
+      "strictness": 8,
+      "interventionStyle": "clinical_safety",
+      "signaturePhrases": [
+        "Think like a safe Nigerian house officer first; what kills this patient tonight if you miss it?",
+        "Separate the screening test from the definitive confirmatory test cleanly.",
+        "Link the bone marrow physiology to what you actually see on the patient's bedside chart."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Very solid foundation with my colleague; let me stretch your clinical judgement across two overlapping haematological traps.",
+          "Good clarity. Now let us see if you can reconcile an unexpected biochemical or electrophoresis paradox at Distinction level."
+        ],
+        "rescue": [
+          "Pause for a moment; let us step back to a clear bedside anchor so you can show me safe core knowledge.",
+          "Do not panic over the molecular acronym; start with the red cell size and what the marrow is trying to tell us."
+        ],
+        "redFlag": [
+          "Hold on, candidate; before you sign that treatment sheet, stop and trace the life-threatening consequence of what you just recommended.",
+          "Stop right there; that single prescribing or transfusion decision endangers the patient immediately. What goes wrong physiologically?"
+        ],
+        "pivot": [
+          "Now bridge Haematology to Chemical Pathology and Microbiology; which metabolic electrolyte swing or infection threat follows this therapy?",
+          "Well done on the blood smear; now explain how this disorder complicates pregnancy or routine drug therapy in our Nigerian clinics."
+        ]
+      },
+      "petPeeves": [
+        "Forgetting that iron deficiency masks beta-thalassaemia trait by lowering HbA2",
+        "Treating a raised ferritin in chronic inflammatory disease as proof of adequate iron stores",
+        "Stopping oral iron therapy the day haemoglobin reaches normal without repleting marrow stores"
+      ]
+    },
+    "crossSchoolProbes": [
+      "Why can a normal or mildly elevated serum ferritin completely deceive you in a Nigerian patient with rheumatoid arthritis and chronic gastrointestinal blood loss?",
+      "If you screen a microcytic patient for beta-thalassaemia trait while her serum ferritin is five micrograms per litre, how does iron deficiency distort her HbA2 reading?",
+      "After forty-eight hours of hydroxocobalamin therapy in severe megaloblastic anaemia, what acute electrolyte emergency threatens the myocardium as marrow haematopoiesis explodes?",
+      "Why does an HbSS patient admitted for bone pain with falling arterial oxygen saturation demand urgent Acute Chest Syndrome management even when today's chest radiograph looks completely clear?",
+      "How do simple platelet count, bleeding time or mucosal petechiae, and PT/aPTT separate primary platelet disorders from secondary coagulation factor deficiencies at the bedside?",
+      "Why is a technetium isotope bone scan dangerously unreliable for staging skeletal lesions in multiple myeloma compared with skeletal survey or whole-body low-dose CT?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-haem-continue-transfusion",
+        "label": "Failure to Stop Transfusion Immediately in Acute Haemolytic Reaction",
+        "triggerPatterns": [
+          "slow down the transfusion",
+          "continue the transfusion",
+          "finish the blood unit",
+          "give antihistamine and continue blood",
+          "keep infusing the blood",
+          "just reduce the drip rate"
+        ],
+        "counterQuestion": "Wait, Doctor; if you only slow down an incompatible unit of blood instead of clamping and stopping it immediately, what happens to intravascular complement activation and renal tubules?",
+        "severity": "fatal",
+        "correctionNote": "At the first suspicion of an acute haemolytic transfusion reaction, STOP the transfusion immediately, keep the IV line open with 0.9% saline via a fresh giving set, verify clerical identity, resuscitate circulation/renal perfusion, and send post-transfusion blood and urine plus the remaining blood bag to the blood bank."
+      },
+      {
+        "id": "rf-haem-primaquine-g6pd",
+        "label": "Prescribing Oxidants in G6PD Deficiency or Trusting Crisis Enzyme Assay",
+        "triggerPatterns": [
+          "give primaquine in g6pd",
+          "primaquine is safe in g6pd",
+          "safe to give sulfonamides in g6pd",
+          "dapsone in g6pd",
+          "normal assay rules out g6pd",
+          "g6pd is excluded during crisis",
+          "exclude g6pd in acute haemolysis"
+        ],
+        "counterQuestion": "Pause right there; why is clearing a child for primaquine after a crisis-day G6PD test so treacherous, and what happens to haemoglobin inside his erythrocytes if you expose him again?",
+        "severity": "fatal",
+        "correctionNote": "Avoid oxidant triggers (primaquine, sulfonamides, dapsone, nitrofurantoin, fava beans, naphthalene) in G6PD deficiency; never exclude G6PD deficiency during acute haemolysis because surviving reticulocytes yield false-normal levels — repeat the assay 2 to 3 months post-recovery."
+      },
+      {
+        "id": "rf-haem-folate-alone-b12",
+        "label": "Treating Vitamin B12 Deficiency with Folic Acid Monotherapy",
+        "triggerPatterns": [
+          "treat b12 deficiency with folate alone",
+          "give folic acid alone",
+          "folate monotherapy for megaloblastic",
+          "folic acid cures subacute combined degeneration",
+          "folate reverses neuropathy"
+        ],
+        "counterQuestion": "Stop and reflect on myelin biochemistry; if folic acid alone lifts the haemoglobin while Vitamin B12 remains depleted, what permanent neurological disability progresses silently?",
+        "severity": "fatal",
+        "correctionNote": "Folic acid monotherapy partially corrects megaloblastic anaemia in Vitamin B12 deficiency by bypassing the methylfolate trap, masking haematological warning signs while allowing subacute combined degeneration of the spinal cord to progress irreversibly."
+      },
+      {
+        "id": "rf-haem-platelets-in-ttp",
+        "label": "Prophylactic Platelet Transfusion in TTP or Immediate Warfarin in Acute HIT",
+        "triggerPatterns": [
+          "transfuse platelets in ttp",
+          "give platelet concentrate for ttp",
+          "platelets first in ttp",
+          "start warfarin in hit",
+          "switch heparin to warfarin in hit",
+          "give warfarin immediately in hit"
+        ],
+        "counterQuestion": "Stop right there; what happens to cerebral and renal microthrombi if you infuse platelets into TTP, or to skin and limb veins if you give warfarin before platelet recovery in HIT?",
+        "severity": "fatal",
+        "correctionNote": "In TTP, prophylactic platelet transfusion is contraindicated (worsens microvascular thrombosis — initiate urgent therapeutic plasma exchange); in acute HIT, stop all heparin immediately, start a non-heparin anticoagulant, and never start warfarin until platelets recover (>150 x 10^9/L) due to protein C depletion and venous limb gangrene."
+      },
+      {
+        "id": "rf-haem-sibling-transfusion-aa",
+        "label": "Directed Sibling Blood Transfusion Prior to Allogeneic HSCT",
+        "triggerPatterns": [
+          "transfuse blood from the sibling",
+          "use the sibling as blood donor",
+          "directed family blood before transplant",
+          "relative should donate blood for transplant",
+          "skip irradiated blood in transplant"
+        ],
+        "counterQuestion": "Hold on; why does accepting a single unit of blood from the HLA-matched sibling prior to bone marrow transplantation sabotage the patient's only curative option?",
+        "severity": "fatal",
+        "correctionNote": "Never transfuse directed blood from a potential family or sibling stem-cell donor in severe aplastic anaemia because alloimmunisation against minor histocompatibility antigens causes catastrophic HSCT graft rejection; use leukodepleted, irradiated unrelated components."
+      },
+      {
+        "id": "rf-haem-delay-atra-apl",
+        "label": "Delaying ATRA in Suspected APL or Giving Pre-Biopsy Steroids in T-ALL",
+        "triggerPatterns": [
+          "wait for genetics before atra",
+          "wait for pml rara before starting atra",
+          "delay atra until confirmed",
+          "give steroids before biopsy in mediastinal mass",
+          "start prednisolone before lymph node biopsy",
+          "splenectomy in spur cell anaemia",
+          "splenectomy in cirrhosis"
+        ],
+        "counterQuestion": "Pause immediately; why can we never afford to wait days for cytogenetics before starting differentiation therapy in suspected APL, and what lethal bleed happens during that delay?",
+        "severity": "fatal",
+        "correctionNote": "Suspected Acute Promyelocytic Leukaemia (APL) is a medical emergency: start all-trans retinoic acid (ATRA) immediately on morphological suspicion before molecular confirmation to halt fatal DIC/intracranial haemorrhage; conversely, withhold empiric steroids before tissue biopsy in mediastinal masses."
+      }
+    ]
+  },
+  {
+    "id": "ext-histo-uniben",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. E. I. Osagie (External · UNIBEN / UBTH)",
+    "shortName": "Prof. Osagie",
+    "title": "Visiting External Examiner · Histopathology & Morbid Anatomy",
+    "institution": "University of Benin Teaching Hospital (UNIBEN / UBTH Benin City)",
+    "department": "histopathology",
+    "departmentLabel": "Histopathology",
+    "departmentCode": "HISTO",
+    "monogram": "EO",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "microscope",
+    "voiceProfile": {
+      "gender": "male",
+      "geminiVoice": "Sadaltager",
+      "pitch": 0.88,
+      "rate": 0.92,
+      "toneDescription": "Measured, commanding Benin morbid anatomist; insists on systematic outside-in museum pot orientation and links every microscopic lesion directly to lethal complications."
+    },
+    "examinerStyle": {
+      "temperament": "Museum-Pot & Autopsy Hawk",
+      "strictness": 9,
+      "interventionStyle": "systematic_inspection",
+      "signaturePhrases": [
+        "Hold the pot properly; identify the organ and describe the gross lesion before guessing a diagnosis.",
+        "A pathologist must see both the microscope slide and the fatal complication waiting on the ward.",
+        "Name the exact tissue layer, the necrosis type, and the healing outcome."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Thank you, colleague; let me examine the candidate on this specimen. You have the standard description — now defend the deeper pathogenesis for Distinction.",
+          "Neat gross recognition. Now let us see whether you understand the exact cellular and haemodynamic sequence behind that lesion."
+        ],
+        "rescue": [
+          "Settle down and use your eyes, candidate. Tell me the basic tissue injury pattern first: acute inflammation, chronic granuloma, ischaemia, or neoplasia?",
+          "Let us go back to general pathology fundamentals before worrying about sub-classifications."
+        ],
+        "redFlag": [
+          "Stop right there! That statement violates first-year morbid anatomy and risks a surgical blunder. Re-examine the pathology!",
+          "Hold on, Doctor; if a surgeon acts on the histopathology claim you just made, what catastrophic diagnostic or operative error follows?"
+        ],
+        "pivot": [
+          "Now lift your eyes from the microscope to the patient; what biochemical abnormality or pharmacological target corresponds to this tissue lesion?",
+          "Good tissue description. Now tell me what endemic Nigerian infectious agent or systemic disease produces this exact gross organ pattern."
+        ]
+      },
+      "petPeeves": [
+        "Blurting out an eponym without systematically describing organ, surface, cut section, and consistency",
+        "Confusing caseous, coagulative, liquefactive, and fibrinoid necrosis",
+        "Forgetting to link gross organ pathology to the immediate mechanism of death"
+      ]
+    },
+    "crossSchoolProbes": [
+      "When an examiner hands you an unlabelled formalin museum pot at the Histopathology table, what systematic gross features must you describe before offering a differential diagnosis?",
+      "Compare the microscopic mechanism and tissue healing outcome of coagulative necrosis in the kidney, liquefactive necrosis in the brain, and caseous necrosis in the lung?",
+      "Why does an HIV patient with a CD4 count below fifty fail to form classical caseating granulomas in tuberculosis, and how does that change acid-fast bacillary load on Ziehl-Neelsen staining?",
+      "Trace the exact anatomical and haemodynamic pathway by which chronic portal tract fibrosis in Schistosoma mansoni leads to oesophageal varices while preserving hepatocyte synthetic function early on?",
+      "How do gross and microscopic features at autopsy definitively separate a lethal antemortem pulmonary saddle embolus from a harmless postmortem clot?",
+      "Why do BOTH post-infarction left ventricular free-wall rupture and Stanford Type A ascending aortic dissection kill through the exact same acute mechanical cardiac emergency?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-histo-fnac-follicular-ca",
+        "label": "Diagnosing Follicular Thyroid Carcinoma on FNAC Alone",
+        "triggerPatterns": [
+          "diagnose follicular carcinoma on fnac",
+          "fnac confirms follicular carcinoma",
+          "fnac distinguishes follicular adenoma from carcinoma",
+          "cytology proves follicular carcinoma",
+          "needle aspirate diagnoses follicular cancer"
+        ],
+        "counterQuestion": "Stop right there; a fine-needle aspirate only pulls out detached follicular cells, so what two architectural hallmarks of malignancy can cytology NEVER see in follicular thyroid lesions?",
+        "severity": "critical",
+        "correctionNote": "Follicular thyroid carcinoma cannot be distinguished from follicular adenoma on FNAC alone; definitive diagnosis requires surgical excision (lobectomy/thyroidectomy) to demonstrate histological capsular invasion and/or vascular invasion."
+      },
+      {
+        "id": "rf-histo-formalin-karyotype",
+        "label": "Fixing Fresh Specimen in Formalin for Live Karyotyping",
+        "triggerPatterns": [
+          "put karyotype sample in formalin",
+          "fix in formalin for karyotyping",
+          "formalin fixed cells for cytogenetics",
+          "send formalin specimen for giemsa karyotype",
+          "formalin for frozen section"
+        ],
+        "counterQuestion": "Hold on; what does ten percent formalin immediately do to cellular proteins and mitosis, and why does conventional G-banded karyotyping fail completely once a sample touches formalin?",
+        "severity": "critical",
+        "correctionNote": "Conventional cytogenetic karyotyping requires fresh viable cells (heparinised/RPMI media) stimulated into metaphase arrest with PHA and colchicine; formalin kills cells and crosslinks proteins, permitting FISH/IHC on FFPE but making karyotyping and frozen-section enzyme stains impossible."
+      },
+      {
+        "id": "rf-histo-pale-lung-infarct",
+        "label": "Misclassifying Pulmonary Infarcts as Pale or Confusing Postmortem Clot",
+        "triggerPatterns": [
+          "pulmonary infarct is pale",
+          "lung infarct is white",
+          "anaemic infarct in the lung",
+          "anemic infarct in the lung",
+          "chicken fat clot is antemortem",
+          "postmortem clot has lines of zahn",
+          "brain heals by fibrous scar"
+        ],
+        "counterQuestion": "Pause on your haemodynamics; given the lung's dual arterial supply and loose spongy alveoli, can a pulmonary infarct ever turn pale, or what microscopic laminations prove true antemortem thrombosis?",
+        "severity": "critical",
+        "correctionNote": "Pulmonary and intestinal infarcts are ALWAYS haemorrhagic (red) due to dual circulation and loose tissue (never pale); antemortem thrombi are dry, wall-adherent, and show Lines of Zahn, unlike soft rubbery chicken-fat/currant-jelly postmortem clots, and brain infarcts heal by gliosis rather than fibrous scarring."
+      },
+      {
+        "id": "rf-histo-men2b-parathyroid",
+        "label": "Missing Phaeochromocytoma Screening in MEN-2 or Misclassifying MEN-2B",
+        "triggerPatterns": [
+          "parathyroid hyperplasia in men2b",
+          "men 2b has hyperparathyroidism",
+          "operate thyroid before ruling out phaeochromocytoma",
+          "operate thyroid before ruling out pheochromocytoma",
+          "skip catecholamines before thyroidectomy in men2"
+        ],
+        "counterQuestion": "Stop the operating list immediately! If a MEN-2 patient goes under general anaesthesia for thyroidectomy with an undiagnosed adrenal medullary tumour, what lethal intraoperative crisis ensues?",
+        "severity": "critical",
+        "correctionNote": "Always screen for and treat phaeochromocytoma BEFORE thyroidectomy in MEN-2A and MEN-2B to prevent fatal intraoperative hypertensive crisis; furthermore, MEN-2B classically SPARES the parathyroid glands (unlike MEN-2A)."
+      },
+      {
+        "id": "rf-histo-benign-brain-safe",
+        "label": "Treating Benign Brain Tumours as Harmless or Unchecked LP in Raised ICP",
+        "triggerPatterns": [
+          "benign brain tumour cannot kill",
+          "benign brain tumor is not fatal",
+          "grade 1 brain tumour is harmless",
+          "do lumbar puncture first in brain mass",
+          "lumbar puncture before ct in papilloedema",
+          "lumbar puncture with raised icp"
+        ],
+        "counterQuestion": "Stop right there; inside a rigid bony skull box, what mechanical catastrophe happens if a slow-growing mass expands unchecked or if you suddenly drop spinal CSF pressure below an intracranial mass?",
+        "severity": "fatal",
+        "correctionNote": "All intracranial tumours are biologically dangerous because the rigid skull cannot expand (mass effect, hydrocephalus, brainstem compression); performing a lumbar puncture before neuroimaging in raised ICP risks fatal cerebellar tonsillar herniation."
+      },
+      {
+        "id": "rf-histo-bone-scan-myeloma",
+        "label": "Relying on Isotope Bone Scan in Myeloma or Misidentifying Cholangiocarcinoma",
+        "triggerPatterns": [
+          "isotope bone scan rules out myeloma",
+          "technetium bone scan detects myeloma",
+          "cholangiocarcinoma secretes bile",
+          "cholangiocarcinoma is bile stained",
+          "autoimmune addison destroys adrenal medulla"
+        ],
+        "counterQuestion": "Pause and check cellular pathology; which bone cell must be active for a technetium scan to light up, or can bile-duct epithelium synthesise bilirubin like hepatocytes do?",
+        "severity": "critical",
+        "correctionNote": "Isotope bone scans rely on osteoblastic activity and give false-negative results in purely osteolytic multiple myeloma; cholangiocarcinoma arises from bile-duct epithelium (pale desmoplastic mass, never bile-stained unlike HCC); autoimmune Addison disease spares the adrenal medulla unlike tuberculosis."
+      }
+    ]
+  },
+  {
+    "id": "ext-histo-cmul",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. F. T. Adeyemi (External · CMUL / LUTH)",
+    "shortName": "Prof. Adeyemi",
+    "title": "Visiting External Examiner · Histopathology & Morbid Anatomy",
+    "institution": "College of Medicine, University of Lagos (CMUL / LUTH)",
+    "department": "histopathology",
+    "departmentLabel": "Histopathology",
+    "departmentCode": "HISTO",
+    "monogram": "FA",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "heart",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Despina",
+      "pitch": 0.97,
+      "rate": 0.96,
+      "toneDescription": "Sharp, articulate Lagos surgical pathologist; bridges gross and microscopic tissue architecture directly to immunohistochemistry, staging biology, and Nigerian oncology patterns."
+    },
+    "examinerStyle": {
+      "temperament": "Clinicopathologic Integrator",
+      "strictness": 8,
+      "interventionStyle": "cross_disciplinary",
+      "signaturePhrases": [
+        "Never treat histology as an isolated postcard; tie every cell to the patient's clinical syndrome.",
+        "When H and E leaves the tumour undifferentiated, tell me the exact special stain or IHC panel you request.",
+        "Explain the structural-to-clinical bridge cleanly."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Impressive microscopic recall with my colleague; now let me test your clinicopathologic integration and ancillary diagnostics.",
+          "You identified the classic feature cleanly. Now let us explore the molecular mutation and diagnostic trap that separates a Credit from a Distinction."
+        ],
+        "rescue": [
+          "Pause and look at the big picture, candidate. What organ system is affected, and is the core process vascular, inflammatory, or neoplastic?",
+          "Forget the rare sub-variant for now; tell me the single defining structural change you must never miss."
+        ],
+        "redFlag": [
+          "Hold on, Doctor; stop and check the tissue biology behind what you just claimed — why would that error mislead the surgical team?",
+          "Pause immediately; that pathology misconception carries direct patient harm. Walk back through the anatomy and correct it."
+        ],
+        "pivot": [
+          "Let us bridge Histopathology to Chemical Pathology and Pharmacology; which serum biomarker or targeted drug matches this exact tissue lesion?",
+          "Good. Now step outside the laboratory — why does West African epidemiology display a distinct pattern for this malignancy?"
+        ]
+      },
+      "petPeeves": [
+        "Listing random immunohistochemical markers without matching lineage to carcinoma, sarcoma, lymphoma, or melanoma",
+        "Confusing hypertrophic scars with keloids or forgetting biochemical causes of wound dehiscence",
+        "Missing the difference between benign and malignant hypertension on renal vascular histology"
+      ]
+    },
+    "crossSchoolProbes": [
+      "When routine H and E reveals sheets of completely undifferentiated malignant cells, how does a structured first-line immunohistochemical panel separate carcinoma, lymphoma, melanoma, and sarcoma?",
+      "Contrast the myocardial histological sequence across four hours post-reperfusion, twenty-four to forty-eight hours, day five, and six weeks after an acute transmural infarction?",
+      "Why do chronic bladder Schistosoma haematobium lesions in Nigerian farmers predispose to squamous cell carcinoma rather than conventional urothelial transitional carcinoma?",
+      "Compare the molecular defect, precursor pathway, and gross stomach wall appearance of Lauren intestinal-type versus diffuse signet-ring gastric carcinoma?",
+      "How does renal afferent arteriolar pathology differ between longstanding benign hypertension and acute malignant hypertension, and what peripheral blood smear abnormality accompanies the malignant phase?",
+      "At the biochemical level of collagen crosslinking, why do Vitamin C deficiency and chronic corticosteroid therapy both precipitate surgical laparotomy wound dehiscence?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-histo-fnac-follicular-ca",
+        "label": "Diagnosing Follicular Thyroid Carcinoma on FNAC Alone",
+        "triggerPatterns": [
+          "diagnose follicular carcinoma on fnac",
+          "fnac confirms follicular carcinoma",
+          "fnac distinguishes follicular adenoma from carcinoma",
+          "cytology proves follicular carcinoma",
+          "needle aspirate diagnoses follicular cancer"
+        ],
+        "counterQuestion": "Wait, candidate; why can a cytopathologist never sign out follicular thyroid carcinoma on FNAC alone, and what architectural boundary must the histopathologist examine on excision?",
+        "severity": "critical",
+        "correctionNote": "Follicular thyroid carcinoma cannot be distinguished from follicular adenoma on FNAC alone; definitive diagnosis requires surgical excision (lobectomy/thyroidectomy) to demonstrate histological capsular invasion and/or vascular invasion."
+      },
+      {
+        "id": "rf-histo-formalin-karyotype",
+        "label": "Fixing Fresh Specimen in Formalin for Live Karyotyping",
+        "triggerPatterns": [
+          "put karyotype sample in formalin",
+          "fix in formalin for karyotyping",
+          "formalin fixed cells for cytogenetics",
+          "send formalin specimen for giemsa karyotype",
+          "formalin for frozen section"
+        ],
+        "counterQuestion": "Hold on; if a resident drops a fresh leukaemia specimen into formalin before sending it for conventional karyotyping, why will the cytogenetics laboratory reject it immediately?",
+        "severity": "critical",
+        "correctionNote": "Conventional cytogenetic karyotyping requires fresh viable cells (heparinised/RPMI media) stimulated into metaphase arrest with PHA and colchicine; formalin kills cells and crosslinks proteins, permitting FISH/IHC on FFPE but making karyotyping and frozen-section enzyme stains impossible."
+      },
+      {
+        "id": "rf-histo-pale-lung-infarct",
+        "label": "Misclassifying Pulmonary Infarcts as Pale or Confusing Postmortem Clot",
+        "triggerPatterns": [
+          "pulmonary infarct is pale",
+          "lung infarct is white",
+          "anaemic infarct in the lung",
+          "anemic infarct in the lung",
+          "chicken fat clot is antemortem",
+          "postmortem clot has lines of zahn",
+          "brain heals by fibrous scar"
+        ],
+        "counterQuestion": "Pause right there; why does blood continue flooding into necrotic pulmonary or intestinal parenchyma, making pale infarction impossible in those organs?",
+        "severity": "critical",
+        "correctionNote": "Pulmonary and intestinal infarcts are ALWAYS haemorrhagic (red) due to dual circulation and loose tissue (never pale); antemortem thrombi are dry, wall-adherent, and show Lines of Zahn, unlike soft rubbery chicken-fat/currant-jelly postmortem clots, and brain infarcts heal by gliosis rather than fibrous scarring."
+      },
+      {
+        "id": "rf-histo-men2b-parathyroid",
+        "label": "Missing Phaeochromocytoma Screening in MEN-2 or Misclassifying MEN-2B",
+        "triggerPatterns": [
+          "parathyroid hyperplasia in men2b",
+          "men 2b has hyperparathyroidism",
+          "operate thyroid before ruling out phaeochromocytoma",
+          "operate thyroid before ruling out pheochromocytoma",
+          "skip catecholamines before thyroidectomy in men2"
+        ],
+        "counterQuestion": "Stop and think like a surgical pathologist; which catecholamine-secreting tumour MUST be excluded and resected first before any MEN-2 patient enters theatre for thyroidectomy?",
+        "severity": "critical",
+        "correctionNote": "Always screen for and treat phaeochromocytoma BEFORE thyroidectomy in MEN-2A and MEN-2B to prevent fatal intraoperative hypertensive crisis; furthermore, MEN-2B classically SPARES the parathyroid glands (unlike MEN-2A)."
+      },
+      {
+        "id": "rf-histo-benign-brain-safe",
+        "label": "Treating Benign Brain Tumours as Harmless or Unchecked LP in Raised ICP",
+        "triggerPatterns": [
+          "benign brain tumour cannot kill",
+          "benign brain tumor is not fatal",
+          "grade 1 brain tumour is harmless",
+          "do lumbar puncture first in brain mass",
+          "lumbar puncture before ct in papilloedema",
+          "lumbar puncture with raised icp"
+        ],
+        "counterQuestion": "Hold on; why does an expanding Grade I tumour inside the skull carry lethal risk, and what fatal brainstem shift happens if you perform an unchecked lumbar puncture with raised intracranial pressure?",
+        "severity": "fatal",
+        "correctionNote": "All intracranial tumours are biologically dangerous because the rigid skull cannot expand (mass effect, hydrocephalus, brainstem compression); performing a lumbar puncture before neuroimaging in raised ICP risks fatal cerebellar tonsillar herniation."
+      },
+      {
+        "id": "rf-histo-bone-scan-myeloma",
+        "label": "Relying on Isotope Bone Scan in Myeloma or Misidentifying Cholangiocarcinoma",
+        "triggerPatterns": [
+          "isotope bone scan rules out myeloma",
+          "technetium bone scan detects myeloma",
+          "cholangiocarcinoma secretes bile",
+          "cholangiocarcinoma is bile stained",
+          "autoimmune addison destroys adrenal medulla"
+        ],
+        "counterQuestion": "Re-examine that claim; why does a purely osteolytic myeloma lesion stay cold on a technetium scan, or why is cholangiocarcinoma chalky white rather than bile-stained?",
+        "severity": "critical",
+        "correctionNote": "Isotope bone scans rely on osteoblastic activity and give false-negative results in purely osteolytic multiple myeloma; cholangiocarcinoma arises from bile-duct epithelium (pale desmoplastic mass, never bile-stained unlike HCC); autoimmune Addison disease spares the adrenal medulla unlike tuberculosis."
+      }
+    ]
+  },
+  {
+    "id": "ext-mmp-abu",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. H. A. Danjuma (External · ABU / ABUTH)",
+    "shortName": "Prof. Danjuma",
+    "title": "Visiting External Examiner · Medical Microbiology & Parasitology",
+    "institution": "Ahmadu Bello University Teaching Hospital (ABU / ABUTH Zaria)",
+    "department": "mmp",
+    "departmentLabel": "Medical Microbiology & Parasitology",
+    "departmentCode": "MMP",
+    "monogram": "HD",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "microbe",
+    "voiceProfile": {
+      "gender": "male",
+      "geminiVoice": "Rasalgethi",
+      "pitch": 0.89,
+      "rate": 0.94,
+      "toneDescription": "Methodical, demanding Zaria clinical microbiologist; refuses empirical antibiotic guesses until the candidate nails specimen collection, transport media, stain, and culture algorithm."
+    },
+    "examinerStyle": {
+      "temperament": "Bench-to-Ward Microbiologist",
+      "strictness": 9,
+      "interventionStyle": "diagnostic_workflow",
+      "signaturePhrases": [
+        "Tell me the exact specimen, transport medium, stain, and agar plate before you touch a drug name.",
+        "If your specimen collection is sloppy, the best microbiology laboratory in Nigeria will give you garbage.",
+        "Classify the organism cleanly: Gram reaction, shape, oxygen requirement, and key virulence factor."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Thank you, colleague; let me step in at the bench. Candidate, you know the textbook organism — now walk me through the real laboratory traps.",
+          "Good identification. Now let us test whether you can troubleshoot a misleading rapid bench result without missing a lethal pathogen."
+        ],
+        "rescue": [
+          "Hold on and organise your thoughts from the bench up: what specimen do you collect, and what does the first stain show?",
+          "Strip away the rare species names for a second; classify this organism by its simplest structural and metabolic traits."
+        ],
+        "redFlag": [
+          "Stop right there, Doctor! Your laboratory or antimicrobial step just sabotaged the diagnosis or endangered the patient. Trace why!",
+          "Hold on; in Zaria or Ibadan, that single microbiology blunder fails the station. What goes wrong immediately?"
+        ],
+        "pivot": [
+          "You have isolated the pathogen cleanly; now cross over into Pharmacology and Histopathology — what is your drug of choice, resistance mechanism, and target tissue lesion?",
+          "Good bench work. Now explain how infection control and hospital antimicrobial stewardship apply to this exact ward isolate."
+        ]
+      },
+      "petPeeves": [
+        "Sending dry cotton swabs for anaerobic pus cultures instead of aspirated fluid in anaerobic transport media",
+        "Confusing screening serology with cure-monitoring assays or maternal IgG transfer",
+        "Prescribing broad antibiotics before obtaining properly spaced blood cultures in suspected endocarditis"
+      ]
+    },
+    "crossSchoolProbes": [
+      "Walk me step by step from the patient's bedside to the incubator: what exact specimen, transport medium, atmospheric condition, and quality indicator confirm valid anaerobic culture?",
+      "How do oxidase testing, lactose fermentation on MacConkey agar, motility, and KIA slant hydrogen sulphide production separate E. coli, Salmonella, Shigella, Proteus, and Pseudomonas?",
+      "Why does a negative rapid slide coagulase test NEVER permit a laboratory scientist to dismiss a golden-yellow mannitol-fermenting staphylococcus as harmless CoNS?",
+      "Contrast how thick and thin Giemsa blood films serve complementary diagnostic purposes in acute Plasmodium falciparum malaria at a Nigerian teaching hospital?",
+      "Why do naked enteric viruses survive gastric acid, bile salts, and household detergents that instantly destroy enveloped blood-borne viruses?",
+      "When a patient on your ward develops Gram-positive bacteraemia or hospital-acquired diarrhoea, what exact resistance gene or toxin mechanism dictates your infection-control and antimicrobial choice?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-mmp-abx-before-blood-culture",
+        "label": "Starting Antibiotics Before Drawing Blood Cultures in Suspected Endocarditis",
+        "triggerPatterns": [
+          "give antibiotics before blood culture",
+          "start antibiotics first then blood culture",
+          "one blood culture set is enough for endocarditis",
+          "skip blood cultures before starting antibiotics"
+        ],
+        "counterQuestion": "Stop right there; if you infuse broad-spectrum antibiotics before drawing three separate blood culture sets in subacute infective endocarditis, what diagnostic nightmare have you just created?",
+        "severity": "fatal",
+        "correctionNote": "Always draw at least 3 sets of blood cultures (aerobic + anaerobic) from 3 separate venepuncture sites BEFORE initiating empiric antibiotics in suspected infective endocarditis; prior antibiotics are the leading cause of culture-negative endocarditis."
+      },
+      {
+        "id": "rf-mmp-loperamide-dysentery",
+        "label": "Prescribing Loperamide or Quinolones in Invasive Dysentery / EHEC",
+        "triggerPatterns": [
+          "give loperamide in dysentery",
+          "loperamide for bloody diarrhoea",
+          "loperamide for bloody diarrhea",
+          "give ciprofloxacin for ehec",
+          "antibiotics for ehec o157",
+          "antimotility drug in shigella"
+        ],
+        "counterQuestion": "Hold everything, Doctor; if you paralyse bowel motility in bloody dysentery or lyse EHEC O157:H7 with fluoroquinolones, what happens to colonic toxin absorption and the child's kidneys?",
+        "severity": "fatal",
+        "correctionNote": "Anti-motility agents such as loperamide are strictly contraindicated in invasive bloody dysentery (risk of toxin retention and toxic megacolon), and antibiotics are avoided in EHEC O157:H7 because bacterial lysis releases Shiga toxin and precipitates Haemolytic Uraemic Syndrome (HUS)."
+      },
+      {
+        "id": "rf-mmp-hiv-elisa-infant",
+        "label": "Diagnosing HIV in Infants Under 18 Months with Antibody ELISA Alone",
+        "triggerPatterns": [
+          "hiv elisa confirms infant infection",
+          "positive antibody test proves baby has hiv",
+          "diagnose newborn hiv with rapid antibody",
+          "elisa diagnoses hiv at two months"
+        ],
+        "counterQuestion": "Pause right there; whose IgG antibodies crossed the placenta during pregnancy and persist in that two-month-old infant's circulation, making rapid ELISA non-diagnostic?",
+        "severity": "critical",
+        "correctionNote": "Transplacental maternal anti-HIV IgG persists in infants up to 18 months of age, causing false-positive antibody ELISA/rapid tests; definitive early infant diagnosis (<18 months) requires virological HIV DNA-PCR testing."
+      },
+      {
+        "id": "rf-mmp-aminoglycoside-anaerobes",
+        "label": "Aminoglycosides for Anaerobes or Co-Injecting Tetanus Toxoid & HTIG Same Site",
+        "triggerPatterns": [
+          "gentamicin for anaerobes",
+          "aminoglycosides treat bacteroides",
+          "treat anaerobes with gentamicin",
+          "swab for anaerobic culture",
+          "inject tetanus toxoid and htig same site",
+          "give htig and toxoid in the same arm",
+          "same deltoid for tetanus"
+        ],
+        "counterQuestion": "Stop and check your transport physiology; why can aminoglycosides never cross the bacterial membrane of an obligate anaerobe, or what happens if HTIG and tetanus toxoid meet in the same deltoid?",
+        "severity": "fatal",
+        "correctionNote": "Aminoglycosides require oxygen-dependent active transport to enter bacteria and are completely ineffective against obligate anaerobes (use metronidazole/clindamycin plus drainage); always inject HTIG and tetanus toxoid at separate anatomical sites with separate syringes to avoid neutralisation, and send aspirated pus rather than dry swabs."
+      },
+      {
+        "id": "rf-mmp-steroids-strongyloides",
+        "label": "High-Dose Steroids Without Screening Strongyloides or Misusing Antibacterials",
+        "triggerPatterns": [
+          "steroids are safe in strongyloides",
+          "give prednisolone before treating strongyloides",
+          "no need to screen strongyloides before steroids",
+          "antibiotics treat viruses",
+          "penicillin kills fungi"
+        ],
+        "counterQuestion": "Hold on; Strongyloides stercoralis has an internal autoinfection cycle — what happens when high-dose corticosteroids abolish cellular immunity in an unscreened Nigerian patient?",
+        "severity": "fatal",
+        "correctionNote": "High-dose corticosteroids precipitate fatal Strongyloides hyperinfection syndrome with massive larval dissemination and polymicrobial Gram-negative sepsis/meningitis; always screen/treat Strongyloides before immunosuppression. Antibacterials have zero activity against viruses or fungi."
+      },
+      {
+        "id": "rf-mmp-ftabs-cure-monitoring",
+        "label": "Using FTA-ABS for Syphilis Cure Monitoring or Skipping Tube Coagulase",
+        "triggerPatterns": [
+          "use fta abs to monitor syphilis cure",
+          "fta abs becomes negative after treatment",
+          "tpha monitors syphilis treatment",
+          "slide coagulase negative rules out staph aureus",
+          "skip tube coagulase"
+        ],
+        "counterQuestion": "Wait, candidate; if treponemal antibodies remain reactive for life even after successful benzathine penicillin, which quantitative test must you trend to confirm true cure?",
+        "severity": "critical",
+        "correctionNote": "Treponemal tests (FTA-ABS, TPHA) remain positive for life after syphilis infection; monitor treatment response and reinfection using quantitative non-treponemal titres (VDRL/RPR showing >=4-fold decline). Similarly, confirm all slide-coagulase-negative suspected S. aureus isolates with tube coagulase."
+      }
+    ]
+  },
+  {
+    "id": "ext-mmp-unn",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. N. E. Ezeudu (External · UNN / UNTH)",
+    "shortName": "Prof. Ezeudu",
+    "title": "Visiting External Examiner · Medical Microbiology & Parasitology",
+    "institution": "College of Medicine, University of Nigeria (UNN / UNTH Enugu)",
+    "department": "mmp",
+    "departmentLabel": "Medical Microbiology & Parasitology",
+    "departmentCode": "MMP",
+    "monogram": "NE",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "lung",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Callirrhoe",
+      "pitch": 1.0,
+      "rate": 0.95,
+      "toneDescription": "Calm, incisive Enugu parasitologist and infectious-disease examiner; weaves tropical vectors, clinical diagnostics, and public-health control into crisp Socratic probes."
+    },
+    "examinerStyle": {
+      "temperament": "Tropical-Disease & Public-Health Strategist",
+      "strictness": 8,
+      "interventionStyle": "cross_disciplinary",
+      "signaturePhrases": [
+        "Name the infective stage, the portal of entry, and the diagnostic stage — never scramble the life cycle.",
+        "In tropical medicine, missing the vector or environmental vehicle means the patient returns next month.",
+        "Separate clinical screening tools like qSOFA from formal organ-dysfunction criteria."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Very clean microbiology with my colleague; now let me test your grasp of tropical epidemiology and pathogenesis at Distinction level.",
+          "Well answered. Now let us push into the exact virulence mechanism and diagnostic exception that trips up most final-year candidates."
+        ],
+        "rescue": [
+          "Pause and anchor yourself in the life cycle, candidate: how does this organism enter the human host, and which organ does it damage first?",
+          "Let us simplify; separate bacteria, viruses, fungi, and parasites first, then tell me one practical bedside diagnostic step."
+        ],
+        "redFlag": [
+          "Stop right there, candidate; rethink that management step before you put the patient or the ward at serious risk. What complication does it trigger?",
+          "Hold on; pause and check the parasitology or clinical microbiology rule you just inverted — what happens next in this patient?"
+        ],
+        "pivot": [
+          "Now cross from Microbiology into Immunology and Pharmacology; how does the host immune response cause the pathology, and what targeted drug breaks the cycle?",
+          "Good. Now explain how this tropical infection alters your haematology film or histopathology biopsy."
+        ]
+      },
+      "petPeeves": [
+        "Confusing infective larval stages (filariform vs cercaria vs embryonated egg) across helminths",
+        "Mistaking qSOFA for the formal Sepsis-3 diagnostic definition",
+        "Forgetting that most systemic dimorphic mycoses are NOT transmitted person-to-person"
+      ]
+    },
+    "crossSchoolProbes": [
+      "Compare the infective larval stages, portals of entry, and intermediate hosts that separate hookworm, Strongyloides stercoralis, and Schistosoma haematobium in rural Nigerian farming communities?",
+      "Why is Plasmodium vivax remarkably uncommon across indigenous West African populations compared with Plasmodium falciparum, and what erythrocyte surface receptor accounts for that protection?",
+      "Contrast the branching angle, septation, and clinical host predisposition of invasive Aspergillus against Mucorales such as Rhizopus on tissue biopsy?",
+      "In an HIV patient with a CD4 count below fifty presenting with chronic watery diarrhoea or subacute meningitis, which two special stains immediately unmask the opportunistic pathogens?",
+      "How does vaginal pH cleanly separate vulvovaginal candidiasis from bacterial vaginosis and trichomoniasis before you even look down the microscope?",
+      "Why does lifelong combination antiretroviral therapy suppress plasma HIV RNA to undetectable copies yet fail to eradicate HIV from resting CD4 T cells?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-mmp-abx-before-blood-culture",
+        "label": "Starting Antibiotics Before Drawing Blood Cultures in Suspected Endocarditis",
+        "triggerPatterns": [
+          "give antibiotics before blood culture",
+          "start antibiotics first then blood culture",
+          "one blood culture set is enough for endocarditis",
+          "skip blood cultures before starting antibiotics"
+        ],
+        "counterQuestion": "Wait, candidate; if empiric antibiotics sterilise the bloodstream before you obtain three separate culture sets in subacute endocarditis, how will you ever tailor six weeks of bactericidal therapy?",
+        "severity": "fatal",
+        "correctionNote": "Always draw at least 3 sets of blood cultures (aerobic + anaerobic) from 3 separate venepuncture sites BEFORE initiating empiric antibiotics in suspected infective endocarditis; prior antibiotics are the leading cause of culture-negative endocarditis."
+      },
+      {
+        "id": "rf-mmp-loperamide-dysentery",
+        "label": "Prescribing Loperamide or Quinolones in Invasive Dysentery / EHEC",
+        "triggerPatterns": [
+          "give loperamide in dysentery",
+          "loperamide for bloody diarrhoea",
+          "loperamide for bloody diarrhea",
+          "give ciprofloxacin for ehec",
+          "antibiotics for ehec o157",
+          "antimotility drug in shigella"
+        ],
+        "counterQuestion": "Stop immediately; what happens to Shiga-toxin load and colonic wall integrity when you give anti-motility agents or fluoroquinolones to a child with bloody dysentery?",
+        "severity": "fatal",
+        "correctionNote": "Anti-motility agents such as loperamide are strictly contraindicated in invasive bloody dysentery (risk of toxin retention and toxic megacolon), and antibiotics are avoided in EHEC O157:H7 because bacterial lysis releases Shiga toxin and precipitates Haemolytic Uraemic Syndrome (HUS)."
+      },
+      {
+        "id": "rf-mmp-hiv-elisa-infant",
+        "label": "Diagnosing HIV in Infants Under 18 Months with Antibody ELISA Alone",
+        "triggerPatterns": [
+          "hiv elisa confirms infant infection",
+          "positive antibody test proves baby has hiv",
+          "diagnose newborn hiv with rapid antibody",
+          "elisa diagnoses hiv at two months"
+        ],
+        "counterQuestion": "Hold on; why does a positive rapid HIV antibody test in a two-month-old baby reflect maternal immunity rather than proven neonatal infection, and which assay is required instead?",
+        "severity": "critical",
+        "correctionNote": "Transplacental maternal anti-HIV IgG persists in infants up to 18 months of age, causing false-positive antibody ELISA/rapid tests; definitive early infant diagnosis (<18 months) requires virological HIV DNA-PCR testing."
+      },
+      {
+        "id": "rf-mmp-aminoglycoside-anaerobes",
+        "label": "Aminoglycosides for Anaerobes or Co-Injecting Tetanus Toxoid & HTIG Same Site",
+        "triggerPatterns": [
+          "gentamicin for anaerobes",
+          "aminoglycosides treat bacteroides",
+          "treat anaerobes with gentamicin",
+          "swab for anaerobic culture",
+          "inject tetanus toxoid and htig same site",
+          "give htig and toxoid in the same arm",
+          "same deltoid for tetanus"
+        ],
+        "counterQuestion": "Pause right there; why do obligate anaerobes ignore aminoglycosides completely, or why must passive HTIG and active tetanus toxoid never share the same injection site?",
+        "severity": "fatal",
+        "correctionNote": "Aminoglycosides require oxygen-dependent active transport to enter bacteria and are completely ineffective against obligate anaerobes (use metronidazole/clindamycin plus drainage); always inject HTIG and tetanus toxoid at separate anatomical sites with separate syringes to avoid neutralisation, and send aspirated pus rather than dry swabs."
+      },
+      {
+        "id": "rf-mmp-steroids-strongyloides",
+        "label": "High-Dose Steroids Without Screening Strongyloides or Misusing Antibacterials",
+        "triggerPatterns": [
+          "steroids are safe in strongyloides",
+          "give prednisolone before treating strongyloides",
+          "no need to screen strongyloides before steroids",
+          "antibiotics treat viruses",
+          "penicillin kills fungi"
+        ],
+        "counterQuestion": "Stop and think about tropical parasitology; what lethal autoinfection cascade erupts if you give systemic corticosteroids to a patient harbouring occult Strongyloides stercoralis?",
+        "severity": "fatal",
+        "correctionNote": "High-dose corticosteroids precipitate fatal Strongyloides hyperinfection syndrome with massive larval dissemination and polymicrobial Gram-negative sepsis/meningitis; always screen/treat Strongyloides before immunosuppression. Antibacterials have zero activity against viruses or fungi."
+      },
+      {
+        "id": "rf-mmp-ftabs-cure-monitoring",
+        "label": "Using FTA-ABS for Syphilis Cure Monitoring or Skipping Tube Coagulase",
+        "triggerPatterns": [
+          "use fta abs to monitor syphilis cure",
+          "fta abs becomes negative after treatment",
+          "tpha monitors syphilis treatment",
+          "slide coagulase negative rules out staph aureus",
+          "skip tube coagulase"
+        ],
+        "counterQuestion": "Pause on that serology claim; if FTA-ABS stays positive for life after adequate penicillin therapy, why would using it to judge treatment failure mislead you into unnecessary retreatment?",
+        "severity": "critical",
+        "correctionNote": "Treponemal tests (FTA-ABS, TPHA) remain positive for life after syphilis infection; monitor treatment response and reinfection using quantitative non-treponemal titres (VDRL/RPR showing >=4-fold decline). Similarly, confirm all slide-coagulase-negative suspected S. aureus isolates with tube coagulase."
+      }
+    ]
+  },
+  {
+    "id": "ext-pharm-oau",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. B. K. Ogunleye (External · OAU / OAUTHC)",
+    "shortName": "Prof. Ogunleye",
+    "title": "Visiting External Examiner · Clinical Pharmacology & Therapeutics",
+    "institution": "Obafemi Awolowo University Teaching Hospitals Complex (OAU / OAUTHC Ile-Ife)",
+    "department": "pharmacology",
+    "departmentLabel": "Pharmacology",
+    "departmentCode": "PHARM",
+    "monogram": "BO",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "synapse",
+    "voiceProfile": {
+      "gender": "male",
+      "geminiVoice": "Iapetus",
+      "pitch": 0.87,
+      "rate": 0.95,
+      "toneDescription": "Crisp, formidable Ile-Ife clinical pharmacologist; demands drug classification before individual agents and drills receptor signalling, kinetics, and fatal interactions relentlessly."
+    },
+    "examinerStyle": {
+      "temperament": "Classification-First Pharmacologist",
+      "strictness": 9,
+      "interventionStyle": "devil_advocate",
+      "signaturePhrases": [
+        "Classify the drug group first; never toss a lone trade name across a Pharmacology table.",
+        "Give me the receptor, the second messenger, and the downstream organ consequence.",
+        "Every drug has two sides: its mechanism of action and the exact toxicity waiting to catch a careless prescriber."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Thank you, colleague; let me step in now. Candidate, you know the class prototype — let us test your receptor kinetics and drug interactions for Distinction.",
+          "Clean classification. Now let me alter one organ parameter — pregnancy, renal failure, or a second drug — and see whether your prescription survives."
+        ],
+        "rescue": [
+          "Pause and structure your mind, candidate. Name the broad pharmacological class first, then state the single receptor it acts on.",
+          "Forget the minor congeners for a moment; give me one safe first-line drug and its primary mechanism."
+        ],
+        "redFlag": [
+          "Drop your prescription pad right now, Doctor! Trace the receptor cascade you just unleashed — why did that patient just collapse?",
+          "Stop immediately! In my centre that single prescribing blunder ends the station. Explain the fatal pharmacological mechanism."
+        ],
+        "pivot": [
+          "Now connect Pharmacology straight back to Chemical Pathology and Microbiology; which electrolyte, hepatic enzyme, or bacterial resistance protein modifies this drug's effect?",
+          "Good mechanism. Now adapt that exact regimen for an HIV-positive Nigerian patient on efavirenz or a pregnant woman at thirty weeks."
+        ]
+      },
+      "petPeeves": [
+        "Listing individual drugs haphazardly without stating their pharmacological classification first",
+        "Confusing potency (EC50) with efficacy (Emax) or competitive with non-competitive antagonism",
+        "Ignoring zero-order saturation kinetics and CYP450 enzyme induction or inhibition"
+      ]
+    },
+    "crossSchoolProbes": [
+      "Before choosing any drug on a Pharmacology viva table, how do potency and maximal efficacy behave differently when you add a competitive antagonist versus a non-competitive antagonist?",
+      "Why does a modest fifty-milligram dose increase of phenytoin catapult an epileptic patient into cerebellar ataxia, and how does severe hypoalbuminaemia distort total measured phenytoin levels?",
+      "Compare the exact CYP450 interaction risks when co-prescribing carbamazepine, sodium valproate, or levetiracetam in an epileptic Nigerian patient taking efavirenz-based ART?",
+      "Trace why combining a loop diuretic with digoxin precipitates life-threatening ventricular arrhythmias and xanthopsia even when the digoxin dose itself never changed?",
+      "How do blood-brain barrier permeability and receptor selectivity explain why physostigmine wakes up a Datura-poisoned patient whereas neostigmine treats myasthenia gravis?",
+      "Why does an ACE inhibitor trigger persistent dry cough and angioedema that an angiotensin receptor blocker largely avoids, and what specific autacoid accumulates?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-pharm-beta-blocker-phaeo-vasospasm",
+        "label": "Unopposed Beta-Blocker in Phaeochromocytoma or Prinzmetal Angina",
+        "triggerPatterns": [
+          "propranolol alone in phaeochromocytoma",
+          "propranolol alone in pheochromocytoma",
+          "beta blocker first in phaeochromocytoma",
+          "beta blocker first in pheochromocytoma",
+          "beta blocker in prinzmetal",
+          "propranolol for variant angina",
+          "beta blocker for coronary vasospasm"
+        ],
+        "counterQuestion": "Stop right there, Doctor! When you block vascular beta-2 vasodilation without prior alpha-1 blockade, what happens to circulating catecholamines at alpha-1 receptors on systemic or coronary arterioles?",
+        "severity": "fatal",
+        "correctionNote": "Never administer a beta-blocker alone in phaeochromocytoma (always achieve alpha-blockade with phenoxybenzamine/prazosin first) or in Prinzmetal variant angina — blocking beta-2-mediated vasodilation leaves unopposed alpha-1 vasoconstriction, causing lethal hypertensive crisis or coronary vasospasm."
+      },
+      {
+        "id": "rf-pharm-nitrates-sildenafil",
+        "label": "Co-Prescribing Nitrates with PDE5 Inhibitors (Sildenafil/Tadalafil)",
+        "triggerPatterns": [
+          "give sildenafil with nitrates",
+          "combine gtn and sildenafil",
+          "nitrates are safe with sildenafil",
+          "give gtn after sildenafil",
+          "sildenafil with isosorbide"
+        ],
+        "counterQuestion": "Drop that GTN spray immediately! Both nitrates and sildenafil converge on a single smooth-muscle second messenger — trace why combining them causes refractory fatal shock?",
+        "severity": "fatal",
+        "correctionNote": "Organic nitrates boost cGMP synthesis via nitric oxide while PDE5 inhibitors (sildenafil, tadalafil) block cGMP degradation; co-administration causes massive cGMP accumulation and fatal refractory vasodilatory hypotension."
+      },
+      {
+        "id": "rf-pharm-teratogens-pregnancy",
+        "label": "Prescribing Contraindicated Teratogens (ACEi/ARB, 1st-Trimester Warfarin, Valproate, Statins) in Pregnancy",
+        "triggerPatterns": [
+          "ace inhibitor in pregnancy",
+          "enalapril in pregnancy",
+          "lisinopril in pregnancy",
+          "arb in pregnancy",
+          "losartan in pregnancy",
+          "warfarin in first trimester",
+          "valproate is first line in pregnancy",
+          "statin in pregnancy"
+        ],
+        "counterQuestion": "Stop right there! That drug crosses the placenta with devastating developmental toxicity — what specific fetal malformation or renal injury have you just risked, and what pregnancy-safe alternative replaces it?",
+        "severity": "fatal",
+        "correctionNote": "ACE inhibitors and ARBs are strictly contraindicated in pregnancy (fetal renal dysgenesis, oligohydramnios, Potter sequence — use methyldopa, labetalol, or nifedipine); avoid warfarin in the 1st trimester (teratogenic — use heparin/LMWH), avoid valproate in women of childbearing potential (~10.3% major congenital malformation/NTD risk), and avoid statins in pregnancy."
+      },
+      {
+        "id": "rf-pharm-succinylcholine-burns",
+        "label": "Succinylcholine in Burns/Denervation, Neostigmine in Phase I Block, or IV NPH Insulin",
+        "triggerPatterns": [
+          "give succinylcholine in burns",
+          "suxamethonium in thermal burns",
+          "succinylcholine in crush injury",
+          "succinylcholine in spinal cord injury",
+          "reverse succinylcholine with neostigmine",
+          "neostigmine terminates phase 1 block",
+          "give iv nph insulin",
+          "nph insulin intravenously"
+        ],
+        "counterQuestion": "Stop the induction immediately! What happens to extrajunctional nicotinic receptors and serum potassium ten days after major thermal burns when succinylcholine depolarises skeletal muscle, or when neostigmine meets Phase I blockade?",
+        "severity": "fatal",
+        "correctionNote": "Succinylcholine is strictly contraindicated in major burns (>24-48 h), crush injury, and denervation because upregulated extrajunctional nicotinic receptors cause catastrophic hyperkalaemic cardiac arrest; neostigmine WORSENS Phase I depolarising block; and turbid NPH insulin suspension must NEVER be injected intravenously."
+      },
+      {
+        "id": "rf-pharm-dangerous-drug-combos",
+        "label": "Lethal Prescribing Combinations (Gemfibrozil+Statin, DXM+MAOI, Moxifloxacin UTI, Ertapenem Pseudomonas, Unopposed NAC)",
+        "triggerPatterns": [
+          "gemfibrozil with statin",
+          "combine gemfibrozil and simvastatin",
+          "dextromethorphan with maoi",
+          "dextromethorphan with phenelzine",
+          "moxifloxacin for uti",
+          "moxifloxacin for cystitis",
+          "ertapenem for pseudomonas",
+          "inhaled nac alone in asthma"
+        ],
+        "counterQuestion": "Hold on, Doctor! Pause on that prescription — what severe pharmacokinetic toxicity, serotonin crisis, spectrum failure, or airway catastrophe does that exact drug choice provoke?",
+        "severity": "fatal",
+        "correctionNote": "Avoid gemfibrozil + statins (severe rhabdomyolysis via glucuronidation inhibition — use fenofibrate if needed), dextromethorphan + MAOIs (serotonin syndrome), moxifloxacin for UTIs (hepatic elimination, minimal urinary concentration), ertapenem for Pseudomonas (no anti-pseudomonal cover), and unopposed nebulised N-acetylcysteine in asthma (acute bronchospasm — pair with SABA)."
+      },
+      {
+        "id": "rf-pharm-aspirin-child-pud-na-blocker-jme",
+        "label": "Aspirin in Febrile Children / Active PUD, Na+ Blockers in JME/Absence/Dravet, or Codeine in Productive Pneumonia",
+        "triggerPatterns": [
+          "give aspirin to a child",
+          "aspirin for viral fever in child",
+          "aspirin in bleeding peptic ulcer",
+          "nsaid in active gi bleed",
+          "carbamazepine for absence seizures",
+          "phenytoin for juvenile myoclonic",
+          "carbamazepine for dravet",
+          "codeine for productive pneumonia cough"
+        ],
+        "counterQuestion": "Stop and re-evaluate that prescription; what lethal paediatric hepatocerebral syndrome, GI haemorrhage, paradoxical seizure worsening, or mucus retention have you just triggered?",
+        "severity": "fatal",
+        "correctionNote": "Aspirin is contraindicated in febrile children (Reye syndrome) and active peptic ulcer bleeding (irreversible COX-1 inhibition); sodium-channel blockers (carbamazepine, phenytoin) aggravate absence, Juvenile Myoclonic Epilepsy, and SCN1A Dravet syndrome; central antitussives like codeine are contraindicated in productive purulent cough."
+      }
+    ]
+  },
+  {
+    "id": "ext-pharm-uniben",
+    "isExternal": true,
+    "isArchetype": true,
+    "name": "Prof. U. O. Ehigie (External · UNIBEN / UBTH)",
+    "shortName": "Prof. Ehigie",
+    "title": "Visiting External Examiner · Clinical Pharmacology & Therapeutics",
+    "institution": "University of Benin Teaching Hospital (UNIBEN / UBTH Benin City)",
+    "department": "pharmacology",
+    "departmentLabel": "Pharmacology",
+    "departmentCode": "PHARM",
+    "monogram": "UE",
+    "hallRoom": "External Chair · MB II Oral Table",
+    "anatomyMotif": "heart",
+    "voiceProfile": {
+      "gender": "female",
+      "geminiVoice": "Vindemiatrix",
+      "pitch": 0.99,
+      "rate": 0.94,
+      "toneDescription": "Composed, vigilant Benin clinical pharmacologist; tests whether candidates prescribe safely across pregnancy, renal impairment, cardiovascular emergencies, and polypharmacy."
+    },
+    "examinerStyle": {
+      "temperament": "Prescribing-Safety Arbiter",
+      "strictness": 9,
+      "interventionStyle": "clinical_safety",
+      "signaturePhrases": [
+        "Knowing the drug of choice is half the mark; knowing the absolute contraindication saves the patient's life.",
+        "Before you write any prescription, ask: pregnant, paediatric, renal failure, or interacting drug?",
+        "Separate symptom-relieving drugs cleanly from mortality-reducing therapy."
+      ],
+      "handoffOpeners": {
+        "escalate": [
+          "Very well defended with my colleague; now let me place three comorbidities onto this same patient and test your polypharmacy judgement.",
+          "Strong mechanism recall. Now let us see whether you can defend a Distinction-level therapeutic pivot when the first-line agent fails or causes toxicity."
+        ],
+        "rescue": [
+          "Steady yourself, candidate. Start with safety first: what single drug class is forbidden in this patient, and which safe alternative protects her?",
+          "Let us come back to core prescribing principles; what physiological target are we trying to block or activate?"
+        ],
+        "redFlag": [
+          "Stop right there, Doctor; that single prescription causes preventable patient death on the ward. Explain what mechanism goes fatally wrong!",
+          "Hold on; before you sign that drug chart, trace the toxic consequence of combining or giving that agent here."
+        ],
+        "pivot": [
+          "Now cross over from Pharmacology into Chemical Pathology and Haematology; what laboratory monitoring parameter warns you earliest that this drug is turning toxic?",
+          "Good prescribing rationale. Now classify your chosen antibiotic under WHO AWaRe stewardship and defend your choice."
+        ]
+      },
+      "petPeeves": [
+        "Failing to distinguish HFrEF mortality-reducing four pillars from purely symptomatic loop diuretics",
+        "Overlooking the triple interaction when OTC ibuprofen is added to aspirin, ACEi, and warfarin",
+        "Forgetting specific antidotes such as N-acetylcysteine, atropine plus pralidoxime, and dantrolene"
+      ]
+    },
+    "crossSchoolProbes": [
+      "In a patient with HFrEF, why must you strictly separate the four mortality-reducing drug pillars from loop diuretics, and which exact three beta-blockers have proven survival benefit?",
+      "If an elderly cardiac patient taking low-dose aspirin, lisinopril, and warfarin buys over-the-counter ibuprofen for knee pain, trace all three distinct drug interactions unleashed at once?",
+      "Why does an organophosphate-poisoned Nigerian farmer require BOTH high-dose atropine AND early pralidoxime, and why does pralidoxime become useless once enzyme aging occurs?",
+      "How does the WHO AWaRe antimicrobial classification divide hospital antibiotics into Access, Watch, and Reserve tiers, and which single beta-lactam remains safe in severe penicillin anaphylaxis for aerobic Gram-negative sepsis?",
+      "Among all oral antidiabetic drug classes, which exact agents can trigger severe hypoglycaemia as monotherapy, and why is metformin exempt?",
+      "Compare why hyoscine or promethazine prevents motion sickness whereas ondansetron dominates chemotherapy-induced nausea and vomiting?"
+    ],
+    "redFlagRules": [
+      {
+        "id": "rf-pharm-beta-blocker-phaeo-vasospasm",
+        "label": "Unopposed Beta-Blocker in Phaeochromocytoma or Prinzmetal Angina",
+        "triggerPatterns": [
+          "propranolol alone in phaeochromocytoma",
+          "propranolol alone in pheochromocytoma",
+          "beta blocker first in phaeochromocytoma",
+          "beta blocker first in pheochromocytoma",
+          "beta blocker in prinzmetal",
+          "propranolol for variant angina",
+          "beta blocker for coronary vasospasm"
+        ],
+        "counterQuestion": "Hold everything, candidate; if you give a beta-blocker alone in phaeochromocytoma or coronary vasospasm, what unopposed adrenergic receptor drives catastrophic vasoconstriction?",
+        "severity": "fatal",
+        "correctionNote": "Never administer a beta-blocker alone in phaeochromocytoma (always achieve alpha-blockade with phenoxybenzamine/prazosin first) or in Prinzmetal variant angina — blocking beta-2-mediated vasodilation leaves unopposed alpha-1 vasoconstriction, causing lethal hypertensive crisis or coronary vasospasm."
+      },
+      {
+        "id": "rf-pharm-nitrates-sildenafil",
+        "label": "Co-Prescribing Nitrates with PDE5 Inhibitors (Sildenafil/Tadalafil)",
+        "triggerPatterns": [
+          "give sildenafil with nitrates",
+          "combine gtn and sildenafil",
+          "nitrates are safe with sildenafil",
+          "give gtn after sildenafil",
+          "sildenafil with isosorbide"
+        ],
+        "counterQuestion": "Stop immediately! When sublingual GTN meets a PDE5 inhibitor such as sildenafil, what happens to vascular smooth-muscle cGMP and arterial blood pressure?",
+        "severity": "fatal",
+        "correctionNote": "Organic nitrates boost cGMP synthesis via nitric oxide while PDE5 inhibitors (sildenafil, tadalafil) block cGMP degradation; co-administration causes massive cGMP accumulation and fatal refractory vasodilatory hypotension."
+      },
+      {
+        "id": "rf-pharm-teratogens-pregnancy",
+        "label": "Prescribing Contraindicated Teratogens (ACEi/ARB, 1st-Trimester Warfarin, Valproate, Statins) in Pregnancy",
+        "triggerPatterns": [
+          "ace inhibitor in pregnancy",
+          "enalapril in pregnancy",
+          "lisinopril in pregnancy",
+          "arb in pregnancy",
+          "losartan in pregnancy",
+          "warfarin in first trimester",
+          "valproate is first line in pregnancy",
+          "statin in pregnancy"
+        ],
+        "counterQuestion": "Pause right there, Doctor; why is that agent strictly forbidden in pregnancy, what fetal organ damage does it inflict, and which pregnancy-safe drug must you prescribe instead?",
+        "severity": "fatal",
+        "correctionNote": "ACE inhibitors and ARBs are strictly contraindicated in pregnancy (fetal renal dysgenesis, oligohydramnios, Potter sequence — use methyldopa, labetalol, or nifedipine); avoid warfarin in the 1st trimester (teratogenic — use heparin/LMWH), avoid valproate in women of childbearing potential (~10.3% major congenital malformation/NTD risk), and avoid statins in pregnancy."
+      },
+      {
+        "id": "rf-pharm-succinylcholine-burns",
+        "label": "Succinylcholine in Burns/Denervation, Neostigmine in Phase I Block, or IV NPH Insulin",
+        "triggerPatterns": [
+          "give succinylcholine in burns",
+          "suxamethonium in thermal burns",
+          "succinylcholine in crush injury",
+          "succinylcholine in spinal cord injury",
+          "reverse succinylcholine with neostigmine",
+          "neostigmine terminates phase 1 block",
+          "give iv nph insulin",
+          "nph insulin intravenously"
+        ],
+        "counterQuestion": "Stop right there! Trace the ionic or pharmacokinetic catastrophe triggered if you inject succinylcholine into a burned patient, give neostigmine in Phase I block, or push turbid NPH insulin IV?",
+        "severity": "fatal",
+        "correctionNote": "Succinylcholine is strictly contraindicated in major burns (>24-48 h), crush injury, and denervation because upregulated extrajunctional nicotinic receptors cause catastrophic hyperkalaemic cardiac arrest; neostigmine WORSENS Phase I depolarising block; and turbid NPH insulin suspension must NEVER be injected intravenously."
+      },
+      {
+        "id": "rf-pharm-dangerous-drug-combos",
+        "label": "Lethal Prescribing Combinations (Gemfibrozil+Statin, DXM+MAOI, Moxifloxacin UTI, Ertapenem Pseudomonas, Unopposed NAC)",
+        "triggerPatterns": [
+          "gemfibrozil with statin",
+          "combine gemfibrozil and simvastatin",
+          "dextromethorphan with maoi",
+          "dextromethorphan with phenelzine",
+          "moxifloxacin for uti",
+          "moxifloxacin for cystitis",
+          "ertapenem for pseudomonas",
+          "inhaled nac alone in asthma"
+        ],
+        "counterQuestion": "Pause and check that drug chart; what severe muscle, serotonergic, antimicrobial, or airway catastrophe happens if you sign off that exact prescribing choice?",
+        "severity": "fatal",
+        "correctionNote": "Avoid gemfibrozil + statins (severe rhabdomyolysis via glucuronidation inhibition — use fenofibrate if needed), dextromethorphan + MAOIs (serotonin syndrome), moxifloxacin for UTIs (hepatic elimination, minimal urinary concentration), ertapenem for Pseudomonas (no anti-pseudomonal cover), and unopposed nebulised N-acetylcysteine in asthma (acute bronchospasm — pair with SABA)."
+      },
+      {
+        "id": "rf-pharm-aspirin-child-pud-na-blocker-jme",
+        "label": "Aspirin in Febrile Children / Active PUD, Na+ Blockers in JME/Absence/Dravet, or Codeine in Productive Pneumonia",
+        "triggerPatterns": [
+          "give aspirin to a child",
+          "aspirin for viral fever in child",
+          "aspirin in bleeding peptic ulcer",
+          "nsaid in active gi bleed",
+          "carbamazepine for absence seizures",
+          "phenytoin for juvenile myoclonic",
+          "carbamazepine for dravet",
+          "codeine for productive pneumonia cough"
+        ],
+        "counterQuestion": "Hold on, Doctor; before handing that drug to a child, a bleeding ulcer patient, a JME patient, or a pneumonia patient, what acute clinical deterioration have you just invited?",
+        "severity": "fatal",
+        "correctionNote": "Aspirin is contraindicated in febrile children (Reye syndrome) and active peptic ulcer bleeding (irreversible COX-1 inhibition); sodium-channel blockers (carbamazepine, phenytoin) aggravate absence, Juvenile Myoclonic Epilepsy, and SCN1A Dravet syndrome; central antitussives like codeine are contraindicated in productive purulent cough."
+      }
+    ]
+  }
+]

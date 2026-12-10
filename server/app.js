@@ -3,6 +3,8 @@ import cors from 'cors';
 import {
   getCatalogStats,
   getCatalogSummary,
+  getExternalExaminerById,
+  getExternalExaminersForDepartment,
   getLecturerById,
   resolveLecturerAndSlide,
 } from './engine/catalogLoader.js';
@@ -76,7 +78,7 @@ function getEffectiveGeminiKey(req) {
 
 // 1. GET /api/health
 app.get('/api/health', async (req, res) => {
-  const { lecturerCount, slideCount } = getCatalogStats();
+  const { lecturerCount, slideCount, externalExaminerCount, redFlagRuleCount } = getCatalogStats();
   const serverHasGeminiKey = Boolean(resolveApiKey(''));
   const clientKey = resolveApiKey(extractClientGeminiKey(req));
   const effectiveKey = clientKey || resolveApiKey('');
@@ -88,6 +90,9 @@ app.get('/api/health', async (req, res) => {
     geminiReady: Boolean(effectiveKey),
     lecturerCount,
     slideCount,
+    externalExaminerCount,
+    redFlagRuleCount,
+    algorithmVersion: '2.0',
     model: getDefaultModel(),
     ttsModel: getDefaultTtsModel(),
     timestamp: new Date().toISOString(),
@@ -107,6 +112,17 @@ app.get('/api/lecturers', (req, res) => {
   res.json(catalog);
 });
 
+// 2b. GET /api/external-examiners (supports ?department=)
+app.get('/api/external-examiners', (req, res) => {
+  const { department } = req.query;
+  const externalExaminers = getExternalExaminersForDepartment(department);
+  res.json({
+    externalExaminers,
+    total: externalExaminers.length,
+    department: department ? String(department).trim().toLowerCase() : 'all',
+  });
+});
+
 // 3. GET /api/lecturers/:id
 app.get('/api/lecturers/:id', (req, res) => {
   const lecturer = getLecturerById(req.params.id);
@@ -122,7 +138,14 @@ app.get('/api/lecturers/:id', (req, res) => {
 // 4. POST /api/viva/start
 app.post('/api/viva/start', async (req, res, next) => {
   try {
-    const { lecturerId, slideId, difficulty = 'normal', studentName } = req.body || {};
+    const {
+      lecturerId,
+      slideId,
+      difficulty = 'normal',
+      studentName,
+      panelMode = null,
+      externalExaminerId = null,
+    } = req.body || {};
 
     if (!lecturerId && !slideId) {
       return res.status(400).json({
@@ -144,6 +167,8 @@ app.post('/api/viva/start', async (req, res, next) => {
       slide: resolved.slide,
       difficulty,
       studentName,
+      panelMode,
+      externalExaminerId,
       apiKey: getEffectiveGeminiKey(req),
     });
 
@@ -173,10 +198,15 @@ app.post('/api/viva/respond', async (req, res, next) => {
       });
     }
 
+    const externalExaminer = sessionState.externalExaminerId
+      ? getExternalExaminerById(sessionState.externalExaminerId)
+      : null;
+
     const result = await processVivaResponse({
       sessionState,
       lecturer: resolved.lecturer,
       slide: resolved.slide,
+      externalExaminer,
       studentAnswer,
       responseTimeSec,
       requestedAction,
@@ -209,10 +239,15 @@ app.post('/api/viva/debrief', async (req, res, next) => {
       });
     }
 
+    const externalExaminer = sessionState.externalExaminerId
+      ? getExternalExaminerById(sessionState.externalExaminerId)
+      : null;
+
     const report = await generateDebriefReport({
       sessionState,
       lecturer: resolved.lecturer,
       slide: resolved.slide,
+      externalExaminer,
       apiKey: getEffectiveGeminiKey(req),
     });
 

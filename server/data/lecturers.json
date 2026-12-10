@@ -59,18 +59,18 @@
               "flag": "HIGH"
             },
             {
+              "label": "Baseline ALT (Pre-Statin)",
+              "value": "14 U/L (Lower 1/3 of RI <42)",
+              "flag": "NORMAL"
+            },
+            {
               "label": "HbA1c",
               "value": "6.5% (RI: 4.0–5.6%)",
               "flag": "CRITICAL"
             },
             {
-              "label": "8:00 AM Cortisol",
-              "value": "540 nmol/L (Ref: 138–690)",
-              "flag": "NORMAL"
-            },
-            {
-              "label": "11:00 PM Cortisol",
-              "value": "190 nmol/L (Ref: 0–276)",
+              "label": "Circadian Cortisol",
+              "value": "8:00 AM 540 | 11:00 PM 190 nmol/L",
               "flag": "NORMAL"
             }
           ]
@@ -116,6 +116,10 @@
           "Parametric Gaussian RI: Mean +/- 1 SD (68.3%), +/- 2 SD (95.4%), +/- 3 SD (99.7%); Non-parametric RI: 2.5th-97.5th percentile",
           "HbA1c RI 4.0-5.6% vs Diabetes Clinical Decision Limit >= 6.5%; Cardiac Troponin CDL = 99th percentile URL",
           "Cortisol circadian variation: 8:00 AM peak (138-690 nmol/L) vs 11:00 PM nadir (0-276 nmol/L)"
+        ],
+        "crossDisciplinaryPivot": "How does measuring a subject-based baseline ALT and creatine kinase before prescribing high-intensity atorvastatin bridge clinical biochemistry directly into safe pharmacology?",
+        "redFlagIds": [
+          "rf-chem-dka-insulin-low-k"
         ]
       },
       {
@@ -133,8 +137,13 @@
         "exhibit": {
           "type": "lab_panel",
           "title": "Glycaemic & DKA Monitoring Desk Panel",
-          "caption": "Paired metabolic profiles across GDM OGTT, HbSS discordance, and DKA recovery",
+          "caption": "Paired glycaemic profiles across asymptomatic screening, GDM OGTT, HbSS discordance, and DKA recovery",
           "items": [
+            {
+              "label": "Asymptomatic Screen (42M)",
+              "value": "Venous FPG 7.4 mmol/L (No osmotic symptoms)",
+              "flag": "HIGH"
+            },
             {
               "label": "75 g OGTT (26 wk Pregnant)",
               "value": "FPG 5.3 | 1-h 10.2 | 2-h 8.9 mmol/L",
@@ -146,14 +155,9 @@
               "flag": "CRITICAL"
             },
             {
-              "label": "DKA Hour-8 Blood β-OHB",
-              "value": "1.1 mmol/L (down from 6.4)",
-              "flag": "NORMAL"
-            },
-            {
-              "label": "DKA Hour-8 Urine Ketones",
-              "value": "4+ (up from 2+)",
-              "flag": "HIGH"
+              "label": "DKA Hour-8 Ketones",
+              "value": "Blood β-OHB 1.1 (↓ from 6.4) | Urine 4+ (↑ from 2+)",
+              "flag": "CRITICAL"
             },
             {
               "label": "Early Morning Urine ACR",
@@ -205,6 +209,11 @@
           "IADPSG GDM (75 g OGTT at 24-28 wk): FPG 5.1-6.9 | 1-h >= 10.0 | 2-h 8.5-11.0 mmol/L",
           "Ex vivo glycolysis: 5-7% (~0.6 mmol/L)/hour at room temp; Venous plasma glucose is ~11% higher than whole blood",
           "uACR Nephropathy: A1 <30 mg/g (<3 mg/mmol), A2 30-299 mg/g, A3 >= 300 mg/g"
+        ],
+        "crossDisciplinaryPivot": "When a patient with HbSS sickle cell anaemia develops diabetes mellitus, how do haematological erythrocyte turnover and pharmacological sulfonylurea safety shape your monitoring and drug choice?",
+        "redFlagIds": [
+          "rf-chem-dka-insulin-low-k",
+          "rf-chem-k-bolus"
         ]
       },
       {
@@ -217,16 +226,16 @@
         "openingVignette": {
           "normal": "A sixty-five-year-old man with hypertension has a serum creatinine right at the upper limit of normal, yet you suspect substantial nephron loss. Roughly how much glomerular filtration rate must be lost before serum creatinine rises above normal, and what two distinct dimensions define kidney assessment?",
           "hard": "A frail seventy-year-old bilateral lower-limb amputee with decompensated cirrhosis has a serum creatinine of zero point eight milligrams per decilitre and an eGFR above ninety, yet his nephrologist insists he has advanced chronic kidney disease. Why is creatinine-based eGFR deceiving you here, and what non-GFR factors would confound cystatin C if we ordered it instead?",
-          "impossible": "A sixty-eight-year-old man with severe bony back pain has a completely negative urine dipstick for protein, yet his twenty-four-hour urine protein is four point eight grams and his serum creatinine just doubled over seventy-two hours. Why did the urine dipstick fail you, what happens if a junior doctor freezes his morning ACR sample at minus twenty degrees Celsius, and why does CKD-EPI become invalid during his acute creatinine climb?"
+          "impossible": "A sixty-eight-year-old man with severe bony back pain has a completely negative urine dipstick for protein, yet his twenty-four-hour urine protein is four point eight grams and his serum creatinine just doubled from one point zero to two point zero milligrams per decilitre over forty-eight hours. Why did the urine dipstick fail you, what happens if a junior doctor freezes his morning ACR sample at minus twenty degrees Celsius, and why does CKD-EPI become invalid during his acute creatinine climb?"
         },
         "exhibit": {
           "type": "lab_panel",
           "title": "Renal Function & Proteinuria Assessment Panel",
-          "caption": "Paired serum/urine indices in suspected pre-renal AKI versus overflow proteinuria",
+          "caption": "Paired AKI, pre-renal indices, and overflow proteinuria profiles",
           "items": [
             {
-              "label": "Serum Creatinine (48 h)",
-              "value": "1.0 -> 1.9 mg/dL (+0.9)",
+              "label": "Serum Creatinine (48 h AKI)",
+              "value": "1.0 -> 2.0 mg/dL (2× rise, +1.0)",
               "flag": "CRITICAL"
             },
             {
@@ -294,6 +303,11 @@
           "Urea : Creatinine ratio >100:1 pre-renal | 40-100:1 normal/post-renal | <40:1 ATN (Urea ~ 2.14 x BUN)",
           "AKI: SCr +0.3 mg/dL in 48 h OR >= 1.5x in 7 d OR Cystatin C >= 1.5x in 7 d OR UO <0.5 mL/kg/h >= 6 h",
           "CKD CGA: G1 >= 90, G2 60-89, G3a 45-59, G3b 30-44, G4 15-29, G5 <15 | Nephrotic ACR >2200 mg/g, PCR >3000 mg/g"
+        ],
+        "crossDisciplinaryPivot": "How does acute kidney injury alter both the renal histopathology of tubular necrosis and your safe choice of NSAIDs, ACE inhibitors, and metformin on the medical ward?",
+        "redFlagIds": [
+          "rf-chem-k-bolus",
+          "rf-chem-dka-insulin-low-k"
         ]
       },
       {
@@ -304,39 +318,39 @@
         "highYieldTag": "Tier 1 · ABG & Anion Gap",
         "summary": "Covers ABG interpretation using ROME, Henderson-Hasselbalch physiology, Anion Gap calculation (HAGMA vs NAGMA), Winter's compensation formula, classic DKA/COPD/vomiting cases, co-oximetry, and critical ABG pre-analytical artefacts.",
         "openingVignette": {
-          "normal": "An arterial blood gas returns with pH seven point one two, bicarbonate eight millimoles per litre, and a calculated anion gap of thirty-three point four. Walk me systematically through how you classify this disturbance and why we calculate the anion gap.",
-          "hard": "A twenty-four-year-old man with recurrent vomiting from gastric outlet obstruction has pH seven point five four, bicarbonate thirty-eight, potassium two point nine, and chloride eighty-eight millimoles per litre. Meanwhile, a sixty-five-year-old smoker with COPD has pH seven point three three, PaCO2 eight point five kilopascals, and bicarbonate thirty-four. How do you explain the renal mechanisms driving both panels, and what fluid corrects the vomiting patient?",
-          "impossible": "An adolescent brought in after a deliberate salicylate overdose has a completely normal arterial pH of seven point four zero, yet her PaCO2 is twenty-two millimetres of mercury and her bicarbonate is thirteen millimoles per litre with an anion gap of twenty-six. Why does a normal pH here signal danger rather than stability, and how would an unexpelled air bubble or excess liquid heparin in the ABG syringe sabotage your diagnosis?"
+          "normal": "Case A on the desk panel returns an arterial blood gas with pH seven point one two, bicarbonate eight millimoles per litre, and a calculated anion gap of thirty-three point four. Walk me systematically through how you classify this disturbance and why we calculate the anion gap.",
+          "hard": "Compare Cases B and C on our bench panel: a twenty-four-year-old man with recurrent vomiting from gastric outlet obstruction has pH seven point five four, bicarbonate thirty-eight, potassium two point nine, and chloride eighty-eight millimoles per litre; meanwhile, a sixty-five-year-old smoker with COPD has pH seven point three three, PaCO2 eight point five kilopascals, and bicarbonate thirty-four. How do you explain the renal mechanisms driving both panels, and what fluid corrects the vomiting patient?",
+          "impossible": "Inspect Case D on the ABG panel: an adolescent brought in after a deliberate salicylate overdose has a completely normal arterial pH of seven point four zero, yet her PaCO2 is twenty-two millimetres of mercury and her bicarbonate is thirteen millimoles per litre with an anion gap of twenty-six. Why does a normal pH here signal danger rather than stability, and how would an unexpelled air bubble or excess liquid heparin in the ABG syringe sabotage your diagnosis?"
         },
         "exhibit": {
           "type": "lab_panel",
-          "title": "Arterial Blood Gas & Electrolyte Desk Panel",
-          "caption": "Emergency ABG with paired serum electrolytes in severe metabolic acidosis",
+          "title": "Arterial Blood Gas & Electrolyte Triage Panel",
+          "caption": "Paired emergency ABG profiles across severe HAGMA, gastric outlet vomiting, COPD, and salicylate overdose",
           "items": [
             {
-              "label": "Arterial pH",
-              "value": "7.12 (Ref: 7.35–7.45)",
+              "label": "Case A (Severe HAGMA)",
+              "value": "pH 7.12 | PaCO2 22 mmHg (2.9 kPa) | HCO3− 8 | AG 33.4",
               "flag": "CRITICAL"
             },
             {
-              "label": "PaCO2",
-              "value": "2.9 kPa / 22 mmHg (Ref: 4.7–6.0 kPa)",
-              "flag": "LOW"
-            },
-            {
-              "label": "Bicarbonate (HCO3-)",
-              "value": "8 mmol/L (Ref: 22–26)",
-              "flag": "CRITICAL"
-            },
-            {
-              "label": "Anion Gap",
-              "value": "33.4 mmol/L (Ref: 8–16)",
-              "flag": "CRITICAL"
-            },
-            {
-              "label": "Serum K+ / Cl-",
-              "value": "K+ 5.4 mmol/L | Cl- 98 mmol/L",
+              "label": "Case A Electrolytes",
+              "value": "K+ 5.4 mmol/L | Cl− 98 mmol/L (Ref: K+ 3.5–5.0)",
               "flag": "HIGH"
+            },
+            {
+              "label": "Case B (24M Vomiting)",
+              "value": "pH 7.54 | HCO3− 38 | K+ 2.9 | Cl− 88 mmol/L",
+              "flag": "HIGH"
+            },
+            {
+              "label": "Case C (65M COPD)",
+              "value": "pH 7.33 | PaCO2 8.5 kPa | HCO3− 34 mmol/L",
+              "flag": "HIGH"
+            },
+            {
+              "label": "Case D (Salicylate OD)",
+              "value": "pH 7.40 (Normal!) | PaCO2 22 mmHg | HCO3− 13 | AG 26",
+              "flag": "CRITICAL"
             }
           ]
         },
@@ -383,6 +397,11 @@
           "Winter's Formula (Metabolic Acidosis): Expected PaCO2 (mmHg) = 1.5 x [HCO3-] + 8 (+/- 2)",
           "Henderson-Hasselbalch: pH = 6.1 + log10([HCO3-] / [0.03 x PaCO2])",
           "Respiratory Acidosis Compensation: HCO3- rises +1 mmol/L (acute) vs +3.5 mmol/L (chronic) per 10 mmHg PaCO2 rise"
+        ],
+        "crossDisciplinaryPivot": "In severe diabetic ketoacidosis with an arterial pH of seven point one two and serum potassium of five point four, how does insulin pharmacology shift potassium across cell membranes before total-body stores are replaced?",
+        "redFlagIds": [
+          "rf-chem-k-bolus",
+          "rf-chem-dka-insulin-low-k"
         ]
       }
     ]
@@ -427,39 +446,39 @@
         "highYieldTag": "#2 Chem Path Essay Cluster",
         "summary": "Synthesizes hepatocellular versus cholestatic versus synthetic LFT patterns, GGT localization of raised ALP, urine bilirubin and urobilinogen physiology, and five classic UI revision LFT clinical cases.",
         "openingVignette": {
-          "normal": "A forty-three-year-old healthy man comes for an employment medical and has a total bilirubin of forty-three micromoles per litre, unconjugated bilirubin thirty-six, completely normal ALT, ALP, GGT, and albumin, and negative urine bilirubin. What pattern is this, and what tests must you check before calling it Gilbert syndrome?",
-          "hard": "Look at two patients on our bench: a fifty-two-year-old woman with pruritus and xanthelasma whose ALP is eight hundred twenty-six and GGT seven hundred sixty-four, and a thirty-four-year-old pregnant woman whose ALP is three hundred forty with a completely normal GGT. How does GGT separate these two clinical pictures?",
-          "impossible": "A seventy-year-old man who had colonic resection two years ago now presents with total bilirubin thirty-three, ALT sixty-two, albumin thirty-five, ALP four hundred eight, and GGT five hundred twenty-seven. Why can extensive hepatic infiltration produce marked ALP and GGT elevation while leaving bilirubin and albumin almost normal, and why does a haemolytic patient with total bilirubin eighty still test completely negative for urine bilirubin?"
+          "normal": "Look at Case A on our revision sheet: a forty-three-year-old healthy man comes for an employment medical with total bilirubin forty-three micromoles per litre, unconjugated bilirubin thirty-six, completely normal ALT, ALP, GGT, and albumin, and negative urine bilirubin. What pattern is this, and what tests must you check before calling it Gilbert syndrome?",
+          "hard": "Compare Cases B and C on our revision bench: a fifty-two-year-old woman with pruritus and xanthelasma whose ALP is eight hundred twenty-six and GGT seven hundred sixty-four, alongside a thirty-four-year-old pregnant woman whose ALP is three hundred forty with a completely normal GGT. How does GGT separate these two clinical pictures?",
+          "impossible": "Examine Case D on our revision sheet: a seventy-year-old man who had colonic resection two years ago now presents with total bilirubin thirty-three, ALT sixty-two, albumin thirty-five, ALP four hundred eight, and GGT five hundred twenty-seven. Why can extensive hepatic infiltration produce marked ALP and GGT elevation while leaving bilirubin and albumin almost normal, and why does a haemolytic patient with total bilirubin eighty still test completely negative for urine bilirubin?"
         },
         "exhibit": {
           "type": "lab_panel",
-          "title": "Dr. Eluyera's Revision LFT Case Sheet",
-          "caption": "52-year-old woman with intense pruritus, xanthelasma, and positive AMA",
+          "title": "Dr. Eluyera's Revision LFT Case Matrix",
+          "caption": "Paired UI revision LFT profiles across isolated unconjugated hyperbilirubinaemia, cholestatic pruritus, pregnancy, and post-colectomy infiltration",
           "items": [
             {
-              "label": "Total Bilirubin",
-              "value": "93 µmol/L (Ref: <20)",
-              "flag": "HIGH"
+              "label": "Case A (43M Wellness)",
+              "value": "Bili 43 (Unconj 36) | ALT/ALP/GGT/Alb Normal | Urine Bili −",
+              "flag": "KEY"
             },
             {
-              "label": "ALT",
-              "value": "111 U/L (Ref: <42)",
-              "flag": "HIGH"
-            },
-            {
-              "label": "Alkaline Phosphatase (ALP)",
-              "value": "826 U/L (Ref: <250)",
+              "label": "Case B (52F Pruritus/Xanth.)",
+              "value": "Bili 93 | ALT 111 | ALP 826 | GGT 764 | Alb 34",
               "flag": "CRITICAL"
             },
             {
-              "label": "Gamma-GT (GGT)",
-              "value": "764 U/L (Ref: <55)",
+              "label": "Case C (34F Pregnant)",
+              "value": "Bili 12 | ALT 24 | ALP 340 | GGT 22 (Normal)",
+              "flag": "NORMAL"
+            },
+            {
+              "label": "Case D (70M Post-Colectomy)",
+              "value": "Bili 33 | ALT 62 | ALP 408 | GGT 527 | Alb 35",
               "flag": "CRITICAL"
             },
             {
-              "label": "Serum Albumin",
-              "value": "34 g/L (Ref: 35–45)",
-              "flag": "LOW"
+              "label": "Reference Cutoffs (UI Pack)",
+              "value": "Bili <20 | ALT <42 | ALP <250 | GGT <55 | Alb 35–45",
+              "flag": "KEY"
             }
           ]
         },
@@ -503,6 +522,10 @@
           "LFT Reference Cutoffs (UI Revision Pack): Total Bili <20 µmol/L, Unconj <5 µmol/L, ALT <42 U/L, ALP <250 U/L, GGT <55 U/L, Albumin 35–45 g/L",
           "Serum Albumin half-life ~20 days (chronic synthetic marker) vs PT/INR (acute & chronic synthetic failure)",
           "ALP + GGT elevated = Hepatobiliary | ALP elevated + GGT normal = Bone, Placenta, or Intestine"
+        ],
+        "crossDisciplinaryPivot": "How do elevated conjugated bilirubin, raised ALP and GGT, and pale stools connect Chemical Pathology directly to biliary tract histopathology and the risk of cholangiocarcinoma or choledocholithiasis?",
+        "redFlagIds": [
+          "rf-chem-unconj-urine"
         ]
       },
       {
@@ -592,6 +615,11 @@
           "Free Water Deficit (L) = TBW x ((Na+ / Target Na+) - 1); TBW = 0.6 x wt (M), 0.5 x wt (F); max rate <= 10 mmol/L per 24 h",
           "TTKG = (U_K / P_K) x (P_Osm / U_Osm) (>7-8 normal aldosterone response; <5 hypoaldosteronism in hyperkalaemia)",
           "Water Deprivation + Desmopressin: Cranial DI >50% Uosm rise | Nephrogenic DI <10% rise"
+        ],
+        "crossDisciplinaryPivot": "When a chronic lymphocytic leukaemia patient returns a serum potassium of seven point four with a normal ECG, how do haematological cell fragility and cardiac pharmacology prevent a fatal iatrogenic intervention?",
+        "redFlagIds": [
+          "rf-chem-k-bolus",
+          "rf-chem-rapid-na-correction"
         ]
       },
       {
@@ -681,6 +709,11 @@
           "PPV = TP / (TP + FP) (rises with prevalence); NPV = TN / (TN + FN) (rises as prevalence falls)",
           "LR+ = Sensitivity / (1 - Specificity) (e.g., 0.90 / 0.05 = 18)",
           "Bias = Measured Mean - Assigned Value (systematic error); CV% = (SD / Mean) x 100 (random imprecision)"
+        ],
+        "crossDisciplinaryPivot": "How would severe specimen haemolysis or high-dose biotin interference distort an emergency cardiology or endocrinology decision before you ever prescribe an antithyroid drug or hyperkalaemia protocol?",
+        "redFlagIds": [
+          "rf-chem-k-bolus",
+          "rf-chem-live-vaccine-immunodef"
         ]
       }
     ]
@@ -804,6 +837,10 @@
           "PCOS: LH:FSH >= 2:1-3:1 | Free Androgen Index (FAI) >= 5 (normal <5)",
           "Early pregnancy beta-hCG doubles every 48 h (weeks 4-6); hook effect unmasked by 1:1,000 dilution",
           "Trisomy 21 Quad Screen: High hCG & Inhibin A, Low MSAFP & uE3; Isolated uE3 <0.1 MoM = placental sulfatase deficiency"
+        ],
+        "crossDisciplinaryPivot": "In a woman with polycystic ovary syndrome or a snowstorm molar pregnancy, how do endocrine biochemistry, ovarian or trophoblastic histopathology, and fertility pharmacology intersect?",
+        "redFlagIds": [
+          "rf-chem-live-vaccine-immunodef"
         ]
       },
       {
@@ -815,7 +852,7 @@
         "summary": "Covers anterior pituitary deficiency stimulation versus excess suppression testing across ACTH, TSH, GH, Prolactin, and gonadotropin axes, modern plasma copeptin algorithms replacing water deprivation tests in polyuria-polydipsia, and strict exclusionary criteria for SIADH.",
         "openingVignette": {
           "normal": "A patient with a pituitary macroadenoma complains of fatigue, cold intolerance, and weight gain. Why is ordering TSH alone an unsafe way to exclude hypothyroidism here, and what general rule governs testing for pituitary deficiency versus hormone excess?",
-          "hard": "A forty-five-year-old man on chronic lithium for bipolar disorder passes five litres of dilute urine daily. His unstimulated basal plasma copeptin returns at twenty-eight picomoles per litre. What is your diagnosis, and why do you need neither hypertonic saline nor a water deprivation test?",
+          "hard": "A forty-five-year-old man on chronic lithium for bipolar disorder passes five point four litres of dilute urine daily. His unstimulated basal plasma copeptin returns at twenty-eight picomoles per litre. What is your diagnosis, and why do you need neither hypertonic saline nor a water deprivation test?",
           "impossible": "Twelve hours after transsphenoidal pituitary surgery, a patient's urine output hits four hundred millilitres per hour, his serum sodium climbs to one hundred fifty-one millimoles per litre, and his urine osmolality is one hundred ninety milliosmoles per kilogram. Your registrar proposes scheduling an eight-hour water deprivation test tomorrow morning. Why is that proposal both redundant and dangerous, and what single basal biomarker would confirm central AVP deficiency?"
         },
         "exhibit": {
@@ -893,6 +930,11 @@
           "Copeptin Cutoffs: Basal >21.4 pmol/L = Nephrogenic DI | Basal <2.0 (<2.5 post-op) = Central DI",
           "Stimulated Copeptin: Hypertonic saline <4.9 pmol/L = Central DI (>=4.9 PP) | Arginine <3.8 pmol/L = Central DI",
           "Acromegaly 75 g OGTT: GH fails to suppress <1 mcg/L (<0.4 ultrasensitive); Prolactinoma >200 mcg/L"
+        ],
+        "crossDisciplinaryPivot": "Why does chronic lithium pharmacology induce nephrogenic diabetes insipidus in collecting-duct principal cells, and what single basal biomarker confirms that renal resistance without risking a water deprivation test?",
+        "redFlagIds": [
+          "rf-chem-water-deprivation-hyperna",
+          "rf-chem-rapid-na-correction"
         ]
       }
     ]
@@ -1016,6 +1058,10 @@
           "CaE <0.015 mmol/L = Familial Hypocalciuric Hypercalcaemia (do not operate)",
           "FE_Mg <2% = gut/PPI loss vs >4% = renal wasting; FE_Pi >10% = renal phosphate wasting",
           "Normal Total Ca 2.20-2.60 | Ionised Ca 1.10-1.35 | PO4 0.80-1.45 | Mg 0.70-1.00 mmol/L | PTH 20-65 ng/L"
+        ],
+        "crossDisciplinaryPivot": "When multiple myeloma produces severe hypercalcaemia with suppressed PTH and normal ALP, how do haematological plasma-cell cytokines and renal calcium-handling mechanisms explain that biochemistry?",
+        "redFlagIds": [
+          "rf-chem-k-bolus"
         ]
       },
       {
@@ -1105,6 +1151,10 @@
           "hs-cTn rises 2-4 h, stays elevated 10-14 d; CK-MB rises 4-6 h, normalises 48-72 h (re-infarction DOC)",
           "BNP acute rule-out <100 pg/mL (outpatient <35); NT-proBNP acute rule-out <300 | rule-in <50 >= 450, 50-75 >= 900, >75 >= 1,800 pg/mL",
           "hs-CRP CV risk: <1 low, 1-3 moderate, >3 mg/L high | TG >= 500 mg/dL acute pancreatitis risk"
+        ],
+        "crossDisciplinaryPivot": "How do the release kinetics of high-sensitivity cardiac troponin and CK-MB map directly onto the histopathological timeline of myocardial necrosis and the pharmacology of statins and fibrates?",
+        "redFlagIds": [
+          "rf-chem-k-bolus"
         ]
       }
     ]
@@ -1227,6 +1277,10 @@
           "Immunity Matrix: Placenta/Breast milk = Natural Passive | Vaccine = Artificial Active | HTIG = Artificial Passive",
           "MHC I (All nucleated + platelets) -> CD8+ | MHC II (APCs: DC, Mac, B cell) -> CD4+",
           "Complement: C3b (Opsonin) | C5a (Anaphylatoxin + Chemotaxis) | C5b-9 (MAC -> Neisseria defence)"
+        ],
+        "crossDisciplinaryPivot": "How do complement opsonisation via C3b and splenic clearance explain why asplenic sickle cell patients face overwhelming sepsis from encapsulated bacteria in Medical Microbiology?",
+        "redFlagIds": [
+          "rf-chem-live-vaccine-immunodef"
         ]
       },
       {
@@ -1313,6 +1367,10 @@
           "Goodpasture's = Type II (linear anti-GBM IgG) | GVHD = Type IV (T-cell) | Hyperacute rejection = Type II",
           "SLE: ANA (sensitive) | Anti-dsDNA & Anti-Sm (specific) | LE cell positive in ~70%",
           "T-cell Assays: DTH skin test & ELISPOT | Precipitation: RID (quantitative) vs Ouchterlony (qualitative)"
+        ],
+        "crossDisciplinaryPivot": "Why does Type IV T-cell-mediated delayed hypersensitivity govern both the tuberculin Mantoux skin test in Microbiology and caseating granuloma formation in pulmonary Histopathology?",
+        "redFlagIds": [
+          "rf-chem-live-vaccine-immunodef"
         ]
       }
     ]
@@ -1434,6 +1492,10 @@
           "WHO 2022 G6PD Classes: Class A <20% (CNSHA) | Class B <45% (AHA) | Class C 60-150% (normal)",
           "G6PD = X-linked HMP shunt (NADPH -> GSH) vs PKD = Autosomal Recessive PKLR glycolysis (ATP)",
           "Neonatal jaundice enzymopathies: G6PD, Pyruvate Kinase, Hexokinase, and UROS (Gunther CEP)"
+        ],
+        "crossDisciplinaryPivot": "In a nine-year-old boy with G6PD deficiency in Ibadan, which antimalarial and antimicrobial drugs in Pharmacology trigger acute intravascular haemolysis, and why does his urine test negative for bilirubin?",
+        "redFlagIds": [
+          "rf-haem-primaquine-g6pd"
         ]
       },
       {
@@ -1522,6 +1584,11 @@
           "Nigerian incidence: HbAS 23.7%, HbSS 3.1%, HbSC 1.1%",
           "Aplastic crisis: Retics <1% (Parvovirus B19 P-antigen) | Major Sequestration: Hb <7 g/dL or drop >= 3 g/dL",
           "Life-threatening Acute Chest Syndrome: PaO2 <60 mmHg (CXR may lag 2-3 days)"
+        ],
+        "crossDisciplinaryPivot": "How does functional autosplenectomy in HbSS sickle cell disease connect Haematology directly to Microbiology susceptibility for encapsulated pathogens and Salmonella osteomyelitis?",
+        "redFlagIds": [
+          "rf-haem-continue-transfusion",
+          "rf-haem-primaquine-g6pd"
         ]
       }
     ]
@@ -1566,8 +1633,8 @@
         "highYieldTag": "#1 Repeated Haem Essay (6x)",
         "summary": "Covers MGUS vs smouldering MM vs symptomatic MM (CRAB + SLiM criteria), ISS/R-ISS staging, CD38/CD138 immunophenotype, related dyscrasias (Waldenstrom, POEMS, AL amyloidosis, solitary plasmacytoma, PCL), core myeloma drugs, and classic biochemical/imaging traps.",
         "openingVignette": {
-          "normal": "A sixty-four-year-old Nigerian man presents with back pain, anaemia, rouleaux formation on his blood smear, and an ESR of one hundred twenty millimetres per hour. What marrow plasma cell threshold and clinical criteria separate MGUS, smouldering myeloma, and symptomatic multiple myeloma?",
-          "hard": "Our myeloma patient has twenty-eight percent bone marrow plasma cells, lytic skull lesions, beta-2-microglobulin of six point two, and normal albumin. Your colleague orders a technetium isotope bone scan to count his lesions, and also notes a surprisingly low serum anion gap of four and serum sodium of one hundred twenty-four. Explain why the bone scan will lie, and explain both biochemical clues!",
+          "normal": "A sixty-four-year-old Nigerian man presents with back pain, anaemia, rouleaux formation on his blood smear, and an ESR of one hundred twenty-five millimetres per hour. What marrow plasma cell threshold and clinical criteria separate MGUS, smouldering myeloma, and symptomatic multiple myeloma?",
+          "hard": "Our myeloma patient has forty-two percent bone marrow plasma cells, lytic skull lesions, beta-2-microglobulin of six point two, and normal albumin. Your colleague orders a technetium isotope bone scan to count his lesions, and also notes a surprisingly low serum anion gap of four and serum sodium of one hundred twenty-four. Explain why the bone scan will lie, and explain both biochemical clues!",
           "impossible": "Contrast three paraprotein cases at the viva table: Patient A has an IgM spike with blurring of vision, epistaxis, and anti-MAG neuropathy; Patient B has polyneuropathy, organomegaly, diabetes, thrombocytosis, and high VEGF; and Patient C has severe lytic bone disease and forty percent marrow CD38/CD138-positive clonal plasma cells yet a completely normal serum protein electrophoresis. Identify all three entities and justify their distinct management."
         },
         "exhibit": {
@@ -1644,6 +1711,10 @@
           "Symptomatic MM: >= 10% BM plasma cells + CRAB or SLiM (>= 60% BM, FLC ratio >= 100, >1 MRI lesion)",
           "ISS Stage I: beta2M <3.5 & Alb >= 3.5 | Stage III: beta2M >5.5 mg/L | R-ISS adds LDH + del(17p)/t(4;14)",
           "Plasma Cell Leukaemia: PB plasma cells >= 2 x 10^9/L or >20% WBC"
+        ],
+        "crossDisciplinaryPivot": "How does an IgG paraprotein in multiple myeloma create Chemical Pathology traps across the urine dipstick, serum anion gap, serum sodium, and osteolytic bone imaging?",
+        "redFlagIds": [
+          "rf-haem-delay-atra-apl"
         ]
       },
       {
@@ -1733,6 +1804,11 @@
           "Camitta VSAA: SAA criteria + ANC <0.20 x 10^9/L",
           "Triple IST (Horse ATG + Ciclosporin + Eltrombopag): 6-mo ORR 68% vs 41% without eltrombopag",
           "Fanconi = DEB/MMC breakage test; Dyskeratosis Congenita = Flow-FISH telomere length; PNH = FLAER CD55/CD59"
+        ],
+        "crossDisciplinaryPivot": "Which specific classes of antibiotics, anticonvulsants, and chemotherapeutic drugs in Pharmacology are notorious triggers of acquired idiosyncratic aplastic anaemia?",
+        "redFlagIds": [
+          "rf-haem-sibling-transfusion-aa",
+          "rf-haem-continue-transfusion"
         ]
       },
       {
@@ -1820,6 +1896,11 @@
           "Platelets: 20-24 °C continuous agitation (5 days) | FFP/Cryoprecipitate: <= -18 to -30 °C",
           "Cryoprecipitate contents: Fibrinogen, Factor VIII, vWF, Factor XIII, Fibronectin",
           "Mandatory Nigerian TTI Screen: HIV, HBV, HCV, Syphilis | Nigerian Group O ~48%"
+        ],
+        "crossDisciplinaryPivot": "Why does an acute ABO-incompatible transfusion trigger complement-mediated Type II hypersensitivity, disseminated intravascular coagulation, and acute tubular necrosis across Immunology, Haematology, and Chemical Pathology?",
+        "redFlagIds": [
+          "rf-haem-continue-transfusion",
+          "rf-haem-sibling-transfusion-aa"
         ]
       }
     ]
@@ -1941,6 +2022,10 @@
           "Standard AML >= 20% blasts; Defining genetics (t(15;17), t(8;21), inv(16), NPM1): WHO no min / ICC >= 10% (BCR::ABL1 still >= 20%)",
           "Morphologic remission <5% blasts (MRD+ still predicts relapse) | APL high-risk WBC >10 x 10^9/L",
           "Key Translocations: APL t(15;17) PML::RARA | Core-binding AML t(8;21) & inv(16) | Ph+ ALL/CML t(9;22)"
+        ],
+        "crossDisciplinaryPivot": "During induction chemotherapy for acute leukaemia, how does rapid blast lysis produce a Chemical Pathology tumour lysis triad of hyperkalaemia, hyperphosphataemia, hyperuricaemia, and hypocalcaemia?",
+        "redFlagIds": [
+          "rf-haem-delay-atra-apl"
         ]
       },
       {
@@ -2030,6 +2115,10 @@
           "Body Stores: B12 = 2-3 mg (3-4 YEARS, terminal ileum) | Folate = 10-12 mg (3-4 MONTHS, duodenum/jejunum)",
           "Therapy Timeline: 24-48 h normoblastic switch (hypokalaemia!) -> Days 5-8 peak retics -> Day 14 PMNs clear -> 1-2 mo Hb/MCV normal",
           "Biomarkers: Anti-IF Ab 95% spec | MMA 90% sens | Hypersegmented PMNs 85% sens | Serum B12 70% sens"
+        ],
+        "crossDisciplinaryPivot": "How do chronic metformin and proton-pump inhibitor therapy in Pharmacology, autoimmune gastritis in Histopathology, and Diphyllobothrium latum in Parasitology all converge on Vitamin B12 deficiency?",
+        "redFlagIds": [
+          "rf-haem-folate-alone-b12"
         ]
       },
       {
@@ -2041,7 +2130,7 @@
         "summary": "Covers vertical versus horizontal RBC membrane linkages, Hereditary Spherocytosis (ankyrin/band 3/spectrin, MCHC >= 36, EMA flow cytometry, incubated osmotic fragility, splenectomy >6 yrs + vaccines), HE, HPP thermal fragmentation, Southeast Asian Ovalocytosis, and acanthocytosis syndromes.",
         "openingVignette": {
           "normal": "A fourteen-year-old boy presents with mild chronic jaundice, palpable splenomegaly, pigmented gallstones, and small dense red cells lacking central pallor on his blood film. Which architectural axis of the red cell membrane fails in Hereditary Spherocytosis, and what single routine FBC index best flags it?",
-          "hard": "Two patients present with abundant spherocytes, raised MCHC of thirty-seven grams per decilitre, and raised indirect bilirubin. What single rapid immuno-haematology test immediately separates Hereditary Spherocytosis from Warm Autoimmune Haemolytic Anaemia, and why has the EMA flow-cytometry test largely superseded incubated osmotic fragility?",
+          "hard": "Two patients present with abundant spherocytes, raised MCHC of thirty-seven point four grams per decilitre, and raised indirect bilirubin. What single rapid immuno-haematology test immediately separates Hereditary Spherocytosis from Warm Autoimmune Haemolytic Anaemia, and why has the EMA flow-cytometry test largely superseded incubated osmotic fragility?",
           "impossible": "Contrast three rare membrane disorders: Patient A is a West African infant with severe microcytic haemolysis (MCV fifty-eight), bizarre poikilocytes, and red cell fragmentation at forty-five degrees Celsius; Patient B has cirrhosis with abundant coarse spiculated spur cells; and Patient C has X-linked acanthocytosis up to eighty-five percent with completely normal serum lipids. Identify all three conditions, and state why splenectomy helps Patient A yet is strictly contraindicated in Patient B!"
         },
         "exhibit": {
@@ -2118,6 +2207,11 @@
           "RBC Membrane Composition: 50% protein, 20% phospholipid, 20% cholesterol, 10% carbohydrate",
           "Defer HS splenectomy until >6 years old + vaccines (S. pneumoniae, H. influenzae b, N. meningitidis)",
           "HPP: MCV 50-70 fL + thermal fragmentation at ~45 °C | SAO: 27-bp (9-aa) Band 3 hinge deletion"
+        ],
+        "crossDisciplinaryPivot": "How does chronic extravascular haemolysis in Hereditary Spherocytosis cross into Hepatobiliary Histopathology via black pigment gallstones and into Microbiology via post-splenectomy sepsis?",
+        "redFlagIds": [
+          "rf-haem-delay-atra-apl",
+          "rf-haem-primaquine-g6pd"
         ]
       },
       {
@@ -2207,6 +2301,10 @@
           "HIT: >50% platelet fall Days 5-10 | 4Ts score -> PF4 ELISA -> SRA | Non-heparin anticoagulant (argatroban in AKI)",
           "TTP: ADAMTS13 <10% + MAHA + normal PT/aPTT/Fib -> Urgent PLEX + steroids + rituximab + caplacizumab",
           "Acquired vWS paradoxical bleeding: extreme thrombocytosis >1,000-1,500 x 10^9/L"
+        ],
+        "crossDisciplinaryPivot": "How does heparin pharmacology trigger immune-mediated platelet activation and thrombosis in HIT, and why does starting warfarin immediately precipitate venous limb gangrene?",
+        "redFlagIds": [
+          "rf-haem-platelets-in-ttp"
         ]
       }
     ]
@@ -2329,6 +2427,10 @@
           "Alpha-thal deletions (Chr 16): 1 silent | 2 trait (MCV 70-75) | 3 HbH (beta4) | 4 Bart's Hydrops (gamma4, lethal)",
           "Alkaline Electrophoresis order (Anode -> Cathode): A - F - S - C | Co-migration: S/D/G and C/E/O/A2",
           "Hb Bart's & HbH have >= 10x higher O2 affinity than HbA (zero tissue unloading)"
+        ],
+        "crossDisciplinaryPivot": "Why does iron deficiency in Chemical Pathology and Haematology lower HbA2 and mask beta-thalassaemia trait on haemoglobin electrophoresis, and how do you sequence iron therapy before retesting?",
+        "redFlagIds": [
+          "rf-haem-continue-transfusion"
         ]
       },
       {
@@ -2417,6 +2519,10 @@
           "Elemental Fe: Ferrous fumarate 210 mg = 65 mg | Dried ferrous sulphate 200 mg = 65 mg | Ferrous gluconate 300 mg = 35 mg",
           "Oral Iron Response: Retics days 3-7, peak days 8-10, Hb +1 g/dL by 4 wk | Continue 3 months AFTER FBC normalises",
           "Iron Distribution: Hb 65%, Storage 30%, Tissue 4%, Transferrin 1% | 1 unit whole blood (450 mL) ~ 200 mg Fe"
+        ],
+        "crossDisciplinaryPivot": "In a barefoot Nigerian farmer with severe microcytic hypochromic anaemia, how do hookworm infection in Parasitology, gastric NSAID ulceration in Pharmacology, and hepatic hepcidin in Chemical Pathology intersect?",
+        "redFlagIds": [
+          "rf-haem-continue-transfusion"
         ]
       }
     ]
@@ -2538,6 +2644,10 @@
           "Pott disease: T9-T11 vertebrae | Miliary TB: 2 mm millet-sized foci | Male genital: TB/Gonorrhoea = epididymis vs Syphilis = testis",
           "Schistosoma Snails: S. haematobium = Bulinus (Bladder SCC) | S. mansoni = Biomphalaria (Pipe-stem) | S. japonicum = Oncomelania",
           "Schistosomiasis fibrosis driver = Th2 / IL-13 (proline -> collagen) + Splendore-Hoeppli phenomenon"
+        ],
+        "crossDisciplinaryPivot": "How do the freshwater snail intermediate hosts in Medical Parasitology and CD4 T-cell cytokine responses in Immunology determine whether schistosomiasis or tuberculosis causes pipe-stem fibrosis versus caseating cavitation?",
+        "redFlagIds": [
+          "rf-histo-pale-lung-infarct"
         ]
       },
       {
@@ -2626,6 +2736,10 @@
           "Oesophageal Ca: Middle 1/3 = SCC (#1 worldwide) | Distal 1/3 = Adenocarcinoma (Barrett goblet cells)",
           "Lauren Gastric Ca: Intestinal (53%, H. pylori precursor) vs Diffuse (33%, CDH1 E-cadherin loss, signet-ring, linitis plastica)",
           "PUD 4 zones: Necrosis -> Acute inflammation -> Granulation tissue -> Fibrous scar"
+        ],
+        "crossDisciplinaryPivot": "How does autoimmune body gastritis link Histopathology directly to Haematology via pernicious megaloblastic anaemia and to Chemical Pathology via hypergastrinaemia?",
+        "redFlagIds": [
+          "rf-histo-bone-scan-myeloma"
         ]
       },
       {
@@ -2714,6 +2828,10 @@
           "Black pigment = sterile haemolysis (HbSS) | Brown pigment = infected ducts (beta-glucuronidase -> Ca bilirubinate)",
           "Klatskin tumour = perihilar cholangiocarcinoma at R/L hepatic duct confluence | Pale, desmoplastic, NO bile secretion",
           "Porcelain gallbladder = dystrophic mural calcification -> high risk of gallbladder adenocarcinoma"
+        ],
+        "crossDisciplinaryPivot": "How do HbSS sickle cell haemolysis in Haematology and ascending E. coli cholangitis in Microbiology produce two chemically distinct types of pigmented gallstones?",
+        "redFlagIds": [
+          "rf-histo-bone-scan-myeloma"
         ]
       }
     ]
@@ -2836,6 +2954,10 @@
           "4 Thrombus Fates: Resolution, Organisation/Recanalization, Propagation, Thromboembolism",
           "Haemorrhage sizes: Petechiae (pinhead) | Purpura (<= 1 cm) | Ecchymosis (large) | Haematoma (mass)",
           "Shock Target Organs: Lungs (ARDS), Kidneys (ATN), Brain (hypoxic encephalopathy), Adrenals (haemorrhage), Gut (haemorrhagic enteropathy)"
+        ],
+        "crossDisciplinaryPivot": "How does Gram-negative endotoxin in Medical Microbiology trigger systemic vasodilation, disseminated intravascular coagulation, and multi-organ shock pathology across the lungs, kidneys, and adrenals?",
+        "redFlagIds": [
+          "rf-histo-pale-lung-infarct"
         ]
       },
       {
@@ -2923,6 +3045,10 @@
           "Systemic HTN >= 140/90 mmHg (95% Essential, 5% Secondary — Renal is 10x commoner than all others)",
           "Malignant HTN (Dr. Eze cutoff): DBP >130 mmHg + bilateral flame retinal haemorrhages/papilloedema (~2 yr untreated)",
           "RHD timing: 10-14 days post-GAS pharyngitis (ages 5-15 yrs) | NBTE vegetations <5 mm sterile"
+        ],
+        "crossDisciplinaryPivot": "How do Streptococcus pyogenes molecular mimicry in Microbiology and microangiopathic schistocytes in Haematology connect rheumatic heart disease and malignant hypertension to systemic pathology?",
+        "redFlagIds": [
+          "rf-histo-pale-lung-infarct"
         ]
       },
       {
@@ -3011,6 +3137,10 @@
           "MI Timeline: Reperfusion = contraction bands | 24-48 h = PMNs | 3-5 d = granulation tissue | >6 mo = dense fibrous scar",
           "Aneurysm >= 50% dilation | AAA >5 cm -> 5%/year rupture risk | Dissection plane = inner 2/3 vs outer 1/3 media",
           "FMD = #1 renal artery stenosis in women aged 15-50 yrs (non-inflammatory, non-atherosclerotic)"
+        ],
+        "crossDisciplinaryPivot": "How does the sequential myocardial necrosis timeline in Histopathology explain why CK-MB beats high-sensitivity troponin for diagnosing Day-4 re-infarction in Chemical Pathology?",
+        "redFlagIds": [
+          "rf-histo-pale-lung-infarct"
         ]
       }
     ]
@@ -3133,6 +3263,10 @@
           "Wound Timeline: 24 h PMNs -> 48-96 h Macrophages -> Days 5-7 Granulation peak -> Week 2+ Remodelling",
           "Tensile Strength: ~10% at Week 1 -> maximum plateau 70-80% at ~3 months (never 100%)",
           "Basement Membrane = Type IV collagen + laminin + proteoglycan"
+        ],
+        "crossDisciplinaryPivot": "How does the neutrophil myeloperoxidase-halide killing pathway link Acute Inflammation in Histopathology to phagocytic immunodeficiency in Immunology and corticosteroid-induced wound dehiscence in Pharmacology?",
+        "redFlagIds": [
+          "rf-histo-formalin-karyotype"
         ]
       },
       {
@@ -3221,6 +3355,10 @@
           "Cytogenetics: PHA (mitogen) + Colchicine (metaphase arrest) -> defects >= 4,000 bp (needs live cells)",
           "PCR (Kary Mullis): Denaturation -> Annealing -> Extension (amplifies up to ~35 kb)",
           "Core IHC: AE1/AE3 (Epithelial), Desmin (Muscle), GFAP (Glial), S100/HMB45 (Melanoma), Chromogranin/Synaptophysin (NET)"
+        ],
+        "crossDisciplinaryPivot": "Why does sending a fresh leukaemia marrow aspirate in formalin ruin G-banded karyotyping in Haematology, whereas FISH and immunohistochemistry still succeed on paraffin sections?",
+        "redFlagIds": [
+          "rf-histo-formalin-karyotype"
         ]
       }
     ]
@@ -3342,6 +3480,11 @@
           "MEN-1 (Menin 11q13): 3 Ps | MEN-2A (RET 10q11.2): 2 Ps + MTC | MEN-2B (RET): Phaeo + MTC + Mucosal neuromas/Marfanoid (NO parathyroid)",
           "Endemic Goitre cutoff: >10% population prevalence | Phaeochromocytoma = '10% tumour' (Zellballen nests)",
           "VHL locus = 3p | APS-1 locus = AIRE 21q22"
+        ],
+        "crossDisciplinaryPivot": "Before a surgeon operates on medullary thyroid carcinoma in MEN-2, how do Chemical Pathology catecholamine screening and Pharmacology alpha-before-beta adrenergic blockade prevent intraoperative death?",
+        "redFlagIds": [
+          "rf-histo-fnac-follicular-ca",
+          "rf-histo-men2b-parathyroid"
         ]
       },
       {
@@ -3430,6 +3573,10 @@
           "Oligodendroglioma signature: IDH-mutant + 1p/19q codeletion ('fried egg' + chicken-wire)",
           "Meningioma F:M = 3:2 (NF2 if multiple; whorls + psammoma bodies)",
           "Alzheimer: Extracellular A-beta + Intracellular hyperphosphorylated Tau | Parkinson: Intracellular alpha-synuclein Lewy bodies"
+        ],
+        "crossDisciplinaryPivot": "How do intracranial mass effect and the blood-brain barrier shape both the danger of an unchecked lumbar puncture in Histopathology and central drug delivery in Neuropharmacology?",
+        "redFlagIds": [
+          "rf-histo-benign-brain-safe"
         ]
       }
     ]
@@ -3552,6 +3699,10 @@
           "Shigella infective dose <200 bacilli (GIT only, NO gas, NO H2S)",
           "KIA/TSI: LF = Yellow/Yellow | NLF = Red slant / Yellow butt | Black = H2S (Salmonella, Proteus)",
           "E. coli IMViC = ++-- (Indole+, MR+, VP−, Citrate−)"
+        ],
+        "crossDisciplinaryPivot": "When enterohemorrhagic E. coli O157:H7 releases Shiga toxin, how does endothelial injury connect Microbiology directly to microangiopathic haemolytic anaemia and thrombocytopenia in Haematology and AKI in Chemical Pathology?",
+        "redFlagIds": [
+          "rf-mmp-loperamide-dysentery"
         ]
       },
       {
@@ -3640,6 +3791,10 @@
           "Duke Definite IE: 2 Major | 1 Major + 3 Minor | 5 Minor",
           "Sepsis-3: acute Delta-SOFA >= 2 (>10% mortality) | Septic Shock: vasopressors for MAP >= 65 AND Lactate >2 mmol/L (>40% mortality)",
           "qSOFA screen (>= 2 high risk): SBP <= 100 | GCS <15 | RR >= 22/min"
+        ],
+        "crossDisciplinaryPivot": "How do bulky friable valvular vegetations with leaflet perforation in Histopathology and Type III immune-complex Osler nodes in Immunology align with the Duke-ISCVID criteria in Microbiology?",
+        "redFlagIds": [
+          "rf-mmp-abx-before-blood-culture"
         ]
       },
       {
@@ -3727,6 +3882,11 @@
           "10-15% of S. aureus are slide-coagulase negative -> confirm with Tube Coagulase (35-37 °C x 30 min)",
           "CoNS Novobiocin: S. epidermidis = Sensitive | S. saprophyticus = Resistant",
           "MRSA = mecA -> PBP2a | DOC = Vancomycin (only 5th-gen ceftaroline/ceftobiprole work among beta-lactams)"
+        ],
+        "crossDisciplinaryPivot": "How does the mecA-encoded PBP2a alteration in MRSA dictate your exact antibiotic choice in Pharmacology between vancomycin and fifth-generation anti-MRSA cephalosporins?",
+        "redFlagIds": [
+          "rf-mmp-ftabs-cure-monitoring",
+          "rf-mmp-abx-before-blood-culture"
         ]
       },
       {
@@ -3814,6 +3974,10 @@
           "Tetanus incubation: 3-21 days | Cephalic tetanus: CN VII #1 (~2/3 generalise)",
           "Methylene Blue Anaerobic Indicator: WHITE/colourless = O2 absent (PASS) | BLUE = O2 present (FAIL)",
           "Microaerophiles (5% O2, 10% CO2): C. jejuni, H. pylori vs Obligate Anaerobes (lack SOD, catalase, peroxidase)"
+        ],
+        "crossDisciplinaryPivot": "Why does the neurotransmitter blockade of GABA and glycine by tetanospasmin demand both active-passive immunoprophylaxis at separate sites and neuromuscular pharmacology for airway spasm control?",
+        "redFlagIds": [
+          "rf-mmp-aminoglycoside-anaerobes"
         ]
       }
     ]
@@ -3935,6 +4099,10 @@
           "Size range: 20-300 nm (Smallest = Parvovirus ~20 nm | Largest = Poxvirus ~300-400 nm)",
           "Genome Exceptions: ONLY ssDNA = Parvoviridae | ONLY dsRNA = Reoviridae (Rotavirus)",
           "Heat inactivation: 60 °C x 30 min | Cold preservation: < -20 °C (-70 °C)"
+        ],
+        "crossDisciplinaryPivot": "How does the structural dependence of viruses on host ribosomes and specific viral polymerases explain why antibacterial drugs fail completely and where selective antiviral pharmacology targets instead?",
+        "redFlagIds": [
+          "rf-mmp-steroids-strongyloides"
         ]
       },
       {
@@ -4023,6 +4191,10 @@
           "Untreated AIDS mortality: 52% within 2 years, 82% within 6 years",
           "Envelope: gp120 = binding (CD4) | gp41 = fusion | RT primer = host tRNA-lys",
           "Infant HIV diagnosis (<18 mo) = HIV DNA-PCR (bypasses maternal transplacental IgG)"
+        ],
+        "crossDisciplinaryPivot": "How does efavirenz-based antiretroviral therapy in Pharmacology interact with hepatic CYP450 enzymes when an HIV-positive Nigerian patient also requires antiseizure therapy or rifampicin?",
+        "redFlagIds": [
+          "rf-mmp-hiv-elisa-infant"
         ]
       }
     ]
@@ -4146,6 +4318,10 @@
           "Hyphae Angles: Aspergillus = narrow septate 45° acute | Mucorales = broad non-septate 90°",
           "SDA acidic pH ~5.6 | Yeasts grow 24-48 h vs Moulds ~6 weeks",
           "Dermatophyte TEM: Trichophyton (All 3) | Epidermophyton (NO hair) | Microsporum (NO nails)"
+        ],
+        "crossDisciplinaryPivot": "Why does fungal ergosterol in the cell membrane — rather than bacterial peptidoglycan — serve as the selective pharmacological target for azoles and amphotericin B while leaving human cholesterol relatively spared?",
+        "redFlagIds": [
+          "rf-mmp-steroids-strongyloides"
         ]
       },
       {
@@ -4234,6 +4410,10 @@
           "Infective Dose: Shigella 10-100 | EHEC/S. Typhi/C. jejuni <1,000 | V. cholerae/NTS 10^5-10^8",
           "Invasive Stool Microscopy: >= 20 faecal WBCs + RBCs/hpf | Transport <= 1 h or Cary-Blair medium",
           "Enteric Adenovirus = Types 40 & 41 | EHEC selective plate = SMAC (colourless)"
+        ],
+        "crossDisciplinaryPivot": "In profuse Vibrio cholerae rice-water diarrhoea, how does cAMP-driven chloride and bicarbonate secretion produce a classic hyperchloraemic normal anion gap metabolic acidosis and hypokalaemia in Chemical Pathology?",
+        "redFlagIds": [
+          "rf-mmp-loperamide-dysentery"
         ]
       },
       {
@@ -4322,6 +4502,10 @@
           "Vaginal pH: Normal & VVC <= 4.5 | BV & Trichomoniasis >4.5 | Clue cells >20% (Amsel >= 3 of 4)",
           "Syphilis: VDRL/RPR = quantitative treatment monitor | FTA-ABS/TP-PA = confirmatory, positive FOR LIFE",
           "Syndromic STI drug efficacy threshold: >= 95% (ideally single oral dose)"
+        ],
+        "crossDisciplinaryPivot": "How do oncogenic HPV serotypes sixteen and eighteen in Microbiology drive cervical squamous neoplasia in Histopathology via E6 and E7 inactivation of host tumour suppressors?",
+        "redFlagIds": [
+          "rf-mmp-ftabs-cure-monitoring"
         ]
       }
     ]
@@ -4441,6 +4625,10 @@
           "Skin Penetrators: Soil Filariform (Ancylostoma, Necator, Strongyloides) | Water Cercaria (Schistosoma)",
           "Autoinfection: Strongyloides stercoralis & Enterobius vermicularis",
           "Classic Animal/Food Pairs: Dog = Echinococcus/Toxocara | Cat = Toxoplasma | Watercress = Fasciola | Crab = Paragonimus | Fish = D. latum/Clonorchis"
+        ],
+        "crossDisciplinaryPivot": "How does Diphyllobothrium latum competition in Parasitology produce megaloblastic anaemia in Haematology, while Schistosoma haematobium eggs drive bladder squamous cell carcinoma in Histopathology?",
+        "redFlagIds": [
+          "rf-mmp-steroids-strongyloides"
         ]
       },
       {
@@ -4528,6 +4716,10 @@
           "P. falciparum vs P. vivax: Pf = all RBC ages, >5% parasitaemia, accolé rings, banana gametocytes, Maurer clefts | Pv = reticulocytes, Duffy Fy(a-b-) receptor, Schüffner dots",
           "Schistosoma Matrix: S. haematobium = Terminal spine / Bulinus / Midday terminal urine | S. mansoni = Lateral spine / Biomphalaria / Stool | S. japonicum = Small knob / Oncomelania",
           "STH Ova Spotters: Trichuris = brown barrel + bipolar plugs (rectal prolapse) | Hookworm = thin clear-zone segmented egg (IDA) | Ascaris = thick mammillated egg (Löffler / bolus SBO)"
+        ],
+        "crossDisciplinaryPivot": "In a Nigerian child with severe Plasmodium falciparum cerebral malaria, how do parasite sequestration, severe haemolysis, and hypoglycaemia bridge Parasitology, Haematology, and Chemical Pathology?",
+        "redFlagIds": [
+          "rf-mmp-steroids-strongyloides"
         ]
       }
     ]
@@ -4648,6 +4840,10 @@
           "ONLY 3 HFrEF Mortality Beta-Blockers: Carvedilol, Metoprolol succinate, Bisoprolol",
           "4 HFrEF Mortality Pillars: ARNI/ACEi/ARB + Evidence-based β-Blocker + MRA + SGLT2i",
           "Loop target = NKCC2 (TAL) | Thiazide target = NCC (DCT) | Digoxin = Na+/K+-ATPase | Ivabradine = If current"
+        ],
+        "crossDisciplinaryPivot": "How do loop-diuretic-induced hypokalaemia and hypomagnesaemia in Chemical Pathology alter sodium-potassium ATPase binding to precipitate digoxin arrhythmias on the medical ward?",
+        "redFlagIds": [
+          "rf-pharm-teratogens-pregnancy"
         ]
       },
       {
@@ -4735,6 +4931,12 @@
           "HTN Stage 1: 140-159/90-99 (Thiazide 1st-line) | Stage 2: >= 160/>= 100 (2 drugs)",
           "GTN: oral F 10-20%, SL t1/2 1-4 min (adsorbs to plastic -> glass) | ISMN: oral F ~100%",
           "ACEi dry cough incidence ~15% (bradykinin) | Pregnancy-safe trio: Methyldopa, Labetalol, Nifedipine"
+        ],
+        "crossDisciplinaryPivot": "Why does ACE inhibitor blockade of kininase II link antihypertensive Pharmacology directly to bradykinin autacoid angioedema and fetal renal dysgenesis in pregnancy?",
+        "redFlagIds": [
+          "rf-pharm-nitrates-sildenafil",
+          "rf-pharm-teratogens-pregnancy",
+          "rf-pharm-beta-blocker-phaeo-vasospasm"
         ]
       },
       {
@@ -4822,6 +5024,10 @@
           "Oral Bioavailability: Ciprofloxacin ~70% | Levofloxacin ~99% | Ceftriaxone ~40% biliary elimination",
           "Anti-Pseudomonas beta-lactams: Pip-Tazo, Ceftazidime, Cefepime, Imipenem, Meropenem, Aztreonam (NOT Ertapenem!)",
           "Quinolone Targets: DNA Gyrase (Gram−) & Topoisomerase IV (Gram+) | Chelated by Ca2+/Mg2+/Al3+/Fe2+/Zn2+"
+        ],
+        "crossDisciplinaryPivot": "How do ESBL beta-lactamases and MRSA PBP2a mechanisms in Medical Microbiology dictate whether you choose aztreonam, meropenem, ceftaroline, or vancomycin under WHO AWaRe stewardship?",
+        "redFlagIds": [
+          "rf-pharm-dangerous-drug-combos"
         ]
       }
     ]
@@ -4942,6 +5148,10 @@
           "Insulin structure: A-chain 21 aa + B-chain 30 aa (t1/2 3-5 min) | C-peptide 31 aa | Glucagon 29 aa",
           "Insulin onset/duration: Ultra-short 0-15m / 3-4h | Regular 30-45m / 6-8h | NPH 1-2h / 13-18h (SC ONLY) | Glargine flat ~24h+",
           "Severe hypoglycaemia threshold: <50 mg/dL | Exenatide CI if eGFR <30 mL/min/1.73 m2"
+        ],
+        "crossDisciplinaryPivot": "How does long-term metformin therapy link Pharmacology to Haematology via Vitamin B12 malabsorption and to Chemical Pathology via lactic acidosis risk in severe CKD?",
+        "redFlagIds": [
+          "rf-pharm-succinylcholine-burns"
         ]
       },
       {
@@ -5029,6 +5239,10 @@
           "Paracetamol maximum adult dose: 4,000 mg/24 h (NAPQI antidote = N-Acetylcysteine)",
           "NSAID protein binding: 95-99% (weak acids concentrating in acidic inflamed joints)",
           "NSAID half-lives: Short 1-4 h (ibuprofen/diclofenac) | Intermediate 9-25 h (naproxen) | Long ~50 h (piroxicam)"
+        ],
+        "crossDisciplinaryPivot": "How does irreversible COX-1 acetylation by aspirin bridge Pharmacology to Haematology platelet lifespan, while NSAID prostaglandin blockade drives afferent arteriolar acute kidney injury in Chemical Pathology?",
+        "redFlagIds": [
+          "rf-pharm-aspirin-child-pud-na-blocker-jme"
         ]
       },
       {
@@ -5115,6 +5329,11 @@
           "2026 Cutoffs: Very-high-risk 2° LDL-C <55 mg/dL | Severe 1° LDL-C >= 190 | Severe Pancreatitis TG >= 1,000 mg/dL",
           "High-intensity Statin (>= 50% ↓LDL): Atorvastatin 40-80 mg or Rosuvastatin 20-40 mg | Recheck lipids 4-12 weeks",
           "Bile Acid Sequestrant drug spacing: give other drugs 1 h BEFORE or 4-6 h AFTER | Inclisiran dosing: Day 0, Mo 3, then q6 mo"
+        ],
+        "crossDisciplinaryPivot": "When a patient on high-intensity statin therapy plus gemfibrozil develops dark urine and myalgia, what Chemical Pathology enzymes and renal injury mechanism confirm rhabdomyolysis?",
+        "redFlagIds": [
+          "rf-pharm-dangerous-drug-combos",
+          "rf-pharm-teratogens-pregnancy"
         ]
       }
     ]
@@ -5235,6 +5454,10 @@
           "Potency = EC50 (lower = more potent) | Efficacy = Emax (ceiling height)",
           "Competitive Antagonist: ↑EC50, Emax UNCHANGED | Non-Competitive Antagonist: ↓Emax (insurmountable)",
           "Therapeutic Index = Toxic Dose / Therapeutic Dose (wider TI = safer drug)"
+        ],
+        "crossDisciplinaryPivot": "How does receptor downregulation during continuous beta-2 agonist therapy connect molecular Pharmacodynamics to clinical loss of bronchodilator efficacy in acute severe asthma?",
+        "redFlagIds": [
+          "rf-pharm-beta-blocker-phaeo-vasospasm"
         ]
       },
       {
@@ -5321,6 +5544,11 @@
           "Leukotriene Inhibited Steps: PLA2 (Steroids) -> 5-LOX (Zileuton) -> CysLT1 receptor (Montelukast)",
           "Avoid codeine antitussives in children <4 years | Guaifenesin onset ~30 min (requires hydration)",
           "5 Asthma Pillars: β2-agonists, ICS/steroids, M3-antimuscarinics, LT modifiers, Methylxanthines"
+        ],
+        "crossDisciplinaryPivot": "Why does starting erythromycin for a respiratory tract infection in Medical Microbiology abruptly precipitate theophylline seizures and ventricular arrhythmias in Pharmacology?",
+        "redFlagIds": [
+          "rf-pharm-dangerous-drug-combos",
+          "rf-pharm-aspirin-child-pud-na-blocker-jme"
         ]
       },
       {
@@ -5406,6 +5634,10 @@
           "Serotonin storage: >90% in GI enterochromaffin cells -> urinary 5-HIAA | ONLY 5-HT3 = ligand-gated ion channel",
           "Receptor G-proteins: H1 = Gq | H2 = Gs | H3 & H4 = Gi | Bradykinin degraded by Kininase II (ACE)",
           "CTZ & Anterior Pituitary lie OUTSIDE BBB -> Domperidone: No EPS, STILL causes hyperprolactinaemia"
+        ],
+        "crossDisciplinaryPivot": "How do IgE-independent mast-cell degranulation from rapid vancomycin and serotonin excess from carcinoid tumours connect Pharmacology directly to Immunology and Chemical Pathology 5-HIAA testing?",
+        "redFlagIds": [
+          "rf-pharm-dangerous-drug-combos"
         ]
       }
     ]
@@ -5527,6 +5759,11 @@
           "Phenytoin Toxicity: >20 nystagmus | >30 ataxia | >40 confusion | Teratogenicity: Valproate ~10.3% vs Levetiracetam ~2.8%",
           "Status Epilepticus 2nd-line (20-40 min): Levetiracetam 60 mg/kg | Valproate 40 mg/kg | Fosphenytoin 20 mg PE/kg",
           "HLA Pharmacogenomics: HLA-B*15:02 (Carbamazepine/Phenytoin SJS) | HLA-A*31:01 (Carbamazepine DRESS)"
+        ],
+        "crossDisciplinaryPivot": "How does hypoalbuminaemia in Chemical Pathology distort total serum phenytoin measurements, and why does carbamazepine jeopardise HIV viral suppression on efavirenz in Medical Microbiology?",
+        "redFlagIds": [
+          "rf-pharm-teratogens-pregnancy",
+          "rf-pharm-aspirin-child-pud-na-blocker-jme"
         ]
       },
       {
@@ -5614,6 +5851,10 @@
           "Transmission blockers: Hemicholinium (choline uptake) | Vesamicol (vesicle) | Botulinum (exocytosis) | AChEIs (breakdown)",
           "Succinylcholine duration: 5-10 min (plasma butyrylcholinesterase) | Phase I = fasciculations (NO neostigmine!)",
           "NDBD Paralysis Order: Extraocular -> Face/Limbs/Pharynx -> Diaphragm/Respiratory (Last paralysed, FIRST to recover)"
+        ],
+        "crossDisciplinaryPivot": "How does severe thermal burn denervation alter skeletal muscle nicotinic receptor expression in Histopathology so that routine succinylcholine triggers fatal hyperkalaemia in Chemical Pathology?",
+        "redFlagIds": [
+          "rf-pharm-succinylcholine-burns"
         ]
       }
     ]

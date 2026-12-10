@@ -102,10 +102,28 @@ export function fetchLecturer(id) {
   return requestJson(`/api/lecturers/${encodeURIComponent(id)}`, { timeoutMs: 8000 });
 }
 
-export function startViva({ lecturerId, slideId, difficulty, studentName }) {
+export function fetchExternalExaminers(department) {
+  const query =
+    department && department !== 'all'
+      ? `?department=${encodeURIComponent(department)}`
+      : '';
+  return requestJson(`/api/external-examiners${query}`, { timeoutMs: 10000 });
+}
+
+export function startViva({
+  lecturerId,
+  slideId,
+  difficulty,
+  studentName,
+  panelMode,
+  externalExaminerId,
+}) {
+  const body = { lecturerId, slideId, difficulty, studentName };
+  if (panelMode) body.panelMode = panelMode;
+  if (externalExaminerId) body.externalExaminerId = externalExaminerId;
   return requestJson('/api/viva/start', {
     method: 'POST',
-    body: { lecturerId, slideId, difficulty, studentName },
+    body,
     timeoutMs: 28000,
   });
 }

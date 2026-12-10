@@ -12,6 +12,7 @@ import { useVoiceViva } from './hooks/useVoiceViva.js';
 import {
   fetchHealth,
   fetchLecturers,
+  fetchExternalExaminers,
   startViva,
   debriefViva,
 } from './utils/api.js';
@@ -79,7 +80,12 @@ export default function App() {
 
   const [health, setHealth] = useState(null);
   const [lecturers, setLecturers] = useState([]);
-  const [catalogStats, setCatalogStats] = useState({ totalLecturers: 0, totalSlides: 0 });
+  const [externalExaminers, setExternalExaminers] = useState([]);
+  const [catalogStats, setCatalogStats] = useState({
+    totalLecturers: 0,
+    totalExternalExaminers: 0,
+    totalSlides: 0,
+  });
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
 
@@ -109,9 +115,10 @@ export default function App() {
     setCatalogLoading(true);
     setCatalogError('');
     try {
-      const [healthRes, catalogRes] = await Promise.allSettled([
+      const [healthRes, catalogRes, externalRes] = await Promise.allSettled([
         fetchHealth(),
         fetchLecturers(),
+        fetchExternalExaminers(),
       ]);
 
       if (healthRes.status === 'fulfilled') {
@@ -120,12 +127,34 @@ export default function App() {
 
       if (catalogRes.status === 'fulfilled') {
         const list = catalogRes.value?.lecturers || [];
+        const extList =
+          (externalRes.status === 'fulfilled' &&
+            Array.isArray(externalRes.value?.externalExaminers) &&
+            externalRes.value.externalExaminers) ||
+          (Array.isArray(catalogRes.value?.externalExaminers) &&
+            catalogRes.value.externalExaminers) ||
+          [];
+
         setLecturers(list);
+        setExternalExaminers(extList);
+
         const totalSlides =
           catalogRes.value?.stats?.totalSlides ??
           list.reduce((acc, l) => acc + (l.slides?.length || 0), 0);
+        const totalExternalExaminers =
+          catalogRes.value?.stats?.totalExternalExaminers ??
+          catalogRes.value?.externalExaminerCount ??
+          (externalRes.status === 'fulfilled'
+            ? externalRes.value?.total ?? extList.length
+            : null) ??
+          (healthRes.status === 'fulfilled'
+            ? healthRes.value?.externalExaminerCount
+            : null) ??
+          extList.length;
+
         setCatalogStats({
           totalLecturers: catalogRes.value?.stats?.totalLecturers ?? list.length,
+          totalExternalExaminers,
           totalSlides,
         });
       } else {
@@ -157,11 +186,14 @@ export default function App() {
   };
 
   const handleSummonExaminer = useCallback(
-    async ({ lecturer, slide, difficulty }) => {
+    async ({ lecturer, slide, difficulty, panelMode, externalExaminerId }) => {
       if (!lecturer || !slide) return;
       setStartingViva(true);
       setStartError('');
       voice.stopAll();
+
+      const resolvedPanelMode =
+        panelMode || (difficulty === 'normal' ? 'internal' : 'panel');
 
       try {
         const res = await startViva({
@@ -169,11 +201,27 @@ export default function App() {
           slideId: slide.id,
           difficulty,
           studentName: prefs.studentName || undefined,
+          panelMode: resolvedPanelMode,
+          externalExaminerId:
+            resolvedPanelMode === 'internal' ? undefined : externalExaminerId || undefined,
         });
+
+        const finalPanelMode =
+          res.panelMode || res.sessionState?.panelMode || resolvedPanelMode;
+        const resolvedExternal =
+          res.externalExaminer ||
+          (finalPanelMode !== 'internal'
+            ? externalExaminers.find(
+                (e) =>
+                  e.id === (res.sessionState?.externalExaminerId || externalExaminerId)
+              ) || null
+            : null);
 
         setActiveSession({
           ...res,
           lecturer: res.lecturer || lecturer,
+          externalExaminer: resolvedExternal,
+          panelMode: finalPanelMode,
           slide: res.slide || slide,
           exhibit: res.exhibit || slide.exhibit,
           difficulty,
@@ -189,7 +237,7 @@ export default function App() {
         setStartingViva(false);
       }
     },
-    [prefs.studentName, voice]
+    [prefs.studentName, voice, externalExaminers]
   );
 
   const handleRandomVivaFromFoyer = useCallback(
@@ -211,22 +259,42 @@ export default function App() {
         lecturer: randLec,
         slide: randSlide,
         difficulty,
+        panelMode: difficulty === 'normal' ? 'internal' : 'panel',
       });
     },
     [lecturers, handleSummonExaminer]
   );
 
   const handleConcludeViva = useCallback(
-    async ({ sessionState, elapsedSeconds, lecturer, slide, difficulty }) => {
+    async ({
+      sessionState,
+      elapsedSeconds,
+      lecturer,
+      slide,
+      difficulty,
+      panelMode,
+      externalExaminer,
+    }) => {
       setConcluding(true);
       voice.stopAll();
+      const resolvedPanelMode =
+        panelMode || sessionState?.panelMode || (difficulty === 'normal' ? 'internal' : 'panel');
       try {
         const report = await debriefViva({ sessionState });
         setAutopsyReport(report);
-        setAutopsyMeta({ lecturer, slide, difficulty, elapsedSeconds });
+        setAutopsyMeta({
+          lecturer,
+          slide,
+          difficulty,
+          elapsedSeconds,
+          panelMode: resolvedPanelMode,
+          externalExaminer: externalExaminer || null,
+        });
 
         recordVivaResult({
           lecturerName: lecturer?.name,
+          externalExaminerName: externalExaminer?.shortName || externalExaminer?.name || null,
+          panelMode: resolvedPanelMode,
           departmentLabel: lecturer?.departmentLabel,
           slideTitle: slide?.title,
           difficulty,
@@ -251,7 +319,14 @@ export default function App() {
           followUpQuestions: [],
           keyFormulasToMemorize: slide?.keyFormulasOrCutoffs || [],
         });
-        setAutopsyMeta({ lecturer, slide, difficulty, elapsedSeconds });
+        setAutopsyMeta({
+          lecturer,
+          slide,
+          difficulty,
+          elapsedSeconds,
+          panelMode: resolvedPanelMode,
+          externalExaminer: externalExaminer || null,
+        });
         setScreen('autopsy');
         window.scrollTo(0, 0);
       } finally {
@@ -326,6 +401,7 @@ export default function App() {
             >
               <ExaminationBoard
                 lecturers={lecturers}
+                externalExaminers={externalExaminers}
                 loading={catalogLoading}
                 error={catalogError}
                 onRetryLoad={loadCatalogAndHealth}
@@ -379,6 +455,8 @@ export default function App() {
                       lecturer: autopsyMeta.lecturer,
                       slide: autopsyMeta.slide,
                       difficulty: autopsyMeta.difficulty || 'normal',
+                      panelMode: autopsyMeta.panelMode,
+                      externalExaminerId: autopsyMeta.externalExaminer?.id,
                     });
                   }
                 }}
@@ -388,6 +466,9 @@ export default function App() {
                       lecturer: autopsyMeta.lecturer,
                       slide: autopsyMeta.slide,
                       difficulty: 'impossible',
+                      panelMode:
+                        autopsyMeta.panelMode === 'external' ? 'external' : 'panel',
+                      externalExaminerId: autopsyMeta.externalExaminer?.id,
                     });
                   }
                 }}
