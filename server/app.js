@@ -244,6 +244,8 @@ app.post('/api/viva/start', requireAccessPhrase, async (req, res, next) => {
       studentName,
       panelMode = null,
       externalExaminerId = null,
+      essayDefense = false,
+      essayId = null,
     } = body;
 
     const resolved = resolveValidatedTarget(lecturerId, slideId);
@@ -261,6 +263,8 @@ app.post('/api/viva/start', requireAccessPhrase, async (req, res, next) => {
       studentName,
       panelMode,
       externalExaminerId: typeof externalExaminerId === 'string' ? externalExaminerId : null,
+      essayDefense: Boolean(essayDefense),
+      essayId: typeof essayId === 'string' ? essayId.trim() || null : null,
       apiKey: getEffectiveGeminiKey(req),
     });
 

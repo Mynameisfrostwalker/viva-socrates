@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   RotateCcw,
@@ -23,6 +23,14 @@ const V2_EXTRA_AXIS_DEFS = [
   { key: 'classificationDiscipline', label: 'Oral Classification' },
 ];
 
+const REPORT_TABS = [
+  { id: 'corrections', label: 'Corrections' },
+  { id: 'turns', label: 'Turn-by-Turn' },
+  { id: 'breakdown', label: 'Score Breakdown' },
+];
+
+const EASE = [0.19, 1, 0.22, 1];
+
 function extractCompetencies(raw) {
   if (!raw) {
     return BASE_AXIS_DEFS.map((a) => ({ ...a, score: 50 }));
@@ -46,9 +54,41 @@ function formatExternalCleanName(raw = '') {
 }
 
 function formatPanelModeLabel(mode) {
-  if (mode === 'panel') return 'UI + Visiting External';
-  if (mode === 'external') return 'Visiting External';
+  if (mode === 'panel') return 'Panel';
+  if (mode === 'external') return 'External';
   return 'Solo UI';
+}
+
+function normalizeTextKey(str = '') {
+  return String(str)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenJaccard(a, b) {
+  const tokA = new Set(normalizeTextKey(a).split(' ').filter((w) => w.length > 2));
+  const tokB = new Set(normalizeTextKey(b).split(' ').filter((w) => w.length > 2));
+  if (tokA.size === 0 || tokB.size === 0) return 0;
+  let inter = 0;
+  tokA.forEach((w) => {
+    if (tokB.has(w)) inter += 1;
+  });
+  return inter / (tokA.size + tokB.size - inter);
+}
+
+function dedupeByText(items, getText) {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of items) {
+    const key = normalizeTextKey(getText(item));
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
 }
 
 function normalizeRedFlagAudit(rawList) {
@@ -77,14 +117,19 @@ function normalizeRedFlagAudit(rawList) {
 
 function normalizeFactMastery(report, factsNailed, factsMissed) {
   const audit = report?.factMasteryAudit;
+  const getFactLabel = (item) =>
+    typeof item === 'string' ? item : item?.fact || item?.gap || item?.text || '';
+
   if (!audit || typeof audit !== 'object') {
+    const cleanDefended = dedupeByText(factsNailed, getFactLabel);
+    const cleanMissed = dedupeByText(factsMissed, getFactLabel);
     return {
-      defendedCount: factsNailed.length,
+      defendedCount: cleanDefended.length,
       partialCount: 0,
-      missedCount: factsMissed.length,
-      defendedItems: factsNailed,
+      missedCount: cleanMissed.length,
+      defendedItems: cleanDefended,
       partialItems: [],
-      missedItems: factsMissed,
+      missedItems: cleanMissed,
       hasAudit: false,
     };
   }
@@ -101,22 +146,22 @@ function normalizeFactMastery(report, factsNailed, factsMissed) {
     ? audit.untouched
     : null;
 
-  const defendedItems = defendedArr || factsNailed;
-  const partialItems = partialArr || [];
-  const missedItems = missedArr || factsMissed;
+  const defendedItems = dedupeByText(defendedArr || factsNailed, getFactLabel);
+  const partialItems = dedupeByText(partialArr || [], getFactLabel);
+  const missedItems = dedupeByText(missedArr || factsMissed, getFactLabel);
 
   const defendedCount =
     audit.defendedCount ??
     (defendedArr
-      ? defendedArr.length
+      ? defendedItems.length
       : typeof audit.defended === 'number'
       ? audit.defended
-      : factsNailed.length);
+      : defendedItems.length);
   const partialCount =
     audit.mentionedCount ??
     audit.partialCount ??
     (partialArr
-      ? partialArr.length
+      ? partialItems.length
       : typeof audit.partial === 'number'
       ? audit.partial
       : 0);
@@ -124,10 +169,10 @@ function normalizeFactMastery(report, factsNailed, factsMissed) {
     audit.untouchedCount ??
     audit.missedCount ??
     (missedArr
-      ? missedArr.length
+      ? missedItems.length
       : typeof audit.missed === 'number'
       ? audit.missed
-      : factsMissed.length);
+      : missedItems.length);
 
   return {
     defendedCount,
@@ -138,6 +183,49 @@ function normalizeFactMastery(report, factsNailed, factsMissed) {
     missedItems,
     hasAudit: true,
   };
+}
+
+function prepareAnnotatedTurns(rawTurns) {
+  if (!Array.isArray(rawTurns)) return [];
+  const seenPivots = [];
+  const seenNotes = [];
+
+  return rawTurns.map((t, idx) => {
+    const rawNote = String(
+      t.coachingNote || t.note || t.critique || t.feedback || ''
+    ).trim();
+    const rawPivot = String(t.distinctionPivot || t.idealPivot || '').trim();
+
+    // Defensive UI guard: never display duplicate pivot copy across turns
+    let uniquePivot = rawPivot;
+    if (uniquePivot) {
+      const norm = normalizeTextKey(uniquePivot);
+      const isDup = seenPivots.some(
+        (prev) => prev.norm === norm || tokenJaccard(prev.raw, uniquePivot) >= 0.72
+      );
+      if (isDup) {
+        uniquePivot = '';
+      } else {
+        seenPivots.push({ raw: uniquePivot, norm });
+      }
+    }
+
+    let uniqueNote = rawNote;
+    if (uniqueNote) {
+      const norm = normalizeTextKey(uniqueNote);
+      const isDup = seenNotes.some((prev) => prev === norm);
+      if (!isDup) {
+        seenNotes.push(norm);
+      }
+    }
+
+    return {
+      ...t,
+      turnNum: t.turnNumber ?? t.turn ?? idx + 1,
+      displayNote: uniqueNote,
+      displayPivot: uniquePivot,
+    };
+  });
 }
 
 function VivaTrajectorySparkline({ trajectory }) {
@@ -153,11 +241,11 @@ function VivaTrajectorySparkline({ trajectory }) {
   });
 
   const width = 640;
-  const height = 156;
+  const height = 148;
   const padL = 34;
-  const padR = 84;
-  const padT = 16;
-  const padB = 26;
+  const padR = 82;
+  const padT = 14;
+  const padB = 24;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
 
@@ -187,7 +275,6 @@ function VivaTrajectorySparkline({ trajectory }) {
         aria-label="Viva ability trajectory across turns"
         className="h-auto w-full overflow-visible"
       >
-        {/* Top & Bottom Hairlines */}
         <line
           x1={padL}
           x2={width - padR}
@@ -205,7 +292,6 @@ function VivaTrajectorySparkline({ trajectory }) {
           strokeWidth="1"
         />
 
-        {/* 70% Distinction Reference Rule */}
         <line
           x1={padL}
           x2={width - padR}
@@ -225,7 +311,6 @@ function VivaTrajectorySparkline({ trajectory }) {
           70% Dist.
         </text>
 
-        {/* 50% Pass Reference Rule */}
         <line
           x1={padL}
           x2={width - padR}
@@ -245,7 +330,6 @@ function VivaTrajectorySparkline({ trajectory }) {
           50% Pass
         </text>
 
-        {/* Y-Axis Bounds */}
         <text
           x={padL - 8}
           y={y100 + 3}
@@ -277,7 +361,6 @@ function VivaTrajectorySparkline({ trajectory }) {
           0
         </text>
 
-        {/* Single-Stroke Ability Curve */}
         {points.length > 1 && (
           <path
             d={pathD}
@@ -289,7 +372,6 @@ function VivaTrajectorySparkline({ trajectory }) {
           />
         )}
 
-        {/* Turn Nodes & Turn Labels */}
         {points.map((p, idx) => {
           const cx = xFor(idx);
           const cy = yFor(p.theta);
@@ -325,7 +407,6 @@ function VivaTrajectorySparkline({ trajectory }) {
         })}
       </svg>
 
-      {/* Quiet Swiss Figure Legend */}
       <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[10px] text-ink-faint">
         <span className="inline-flex items-center gap-1.5">
           <span
@@ -367,8 +448,6 @@ function stampColor(band = '', score = 50) {
   return 'text-vermilion border-vermilion';
 }
 
-const EASE = [0.19, 1, 0.22, 1];
-
 export default function AutopsyReport({
   report,
   meta,
@@ -378,7 +457,7 @@ export default function AutopsyReport({
   onEscalateImpossible,
   onReturnBoard,
 }) {
-  const [expandedTurn, setExpandedTurn] = useState(0);
+  const [activeTab, setActiveTab] = useState('corrections');
 
   useEffect(() => {
     const t = setTimeout(() => playStampThud(soundEnabled), 340);
@@ -387,20 +466,58 @@ export default function AutopsyReport({
 
   const score = Math.round(Number(report?.overallScore ?? 0));
   const band = report?.band || 'Pass';
-  const axes = extractCompetencies(report?.competencies);
+  const axes = useMemo(() => extractCompetencies(report?.competencies), [report?.competencies]);
 
   const factsNailed = Array.isArray(report?.factsNailed) ? report.factsNailed : [];
   const factsMissed = Array.isArray(report?.factsMissed) ? report.factsMissed : [];
-  const traps = Array.isArray(report?.trapsEncountered) ? report.trapsEncountered : [];
-  const formulas = Array.isArray(report?.keyFormulasToMemorize)
-    ? report.keyFormulasToMemorize
-    : [];
-  const turns = Array.isArray(report?.annotatedTurns) ? report.annotatedTurns : [];
-  const followUps = Array.isArray(report?.followUpQuestions)
-    ? report.followUpQuestions
-    : [];
+  const traps = useMemo(
+    () =>
+      dedupeByText(
+        Array.isArray(report?.trapsEncountered) ? report.trapsEncountered : [],
+        (t) => (typeof t === 'string' ? t : t?.trap || t?.description || '')
+      ),
+    [report?.trapsEncountered]
+  );
+  const formulas = useMemo(
+    () =>
+      dedupeByText(
+        Array.isArray(report?.keyFormulasToMemorize) ? report.keyFormulasToMemorize : [],
+        (f) => String(f || '')
+      ),
+    [report?.keyFormulasToMemorize]
+  );
+  const turns = useMemo(
+    () => prepareAnnotatedTurns(report?.annotatedTurns),
+    [report?.annotatedTurns]
+  );
+  const followUps = useMemo(
+    () =>
+      dedupeByText(
+        Array.isArray(report?.followUpQuestions) ? report.followUpQuestions : [],
+        (q) => String(q || '')
+      ),
+    [report?.followUpQuestions]
+  );
 
-  // Additive v2 fields with clean fallback for v1 payloads
+  // Pick most actionable turn open by default in Turn-by-Turn
+  const defaultOpenTurnIdx = useMemo(() => {
+    if (!turns.length) return -1;
+    const priorityIdx = turns.findIndex(
+      (t) =>
+        Boolean(t.redFlagId || t.redFlag) ||
+        ['wrong_direction', 'dont_know', 'begs_for_answer', 'partial'].includes(t.assessment)
+    );
+    return priorityIdx >= 0 ? priorityIdx : 0;
+  }, [turns]);
+
+  const [expandedTurn, setExpandedTurn] = useState(defaultOpenTurnIdx);
+  const [expandAllTurns, setExpandAllTurns] = useState(false);
+
+  useEffect(() => {
+    setExpandedTurn(defaultOpenTurnIdx);
+    setExpandAllTurns(false);
+  }, [defaultOpenTurnIdx]);
+
   const resolvedPanelMode =
     report?.panelDeliberation?.panelMode ||
     report?.meta?.panelMode ||
@@ -423,11 +540,10 @@ export default function AutopsyReport({
     Boolean(externalDelib && (internalDelib || report?.verdict));
   const isSoloExternal = resolvedPanelMode === 'external' && Boolean(externalDelib);
 
-  const hasRedFlagAuditField =
-    Array.isArray(report?.redFlagsAudit) ||
-    report?.meta?.algorithmVersion === '2.0' ||
-    Number.isFinite(report?.meta?.redFlagsTriggeredCount);
-  const redFlagsAudit = normalizeRedFlagAudit(report?.redFlagsAudit);
+  const redFlagsAudit = useMemo(
+    () => normalizeRedFlagAudit(report?.redFlagsAudit),
+    [report?.redFlagsAudit]
+  );
   const scoreCapNotice =
     report?.meta?.scoreCapApplied ||
     redFlagsAudit.find((r) => r.scoreCapApplied)?.scoreCapApplied ||
@@ -436,7 +552,11 @@ export default function AutopsyReport({
   const trajectory = Array.isArray(report?.vivaArcTrajectory)
     ? report.vivaArcTrajectory
     : [];
-  const factMastery = normalizeFactMastery(report, factsNailed, factsMissed);
+  const factMastery = useMemo(
+    () => normalizeFactMastery(report, factsNailed, factsMissed),
+    [report, factsNailed, factsMissed]
+  );
+
   const externalDisplayName =
     formatExternalCleanName(
       externalDelib?.name ||
@@ -449,6 +569,36 @@ export default function AutopsyReport({
     report?.meta?.externalInstitution ||
     meta?.externalExaminer?.institution ||
     null;
+
+  const primaryVerdict = isSoloExternal
+    ? externalDelib?.remark || report?.verdict || ''
+    : report?.verdict || '';
+
+  const examinerLine = useMemo(() => {
+    const parts = [];
+    if (resolvedPanelMode === 'external' && externalDisplayName) {
+      parts.push(`${externalDisplayName} (External)`);
+    } else if (resolvedPanelMode === 'panel' && externalDisplayName) {
+      parts.push(`${meta?.lecturer?.name || 'UI Chair'} + ${externalDisplayName}`);
+    } else if (meta?.lecturer?.name) {
+      parts.push(meta.lecturer.name);
+    }
+    const diffLabel = (meta?.difficulty || 'normal').replace(/^./, (c) => c.toUpperCase());
+    parts.push(diffLabel);
+    parts.push(formatPanelModeLabel(resolvedPanelMode));
+    if (studentName && studentName.trim()) {
+      parts.push(studentName.trim());
+    }
+    return parts.join(' · ');
+  }, [
+    resolvedPanelMode,
+    externalDisplayName,
+    meta?.lecturer?.name,
+    meta?.difficulty,
+    studentName,
+  ]);
+
+  const correctionsCount = factMastery.missedItems.length + redFlagsAudit.length;
 
   const handleExportTxt = () => {
     const lines = [
@@ -469,8 +619,8 @@ export default function AutopsyReport({
       `Composite Score: ${score}/100 · Band: ${band}`,
       ...(scoreCapNotice ? [`Safety Score Cap: ${scoreCapNotice}`] : []),
       '',
-      isSoloExternal ? "VISITING EXTERNAL EXAMINER'S VERDICT:" : 'EXAMINER VERDICT:',
-      isSoloExternal ? externalDelib?.remark || report?.verdict || '' : report?.verdict || '',
+      'EXAMINER VERDICT:',
+      primaryVerdict,
       ...(hasDualDeliberation
         ? [
             '',
@@ -484,157 +634,98 @@ export default function AutopsyReport({
             ...(consensusNote ? [`  Consensus: ${consensusNote}`] : []),
           ]
         : []),
-      ...(hasRedFlagAuditField
-        ? [
-            '',
-            'CLINICAL SAFETY & RED-FLAG AUDIT:',
-            ...(redFlagsAudit.length === 0
-              ? ['  [OK] Clinical Safety Clear — Zero patient-killer traps triggered']
-              : redFlagsAudit.map(
-                  (rf) =>
-                    `  [!] ${rf.label} (${rf.severity.toUpperCase()}${
-                      rf.turnNum !== null ? `, Turn ${rf.turnNum}` : ''
-                    }) — ${rf.recovered ? 'Recovered' : 'Unrecovered (Score Cap Applied)'}${
-                      rf.correctionNote ? `\n      Correction: ${rf.correctionNote}` : ''
-                    }`
-                )),
-          ]
-        : []),
+      '',
+      'CLINICAL SAFETY AUDIT:',
+      ...(redFlagsAudit.length === 0
+        ? ['  [OK] Zero clinical safety errors']
+        : redFlagsAudit.map(
+            (rf) =>
+              `  [!] ${rf.label} (${rf.severity.toUpperCase()}${
+                rf.turnNum !== null ? `, Turn ${rf.turnNum}` : ''
+              }) — ${rf.recovered ? 'Recovered' : 'Unrecovered (Score Cap Applied)'}${
+                rf.correctionNote ? `\n      Safe Protocol: ${rf.correctionNote}` : ''
+              }`
+          )),
       '',
       'COMPETENCY PROFILE:',
       ...axes.map((a) => `  - ${a.label}: ${a.score}%`),
       '',
-      `FACT MASTERY SUMMARY: Defended ${factMastery.defendedCount} · Partially Mentioned ${factMastery.partialCount} · Exposed Gaps ${factMastery.missedCount}`,
+      `FACT MASTERY: Defended ${factMastery.defendedCount} · Partial ${factMastery.partialCount} · Missed ${factMastery.missedCount}`,
       '',
-      'FACTS DEFENDED:',
-      ...(factsNailed.length
-        ? factsNailed.map((f) => `  [+] ${typeof f === 'string' ? f : f.fact || f.text || ''}`)
-        : ['  (None recorded)']),
-      '',
-      'EXPOSED GAPS & UNSEALED MODEL ANSWERS:',
-      ...(factsMissed.length
-        ? factsMissed.map((m) =>
+      'MISSED CONCEPTS & MODEL ANSWERS:',
+      ...(factMastery.missedItems.length
+        ? factMastery.missedItems.map((m) =>
             typeof m === 'string'
               ? `  [!] ${m}`
               : `  [!] ${m.fact || m.gap || ''}\n      Model Answer: ${m.modelAnswer || ''}\n      Slide: ${m.slideCitation || ''}`
           )
-        : ['  (No major gaps recorded)']),
+        : ['  (No missed core concepts)']),
       '',
-      'KEY FORMULAS & CUTOFFS:',
-      ...formulas.map((f) => `  * ${f}`),
-      '',
-      'NEXT STUDY QUESTIONS:',
-      ...followUps.map((q, i) => `  ${i + 1}. ${q}`),
+      'CONCEPTS DEFENDED:',
+      ...(factMastery.defendedItems.length
+        ? factMastery.defendedItems.map(
+            (f) => `  [+] ${typeof f === 'string' ? f : f.fact || f.text || ''}`
+          )
+        : ['  (None recorded)']),
+      ...(turns.length
+        ? [
+            '',
+            'TURN-BY-TURN REVIEW:',
+            ...turns.flatMap((t) => [
+              `  Turn ${t.turnNum} [${t.activeSpeaker === 'external' ? 'External' : 'UI'}] — ${t.moveLabel || t.move || ''}`,
+              `    Q: ${t.examinerQuestion || ''}`,
+              `    A: ${t.studentAnswer || ''}`,
+              ...(t.displayNote ? [`    Note: ${t.displayNote}`] : []),
+              ...(t.displayPivot ? [`    Distinction Pivot: ${t.displayPivot}`] : []),
+            ]),
+          ]
+        : []),
+      ...(formulas.length
+        ? ['', 'KEY FORMULAS & CUTOFFS:', ...formulas.map((f) => `  * ${f}`)]
+        : []),
+      ...(followUps.length
+        ? ['', 'FOLLOW-UP STUDY QUESTIONS:', ...followUps.map((q, i) => `  ${i + 1}. ${q}`)]
+        : []),
     ];
 
     const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `viva-marking-sheet-${meta?.slide?.id || 'report'}-${score}.txt`;
+    a.download = `viva-docket-${meta?.slide?.id || 'report'}-${score}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-paper text-ink pb-24">
-      <div className="mx-auto max-w-[1160px] px-5 pt-10 sm:px-8 lg:px-12 lg:pt-14">
-        {/* PRINTED UNIVERSITY MARK SHEET MASTHEAD */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-3 font-mono text-[11px] tracking-[0.1em] uppercase">
-          <span className="text-ink-muted">
-            University of Ibadan · MB II Clinical Examination Mark Sheet
-          </span>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-ink-faint">
-              Panel: {formatPanelModeLabel(resolvedPanelMode)}
-            </span>
-            <span className="text-ink/25">·</span>
-            <span
-              className={
-                meta?.difficulty === 'impossible'
-                  ? 'font-semibold text-vermilion'
-                  : 'text-ink-muted'
-              }
-            >
-              Mode: {(meta?.difficulty || 'normal').toUpperCase()}
-            </span>
-          </div>
-        </div>
+      <div className="mx-auto max-w-[1040px] px-5 pt-8 sm:px-8 lg:px-12 lg:pt-12">
+        {/* COMPACT EDITORIAL HEADER (ALWAYS VISIBLE) */}
+        <header className="pb-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-3xl leading-[1.02] tracking-[-0.025em] text-ink sm:text-[2.65rem]">
+                {meta?.slide?.title || 'Oral Examination Debrief'}
+              </h1>
+              <p className="mt-2 font-mono text-xs text-ink-muted">{examinerLine}</p>
+            </div>
 
-        {/* HERO SCORE & STAMP ROW */}
-        <section className="grid grid-cols-1 items-end gap-10 border-b border-ink/15 py-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-              {meta?.lecturer?.departmentLabel || 'MB II Oral Viva'}
-            </p>
-            <h1 className="mt-2 font-display text-4xl leading-[0.98] tracking-[-0.025em] text-ink sm:text-5xl">
-              {meta?.slide?.title || 'Oral Examination Debrief'}
-            </h1>
-
-            <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-2.5 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                  Candidate
-                </dt>
-                <dd className="mt-0.5 font-medium text-ink">
-                  {studentName || 'MB II Candidate'}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                  {resolvedPanelMode === 'external'
-                    ? 'UI Slide Author'
-                    : externalDisplayName
-                    ? 'Internal Chair (UI)'
-                    : 'Presiding Examiner'}
-                </dt>
-                <dd className="mt-0.5 font-medium text-ink">
-                  {meta?.lecturer?.name}
-                </dd>
-              </div>
-              {externalDisplayName && (
-                <div className="sm:col-span-2">
-                  <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                    {resolvedPanelMode === 'external'
-                      ? 'Presiding External Examiner'
-                      : 'Visiting External Examiner'}
-                  </dt>
-                  <dd className="mt-0.5 text-ink">
-                    <span className="font-medium">{externalDisplayName}</span>
-                    {externalInstitution && (
-                      <span className="text-ink-muted"> · {externalInstitution}</span>
-                    )}
-                  </dd>
-                </div>
-              )}
-              <div className="sm:col-span-2">
-                <dt className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                  Lecture Deck
-                </dt>
-                <dd className="mt-0.5 font-mono text-xs text-ink-muted">
-                  {meta?.slide?.sourceFile || meta?.slide?.block}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="border-t border-ink/15 pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
-            <div className="flex flex-wrap items-end justify-between gap-6 lg:justify-end">
+            <div className="flex shrink-0 items-end gap-5">
               <div>
                 <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
                   Composite Mark
                 </div>
-                <div className="mt-1 font-display text-7xl leading-none tabular-nums text-ink sm:text-[5.25rem]">
+                <div className="mt-1 font-display text-6xl leading-none tabular-nums text-ink sm:text-[4.5rem]">
                   {score}
-                  <span className="text-3xl text-ink-faint"> / 100</span>
+                  <span className="text-2xl text-ink-faint"> / 100</span>
                 </div>
               </div>
 
               <motion.div
-                initial={{ scale: 1.5, opacity: 0, rotate: -10 }}
+                initial={{ scale: 1.4, opacity: 0, rotate: -10 }}
                 animate={{ scale: 1, opacity: 1, rotate: -3 }}
-                transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 20 }}
-                className={`exam-stamp px-4 py-2 font-mono text-xs font-semibold ${stampColor(
+                transition={{ delay: 0.18, type: 'spring', stiffness: 260, damping: 20 }}
+                className={`exam-stamp px-3.5 py-1.5 font-mono text-[11px] font-semibold ${stampColor(
                   band,
                   score
                 )}`}
@@ -642,337 +733,163 @@ export default function AutopsyReport({
                 {band}
               </motion.div>
             </div>
-
-            {scoreCapNotice && (
-              <div className="mt-4 border-l-2 border-vermilion pl-3 font-mono text-[11px] leading-snug text-vermilion">
-                {scoreCapNotice}
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* JOINT PANEL DELIBERATION (DUAL EXAMINERS) OR SINGLE EXAMINER VERDICT */}
-        {hasDualDeliberation ? (
-          <section className="border-b border-ink/15 py-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-                Joint Panel Deliberation
-              </div>
-              {consensusNote && (
-                <div className="font-mono text-[11px] text-ink-muted">
-                  {consensusNote}
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-ink/15">
-              {/* Internal UI Examiner Signed Remark */}
-              <div className="lg:pr-8">
-                <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                  Internal Examiner · University of Ibadan
-                </div>
-                <blockquote className="mt-3 border-l-2 border-ink pl-5 font-editorial text-xl italic leading-[1.45] text-ink">
-                  &ldquo;{internalDelib?.remark || report?.verdict}&rdquo;
-                </blockquote>
-                <div className="mt-3 pl-5 font-mono text-[11px] text-ink-muted">
-                  — {internalDelib?.name || meta?.lecturer?.name}
-                  {internalDelib?.title
-                    ? ` · ${internalDelib.title}`
-                    : meta?.lecturer?.hallRoom
-                    ? ` (${meta.lecturer.hallRoom})`
-                    : ''}
-                </div>
-              </div>
-
-              {/* Visiting External Examiner Signed Remark */}
-              <div className="border-t border-ink/15 pt-8 lg:border-t-0 lg:pt-0 lg:pl-8">
-                <div className="font-mono text-[10px] tracking-[0.12em] text-vermilion uppercase">
-                  Visiting External Examiner
-                </div>
-                <blockquote className="mt-3 border-l-2 border-vermilion pl-5 font-editorial text-xl italic leading-[1.45] text-ink">
-                  &ldquo;{externalDelib?.remark}&rdquo;
-                </blockquote>
-                <div className="mt-3 pl-5 font-mono text-[11px] text-ink-muted">
-                  — {externalDisplayName || externalDelib?.name}
-                  {externalInstitution ? ` · ${externalInstitution}` : ''}
-                </div>
-              </div>
-            </div>
-          </section>
-        ) : isSoloExternal ? (
-          <section className="border-b border-ink/15 py-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div className="font-mono text-[10px] tracking-[0.14em] text-vermilion uppercase">
-                Visiting External Examiner&apos;s Verdict
-              </div>
-              {consensusNote && (
-                <div className="font-mono text-[11px] text-ink-muted">
-                  {consensusNote}
-                </div>
-              )}
-            </div>
-            <blockquote className="mt-4 max-w-4xl border-l-2 border-vermilion pl-6 font-editorial text-2xl italic leading-[1.45] text-ink sm:text-[1.7rem]">
-              &ldquo;{externalDelib.remark || report?.verdict}&rdquo;
-            </blockquote>
-            <div className="mt-4 pl-6 font-mono text-[11px] text-ink-faint">
-              — {externalDisplayName || externalDelib.name}
-              {externalInstitution ? ` (${externalInstitution})` : ''}
-            </div>
-          </section>
-        ) : (
-          report?.verdict && (
-            <section className="border-b border-ink/15 py-10">
-              <div className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-                Examiner&apos;s Verbatim Verdict
-              </div>
-              <blockquote className="mt-4 max-w-4xl border-l-2 border-ink pl-6 font-editorial text-2xl italic leading-[1.45] text-ink sm:text-[1.7rem]">
-                &ldquo;{report.verdict}&rdquo;
-              </blockquote>
-              <div className="mt-4 pl-6 font-mono text-[11px] text-ink-faint">
-                — {meta?.lecturer?.name} ({meta?.lecturer?.hallRoom})
-              </div>
-            </section>
-          )
-        )}
-
-        {/* CLINICAL SAFETY & RED-FLAG AUDIT */}
-        {hasRedFlagAuditField && (
-          <section className="border-b border-ink/15 py-10">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-                  Patient-Killer Gate
-                </p>
-                <h2 className="mt-1 font-display text-3xl text-ink">
-                  Clinical Safety &amp; Red-Flag Audit
-                </h2>
-              </div>
-              <span
-                className={`font-mono text-xs tabular-nums ${
-                  redFlagsAudit.length === 0 ? 'text-sage' : 'text-vermilion'
-                }`}
-              >
-                {redFlagsAudit.length === 0
-                  ? '0 traps triggered'
-                  : `${redFlagsAudit.length} ${
-                      redFlagsAudit.length === 1 ? 'trap' : 'traps'
-                    } triggered`}
-              </span>
-            </div>
-
-            {redFlagsAudit.length === 0 ? (
-              <div className="mt-5 border-l-2 border-sage pl-4 py-1 text-sm font-medium text-sage">
-                Clinical Safety Clear — Zero patient-killer traps triggered
-              </div>
-            ) : (
-              <div className="mt-6 space-y-6">
-                {redFlagsAudit.map((rf) => (
-                  <div key={rf.id} className="border-l-2 border-vermilion pl-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] tracking-[0.1em] uppercase">
-                      <span className="text-ink-faint">
-                        {rf.turnNum !== null ? `Turn ${rf.turnNum} · ` : ''}
-                        {rf.severity} safety trap
-                      </span>
-                      <span
-                        className={
-                          rf.recovered
-                            ? 'font-medium text-sage'
-                            : 'font-semibold text-vermilion'
-                        }
-                      >
-                        {rf.recovered
-                          ? 'Recovered'
-                          : 'Unrecovered — Score Cap Applied'}
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5 font-display text-2xl leading-snug text-ink">
-                      {rf.label}
-                    </div>
-
-                    {rf.correctionNote && (
-                      <p className="mt-2 text-sm leading-relaxed text-ink">
-                        <span className="font-mono text-[10px] font-semibold tracking-[0.1em] text-ink uppercase">
-                          Safe Protocol:{' '}
-                        </span>
-                        {rf.correctionNote}
-                      </p>
-                    )}
-
-                    {rf.scoreCapApplied && (
-                      <p className="mt-1.5 font-mono text-[11px] text-vermilion">
-                        {rf.scoreCapApplied}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* VIVA TRAJECTORY SPARKLINE (SINGLE-STROKE SWISS CHART) */}
-        {trajectory.length > 0 && (
-          <section className="grid grid-cols-1 gap-8 border-b border-ink/15 py-10 lg:grid-cols-12">
-            <div className="lg:col-span-4">
-              <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-                Adaptive Arc
-              </p>
-              <h2 className="mt-1 font-display text-3xl text-ink">
-                Viva Trajectory
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                Turn-by-turn ability estimate (&theta;) plotted against Nigerian MB II
-                Pass (50%) and Distinction (70%) thresholds across examiner seats.
-              </p>
-            </div>
-            <div className="lg:col-span-8">
-              <VivaTrajectorySparkline trajectory={trajectory} />
-            </div>
-          </section>
-        )}
-
-        {/* SWISS HORIZONTAL COMPETENCY BAR CHART */}
-        <section className="grid grid-cols-1 gap-12 border-b border-ink/15 py-12 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-ink-faint uppercase">
-              Marking Rubric
-            </p>
-            <h2 className="mt-1 font-display text-3xl text-ink">
-              {axes.length > 5 ? 'Competency Breakdown' : 'Five-Axis Breakdown'}
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Scored against your spoken defence, mechanistic reasoning, clinical
-              safety, and poise under cross-examination.
-            </p>
           </div>
 
-          <div className="space-y-5 lg:col-span-8">
-            {axes.map((a) => (
-              <div key={a.key}>
-                <div className="flex items-baseline justify-between gap-4">
-                  <span className="text-sm font-medium text-ink">{a.label}</span>
-                  <span className="font-mono text-xs font-medium tabular-nums text-ink">
-                    {a.score}%
-                  </span>
-                </div>
-                <div className="mt-2 h-2 w-full bg-paper-alt">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${a.score}%` }}
-                    transition={{ duration: 0.7, ease: EASE }}
-                    className={`h-full ${
-                      a.score >= 70
-                        ? 'bg-sage'
-                        : a.score >= 50
-                        ? 'bg-ink'
-                        : 'bg-vermilion'
-                    }`}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* TWO-COLUMN AUDIT: FACTS DEFENDED / PARTIALLY MENTIONED VS EXPOSED GAPS */}
-        <section className="border-b border-ink/15 py-12">
-          {factMastery.hasAudit && (
-            <div className="mb-8 flex flex-wrap items-baseline gap-x-6 gap-y-2 border-b border-ink/15 pb-3 font-mono text-[11px] tracking-[0.08em] uppercase tabular-nums">
-              <span className="text-ink-faint">Slide Fact Audit</span>
-              <span className="text-sage">
-                Defended: {factMastery.defendedCount}
-              </span>
-              <span className="text-ink-muted">
-                Partially Mentioned: {factMastery.partialCount}
-              </span>
-              <span className="text-vermilion">
-                Exposed Gaps: {factMastery.missedCount}
-              </span>
+          {scoreCapNotice && (
+            <div className="mt-5 border-l-2 border-vermilion pl-3.5 font-mono text-xs leading-snug text-vermilion">
+              {scoreCapNotice}
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-            {/* Column 1: Facts Defended (+ Partially Mentioned if present) */}
-            <div>
-              <div className="flex items-baseline justify-between border-b border-ink/15 pb-3">
-                <h2 className="font-display text-3xl text-ink">Facts Defended</h2>
-                <span className="font-mono text-xs tabular-nums text-sage">
-                  {factMastery.defendedItems.length} verified
-                </span>
-              </div>
+          {primaryVerdict && (
+            <blockquote className="mt-6 max-w-3xl border-l-2 border-ink pl-5 font-editorial text-lg italic leading-[1.45] text-ink sm:text-xl">
+              &ldquo;{primaryVerdict}&rdquo;
+            </blockquote>
+          )}
 
-              {factMastery.defendedItems.length > 0 ? (
-                <ul className="mt-6 space-y-5">
-                  {factMastery.defendedItems.map((item, idx) => {
-                    const isStr = typeof item === 'string';
-                    return (
-                      <li key={idx} className="border-l-2 border-sage pl-4">
-                        <p className="text-sm leading-relaxed text-ink">
-                          {isStr ? item : item.fact || item.text || ''}
-                        </p>
-                        {!isStr && item.evidence && (
-                          <p className="mt-1 font-mono text-[11px] text-sage">
-                            Evidence: {item.evidence}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+          {/* Crisp Top Action Bar */}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                playExamBell(meta?.difficulty || 'normal', soundEnabled);
+                onReExamine();
+              }}
+              className="inline-flex items-center gap-2 bg-ink px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-vermilion"
+            >
+              <RotateCcw className="h-4 w-4" />
+              <span>Re-Examine</span>
+            </button>
+
+            {meta?.difficulty !== 'impossible' && (
+              <button
+                type="button"
+                onClick={() => {
+                  playExamBell('impossible', soundEnabled);
+                  onEscalateImpossible();
+                }}
+                className="inline-flex items-center gap-2 bg-vermilion px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-vermilion-dark"
+              >
+                <Flame className="h-4 w-4" />
+                <span>Try Impossible</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onReturnBoard}
+              className="ml-1 inline-flex items-center gap-1.5 border-b border-ink/35 pb-0.5 text-sm font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Back to Board</span>
+            </button>
+          </div>
+        </header>
+
+        {/* CLEAN 3-TAB BAR */}
+        <div
+          role="tablist"
+          aria-label="Correction sheet sections"
+          className="flex flex-wrap items-center gap-x-8 gap-y-2 border-b border-ink/15"
+        >
+          {REPORT_TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            const badge =
+              tab.id === 'corrections' && correctionsCount > 0
+                ? correctionsCount
+                : tab.id === 'turns' && turns.length > 0
+                ? turns.length
+                : null;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className={`-mb-px border-b-2 pb-3 text-sm transition-colors ${
+                  active
+                    ? 'border-ink font-medium text-ink'
+                    : 'border-transparent text-ink-muted hover:text-ink'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {badge !== null && (
+                  <span className="ml-1.5 font-mono text-[11px] tabular-nums text-ink-faint">
+                    {badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* TAB 1: CORRECTIONS (DEFAULT — ACTIONABLE STUDY PRIORITIES) */}
+        {activeTab === 'corrections' && (
+          <div className="mt-8 max-w-3xl space-y-10">
+            {/* Clinical Safety Status */}
+            <section>
+              {redFlagsAudit.length === 0 ? (
+                <div className="border-l-2 border-sage pl-4 py-1 text-sm font-medium text-sage">
+                  Zero clinical safety errors
+                </div>
               ) : (
-                <p className="mt-6 font-editorial text-base italic text-ink-muted">
-                  No core slide facts were fully defended aloud during this sitting.
-                </p>
-              )}
-
-              {factMastery.partialItems.length > 0 && (
-                <div className="mt-8 border-t border-ink/15 pt-6">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="font-display text-2xl text-ink">
-                      Partially Mentioned
-                    </h3>
-                    <span className="font-mono text-xs tabular-nums text-ink-muted">
-                      {factMastery.partialItems.length} partial
+                <div className="space-y-5">
+                  <div className="flex items-baseline justify-between border-b border-ink/15 pb-2.5">
+                    <h2 className="font-display text-2xl text-vermilion">
+                      Clinical Safety Alerts
+                    </h2>
+                    <span className="font-mono text-xs tabular-nums text-vermilion">
+                      {redFlagsAudit.length} triggered
                     </span>
                   </div>
-                  <ul className="mt-4 space-y-4">
-                    {factMastery.partialItems.map((item, idx) => {
-                      const isStr = typeof item === 'string';
-                      return (
-                        <li key={idx} className="border-l-2 border-ink/35 pl-4">
-                          <p className="text-sm font-medium leading-relaxed text-ink">
-                            {isStr ? item : item.fact || item.text || ''}
-                          </p>
-                          {!isStr && item.modelAnswer && (
-                            <p className="mt-1.5 font-editorial text-[14px] leading-relaxed text-ink-muted">
-                              <span className="font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase">
-                                Complete Anchor:{' '}
-                              </span>
-                              {item.modelAnswer}
-                            </p>
-                          )}
-                          {!isStr && item.slideCitation && (
-                            <div className="mt-1 font-mono text-[10px] text-ink-faint">
-                              Slide: {item.slideCitation}
-                            </div>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+
+                  {redFlagsAudit.map((rf, idx) => (
+                    <div
+                      key={`${rf.id}-${rf.turnNum ?? idx}-${idx}`}
+                      className="border-l-2 border-vermilion pl-4"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] tracking-[0.08em] uppercase">
+                        <span className="text-ink-faint">
+                          {rf.turnNum !== null ? `Turn ${rf.turnNum} · ` : ''}
+                          {rf.severity} safety trap
+                        </span>
+                        <span
+                          className={
+                            rf.recovered
+                              ? 'font-medium text-sage'
+                              : 'font-semibold text-vermilion'
+                          }
+                        >
+                          {rf.recovered ? 'Recovered' : 'Unrecovered — Score Cap'}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-display text-2xl leading-snug text-ink">
+                        {rf.label}
+                      </div>
+                      {rf.correctionNote && (
+                        <p className="mt-2 text-sm leading-relaxed text-ink">
+                          <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-ink uppercase">
+                            Safe Protocol:{' '}
+                          </span>
+                          {rf.correctionNote}
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* Column 2: Exposed Gaps & Unsealed Model Answers */}
-            <div>
-              <div className="flex items-baseline justify-between border-b border-ink/15 pb-3">
+            {/* Missed Concepts & Model Answers */}
+            <section>
+              <div className="flex items-baseline justify-between border-b border-ink/15 pb-2.5">
                 <h2 className="font-display text-3xl text-ink">
-                  Exposed Gaps &amp; Model Answers
+                  Missed Concepts &amp; Model Answers
                 </h2>
                 <span className="font-mono text-xs tabular-nums text-vermilion">
-                  {factMastery.missedItems.length} unsealed
+                  {factMastery.missedItems.length}{' '}
+                  {factMastery.missedItems.length === 1 ? 'gap' : 'gaps'}
                 </span>
               </div>
 
@@ -982,19 +899,19 @@ export default function AutopsyReport({
                     const isStr = typeof item === 'string';
                     return (
                       <div key={idx} className="border-l-2 border-vermilion pl-4">
-                        <div className="text-sm font-semibold text-ink">
+                        <div className="text-[15px] font-semibold leading-snug text-ink">
                           {isStr ? item : item.fact || item.gap || 'Missed clinical concept'}
                         </div>
                         {!isStr && item.modelAnswer && (
                           <p className="mt-2 font-editorial text-[15px] leading-relaxed text-ink-muted">
-                            <span className="font-mono text-[10px] font-medium tracking-[0.1em] text-ink uppercase">
+                            <span className="font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase">
                               Model Answer:{' '}
                             </span>
                             {item.modelAnswer}
                           </p>
                         )}
                         {!isStr && item.slideCitation && (
-                          <div className="mt-1.5 font-mono text-[10px] text-ink-faint">
+                          <div className="mt-1.5 font-mono text-[11px] text-ink-faint">
                             Slide: {item.slideCitation}
                           </div>
                         )}
@@ -1003,28 +920,60 @@ export default function AutopsyReport({
                   })}
                 </div>
               ) : (
-                <p className="mt-6 font-editorial text-base italic text-sage">
-                  No core slide concepts were left unaddressed.
+                <p className="mt-5 font-editorial text-base italic text-sage">
+                  No core slide concepts were missed in this sitting.
                 </p>
               )}
-            </div>
-          </div>
-        </section>
 
-        {/* DISTINCTION TRAPS + KEY FORMULAS & CUTOFFS */}
-        {(traps.length > 0 || formulas.length > 0) && (
-          <section className="grid grid-cols-1 gap-12 border-b border-ink/15 py-12 lg:grid-cols-2">
+              {/* Partially Mentioned (subtle, only if present) */}
+              {factMastery.partialItems.length > 0 && (
+                <div className="mt-8 border-t border-ink/15 pt-6">
+                  <div className="flex items-baseline justify-between">
+                    <h3 className="font-display text-2xl text-ink">
+                      Partially Mentioned
+                    </h3>
+                    <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      {factMastery.partialItems.length}
+                    </span>
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    {factMastery.partialItems.map((item, idx) => {
+                      const isStr = typeof item === 'string';
+                      return (
+                        <div key={idx} className="border-l-2 border-ink/35 pl-4">
+                          <div className="text-sm font-medium leading-snug text-ink">
+                            {isStr ? item : item.fact || item.text || ''}
+                          </div>
+                          {!isStr && item.modelAnswer && (
+                            <p className="mt-1.5 font-editorial text-sm leading-relaxed text-ink-muted">
+                              {item.modelAnswer}
+                            </p>
+                          )}
+                          {!isStr && item.slideCitation && (
+                            <div className="mt-1 font-mono text-[10px] text-ink-faint">
+                              Slide: {item.slideCitation}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Distinction Traps (only if present) */}
             {traps.length > 0 && (
-              <div>
-                <h2 className="border-b border-ink/15 pb-3 font-display text-3xl text-ink">
-                  Distinction Traps Encountered
+              <section>
+                <h2 className="border-b border-ink/15 pb-2.5 font-display text-3xl text-ink">
+                  Distinction Traps
                 </h2>
-                <ul className="mt-6 divide-y divide-ink/10">
+                <ul className="mt-4 divide-y divide-ink/10">
                   {traps.map((t, idx) => {
                     const isStr = typeof t === 'string';
                     const status = isStr ? '' : (t.status || '').toLowerCase();
                     return (
-                      <li key={idx} className="py-4 first:pt-0">
+                      <li key={idx} className="py-4 first:pt-2">
                         <div className="flex items-baseline justify-between gap-3">
                           <span className="text-sm font-medium text-ink">
                             {isStr ? t : t.trap || t.description || ''}
@@ -1052,15 +1001,16 @@ export default function AutopsyReport({
                     );
                   })}
                 </ul>
-              </div>
+              </section>
             )}
 
+            {/* Key Formulas & Cutoffs (only if present) */}
             {formulas.length > 0 && (
-              <div>
-                <h2 className="border-b border-ink/15 pb-3 font-display text-3xl text-ink">
+              <section>
+                <h2 className="border-b border-ink/15 pb-2.5 font-display text-3xl text-ink">
                   Key Formulas &amp; Cutoffs
                 </h2>
-                <ul className="mt-6 space-y-3">
+                <ul className="mt-5 space-y-2.5">
                   {formulas.map((f, idx) => (
                     <li
                       key={idx}
@@ -1070,186 +1020,315 @@ export default function AutopsyReport({
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             )}
-          </section>
+          </div>
         )}
 
-        {/* TURN-BY-TURN SOCRATIC DISSECTION */}
-        {turns.length > 0 && (
-          <section className="border-b border-ink/15 py-12">
-            <div className="flex items-baseline justify-between pb-6">
-              <h2 className="font-display text-3xl text-ink">
-                Turn-by-Turn Socratic Dissection
-              </h2>
-              <span className="font-mono text-xs tabular-nums text-ink-faint">
-                {turns.length} exchanges
-              </span>
-            </div>
-
-            <div className="divide-y divide-ink/15 border-y border-ink/15">
-              {turns.map((t, idx) => {
-                const open = expandedTurn === idx;
-                return (
-                  <div key={idx}>
+        {/* TAB 2: TURN-BY-TURN SOCRATIC REPLAY */}
+        {activeTab === 'turns' && (
+          <div className="mt-8 max-w-3xl">
+            {turns.length === 0 ? (
+              <p className="py-10 font-editorial text-lg italic text-ink-muted">
+                No spoken exchanges were recorded before grading.
+              </p>
+            ) : (
+              <>
+                <div className="flex items-baseline justify-between pb-4">
+                  <span className="font-mono text-xs tabular-nums text-ink-faint">
+                    {turns.length} {turns.length === 1 ? 'exchange' : 'exchanges'}
+                  </span>
+                  {turns.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => setExpandedTurn(open ? -1 : idx)}
-                      aria-expanded={open}
-                      className="flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-paper-alt/65 sm:px-2"
+                      onClick={() => setExpandAllTurns((v) => !v)}
+                      className="border-b border-ink/30 pb-0.5 font-mono text-[11px] text-ink-muted transition-colors hover:border-ink hover:text-ink"
                     >
-                      <div className="flex min-w-0 items-baseline gap-4">
-                        <span className="shrink-0 font-mono text-xs tabular-nums text-ink-faint">
-                          {String(t.turnNumber ?? t.turn ?? idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="truncate font-editorial text-lg text-ink">
-                          {t.examinerQuestion || t.question || 'Examiner prompt'}
-                        </span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        {t.activeSpeaker && (
-                          <span
-                            className={`hidden font-mono text-[10px] tracking-[0.08em] uppercase md:inline ${
-                              t.activeSpeaker === 'external'
-                                ? 'text-vermilion'
-                                : 'text-ink-faint'
-                            }`}
-                          >
-                            {t.activeSpeaker === 'external' ? 'External' : 'UI'}
-                          </span>
-                        )}
-                        {(t.redFlagId || t.redFlag) && (
-                          <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-vermilion uppercase">
-                            Red Flag
-                          </span>
-                        )}
-                        {(t.moveLabel || t.move) && (
-                          <span className="hidden font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase sm:inline">
-                            {t.moveLabel || t.move}
-                          </span>
-                        )}
-                        {open ? (
-                          <ChevronUp className="h-4 w-4 text-ink-muted" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-ink-faint" />
-                        )}
-                      </div>
+                      {expandAllTurns ? 'Collapse all' : 'Expand all'}
                     </button>
+                  )}
+                </div>
 
-                    {open && (
-                      <div className="space-y-4 bg-paper-alt/55 px-4 py-5 sm:pl-12">
-                        {t.examinerQuestion && (
-                          <div>
-                            <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                              Examiner Question
-                            </div>
-                            <p className="mt-1 font-editorial text-lg text-ink">
-                              &ldquo;{t.examinerQuestion}&rdquo;
-                            </p>
+                <div className="divide-y divide-ink/15 border-y border-ink/15">
+                  {turns.map((t, idx) => {
+                    const isOpen = expandAllTurns || expandedTurn === idx;
+                    const isExt = t.activeSpeaker === 'external';
+                    return (
+                      <div key={idx}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (expandAllTurns) {
+                              setExpandAllTurns(false);
+                              setExpandedTurn(idx);
+                            } else {
+                              setExpandedTurn(isOpen ? -1 : idx);
+                            }
+                          }}
+                          aria-expanded={isOpen}
+                          className="flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors hover:bg-paper-alt/55 sm:px-2"
+                        >
+                          <div className="flex min-w-0 items-baseline gap-3.5">
+                            <span className="shrink-0 font-mono text-xs tabular-nums text-ink-faint">
+                              {String(t.turnNum).padStart(2, '0')}
+                            </span>
+                            <span className="truncate font-editorial text-lg text-ink">
+                              {t.examinerQuestion || t.question || 'Examiner prompt'}
+                            </span>
                           </div>
-                        )}
-                        {t.studentAnswer && (
-                          <div>
-                            <div className="font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase">
-                              Your Response
-                            </div>
-                            <p className="mt-1 text-sm leading-relaxed text-ink">
-                              {t.studentAnswer}
-                            </p>
+
+                          <div className="flex shrink-0 items-center gap-3">
+                            {t.activeSpeaker && (
+                              <span
+                                className={`font-mono text-[10px] tracking-[0.08em] uppercase ${
+                                  isExt ? 'text-vermilion' : 'text-ink-faint'
+                                }`}
+                              >
+                                {isExt ? 'External' : 'UI'}
+                              </span>
+                            )}
+                            {(t.redFlagId || t.redFlag) && (
+                              <span className="font-mono text-[10px] font-semibold tracking-[0.08em] text-vermilion uppercase">
+                                Red Flag
+                              </span>
+                            )}
+                            {(t.moveLabel || t.move) && (
+                              <span className="hidden font-mono text-[10px] tracking-[0.08em] text-ink-faint uppercase sm:inline">
+                                {t.moveLabel || t.move}
+                              </span>
+                            )}
+                            {isOpen ? (
+                              <ChevronUp className="h-4 w-4 text-ink-muted" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 text-ink-faint" />
+                            )}
                           </div>
-                        )}
-                        {(t.note || t.critique || t.feedback) && (
-                          <p className="border-l-2 border-ink pl-3 text-sm leading-relaxed text-ink-muted">
-                            <strong className="font-mono text-[10px] uppercase text-ink">
-                              Margin Note:{' '}
-                            </strong>
-                            {t.note || t.critique || t.feedback}
-                          </p>
-                        )}
-                        {t.idealPivot && (
-                          <p className="border-l-2 border-sage pl-3 text-sm leading-relaxed text-ink">
-                            <strong className="font-mono text-[10px] uppercase text-sage">
-                              Distinction Pivot:{' '}
-                            </strong>
-                            {t.idealPivot}
-                          </p>
+                        </button>
+
+                        {isOpen && (
+                          <div className="space-y-4 bg-paper-alt/55 px-4 py-5 sm:pl-11">
+                            {t.examinerQuestion && (
+                              <div>
+                                <div className="font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase">
+                                  {isExt
+                                    ? `${t.speakerName || externalDisplayName || 'External'} (External)`
+                                    : t.speakerName || meta?.lecturer?.name || 'Examiner'}
+                                </div>
+                                <p className="mt-1 font-editorial text-lg leading-relaxed text-ink">
+                                  &ldquo;{t.examinerQuestion}&rdquo;
+                                </p>
+                              </div>
+                            )}
+
+                            {t.studentAnswer && (
+                              <div>
+                                <div className="font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase">
+                                  Your Response
+                                </div>
+                                <p className="mt-1 text-sm leading-relaxed text-ink">
+                                  {t.studentAnswer}
+                                </p>
+                              </div>
+                            )}
+
+                            {t.displayNote && (
+                              <p className="border-l-2 border-ink pl-3.5 text-sm leading-relaxed text-ink-muted">
+                                <strong className="font-mono text-[10px] tracking-[0.08em] text-ink uppercase">
+                                  Coaching Note:{' '}
+                                </strong>
+                                {t.displayNote}
+                              </p>
+                            )}
+
+                            {t.displayPivot && (
+                              <p className="border-l-2 border-sage pl-3.5 text-sm leading-relaxed text-ink">
+                                <strong className="font-mono text-[10px] tracking-[0.08em] text-sage uppercase">
+                                  Distinction Pivot:{' '}
+                                </strong>
+                                {t.displayPivot}
+                              </p>
+                            )}
+                          </div>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* NEXT STUDY QUESTIONS */}
-        {followUps.length > 0 && (
-          <section className="border-b border-ink/15 py-12">
-            <h2 className="font-display text-3xl text-ink">Next Study Questions</h2>
-            <ol className="mt-6 space-y-3 pl-5">
-              {followUps.map((q, idx) => (
-                <li
-                  key={idx}
-                  className="list-decimal pl-2 font-editorial text-lg leading-relaxed text-ink"
-                >
-                  {q}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-
-        {/* CRISP ACTION BAR */}
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                playExamBell(meta?.difficulty || 'normal', soundEnabled);
-                onReExamine();
-              }}
-              className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-vermilion"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Re-Examine This Slide</span>
-            </button>
-
-            {meta?.difficulty !== 'impossible' && (
-              <button
-                type="button"
-                onClick={() => {
-                  playExamBell('impossible', soundEnabled);
-                  onEscalateImpossible();
-                }}
-                className="inline-flex items-center gap-2 bg-vermilion px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-vermilion-dark"
-              >
-                <Flame className="h-4 w-4" />
-                <span>Attempt in Impossible</span>
-              </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
+        )}
 
-          <div className="flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={handleExportTxt}
-              className="inline-flex items-center gap-2 border border-ink/25 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink"
-            >
-              <Download className="h-4 w-4" />
-              <span>Download Transcript (.txt)</span>
-            </button>
+        {/* TAB 3: SCORE BREAKDOWN (SUMMATIVE ANALYTICS & EXPORT) */}
+        {activeTab === 'breakdown' && (
+          <div className="mt-8 space-y-12">
+            {/* Joint Panel Deliberation (only in Dual Panel mode) */}
+            {hasDualDeliberation && (
+              <section className="border-b border-ink/15 pb-10">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 className="font-display text-3xl text-ink">
+                    Joint Panel Deliberation
+                  </h2>
+                  {consensusNote && (
+                    <span className="font-mono text-xs text-ink-muted">
+                      {consensusNote}
+                    </span>
+                  )}
+                </div>
 
-            <button
-              type="button"
-              onClick={onReturnBoard}
-              className="inline-flex items-center gap-1.5 border-b border-ink/40 pb-0.5 text-sm font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Board</span>
-            </button>
+                <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-0 lg:divide-x lg:divide-ink/15">
+                  <div className="lg:pr-8">
+                    <div className="font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase">
+                      Internal Chair · UI
+                    </div>
+                    <blockquote className="mt-3 border-l-2 border-ink pl-4 font-editorial text-lg italic leading-relaxed text-ink">
+                      &ldquo;{internalDelib?.remark || report?.verdict}&rdquo;
+                    </blockquote>
+                    <div className="mt-2.5 pl-4 font-mono text-[11px] text-ink-muted">
+                      — {internalDelib?.name || meta?.lecturer?.name}
+                    </div>
+                  </div>
+
+                  <div className="border-t border-ink/15 pt-8 lg:border-t-0 lg:pt-0 lg:pl-8">
+                    <div className="font-mono text-[10px] tracking-[0.1em] text-vermilion uppercase">
+                      Visiting External
+                    </div>
+                    <blockquote className="mt-3 border-l-2 border-vermilion pl-4 font-editorial text-lg italic leading-relaxed text-ink">
+                      &ldquo;{externalDelib?.remark}&rdquo;
+                    </blockquote>
+                    <div className="mt-2.5 pl-4 font-mono text-[11px] text-ink-muted">
+                      — {externalDisplayName || externalDelib?.name}
+                      {externalInstitution ? ` · ${externalInstitution}` : ''}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Competency Horizontal Bars */}
+            <section className="grid grid-cols-1 gap-8 border-b border-ink/15 pb-10 lg:grid-cols-12">
+              <div className="lg:col-span-4">
+                <h2 className="font-display text-3xl text-ink">Competencies</h2>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  Scored across recall, mechanistic depth, clinical reasoning, safety, and
+                  poise under cross-examination.
+                </p>
+              </div>
+              <div className="space-y-4 lg:col-span-8">
+                {axes.map((a) => (
+                  <div key={a.key}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-sm font-medium text-ink">{a.label}</span>
+                      <span className="font-mono text-xs font-medium tabular-nums text-ink">
+                        {a.score}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full bg-paper-alt">
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${a.score}%` }}
+                        transition={{ duration: 0.65, ease: EASE }}
+                        className={`h-full ${
+                          a.score >= 70
+                            ? 'bg-sage'
+                            : a.score >= 50
+                            ? 'bg-ink'
+                            : 'bg-vermilion'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Viva Trajectory Sparkline */}
+            {trajectory.length > 0 && (
+              <section className="grid grid-cols-1 gap-8 border-b border-ink/15 pb-10 lg:grid-cols-12">
+                <div className="lg:col-span-4">
+                  <h2 className="font-display text-3xl text-ink">Viva Trajectory</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                    Turn-by-turn standing against MB II Pass (50%) and Distinction (70%)
+                    thresholds.
+                  </p>
+                </div>
+                <div className="lg:col-span-8">
+                  <VivaTrajectorySparkline trajectory={trajectory} />
+                </div>
+              </section>
+            )}
+
+            {/* Concepts Defended */}
+            <section className="max-w-3xl border-b border-ink/15 pb-10">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <h2 className="font-display text-3xl text-ink">Concepts Defended</h2>
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                  <span className="text-sage">{factMastery.defendedCount} defended</span>
+                  {factMastery.partialCount > 0 && (
+                    <> · {factMastery.partialCount} partial</>
+                  )}{' '}
+                  ·{' '}
+                  <span className="text-vermilion">{factMastery.missedCount} missed</span>
+                </span>
+              </div>
+
+              {factMastery.defendedItems.length > 0 ? (
+                <ul className="mt-5 space-y-4">
+                  {factMastery.defendedItems.map((item, idx) => {
+                    const isStr = typeof item === 'string';
+                    return (
+                      <li key={idx} className="border-l-2 border-sage pl-4">
+                        <p className="text-sm leading-relaxed text-ink">
+                          {isStr ? item : item.fact || item.text || ''}
+                        </p>
+                        {!isStr && item.evidence && (
+                          <p className="mt-1 font-mono text-[11px] text-sage">
+                            Evidence: {item.evidence}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-4 font-editorial text-base italic text-ink-muted">
+                  No core slide concepts were fully defended aloud in this sitting.
+                </p>
+              )}
+            </section>
+
+            {/* Follow-Up Study Questions */}
+            {followUps.length > 0 && (
+              <section className="max-w-3xl border-b border-ink/15 pb-10">
+                <h2 className="font-display text-3xl text-ink">
+                  Follow-Up Study Questions
+                </h2>
+                <ol className="mt-5 space-y-3 pl-5">
+                  {followUps.map((q, idx) => (
+                    <li
+                      key={idx}
+                      className="list-decimal pl-2 font-editorial text-lg leading-relaxed text-ink"
+                    >
+                      {q}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+
+            {/* Export Docket Action */}
+            <div>
+              <button
+                type="button"
+                onClick={handleExportTxt}
+                className="inline-flex items-center gap-2 border border-ink/25 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink"
+              >
+                <Download className="h-4 w-4" />
+                <span>Export Docket (.txt)</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

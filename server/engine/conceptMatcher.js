@@ -136,7 +136,7 @@ const INSPECTION_DESCRIPTORS = [
 ];
 
 const slideIndexCache = new Map();
-const MAX_CACHE_ENTRIES = 160;
+const MAX_CACHE_ENTRIES = 256;
 
 export function normalizeMedicalText(text) {
   if (!text) return '';
@@ -890,7 +890,11 @@ export function accumulateFactEvidence(
     }
   }
 
-  const defendedSet = new Set(existingCoveredIndices || []);
+  const defendedSet = new Set(
+    (existingCoveredIndices || [])
+      .map((n) => Number(n))
+      .filter((n) => Number.isInteger(n) && n >= 0 && n < slideIndex.N)
+  );
   const partialSet = new Set();
 
   // Direct single-turn defended facts (non-contradictory)

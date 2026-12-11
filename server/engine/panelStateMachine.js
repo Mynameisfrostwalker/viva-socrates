@@ -98,6 +98,8 @@ export function computeThetaUpdate({
   hasClassificationStructure = false,
   redFlagRecoveredThisTurn = false,
   redFlagTriggered = null,
+  vagueAdrRejected = false,
+  bluffOutcome = null,
   wordCount = 0,
   responseTimeSec = null,
   difficulty = 'normal',
@@ -122,6 +124,14 @@ export function computeThetaUpdate({
   if (redFlagTriggered) {
     delta -= redFlagTriggered.severity === 'fatal' ? 30 : 18;
   }
+  if (vagueAdrRejected) {
+    delta -= 8;
+  }
+  if (bluffOutcome === 'caught') {
+    delta += 10;
+  } else if (bluffOutcome === 'trapped') {
+    delta -= 12;
+  }
 
   const targetScore = clamp(base + delta, 0, 100);
   const t = Math.max(1, Number(turnNumber) || 1);
@@ -133,6 +143,9 @@ export function computeThetaUpdate({
   let nextTheta = clamp(safePrevTheta + alpha * (targetScore - safePrevTheta), 0, 100);
   if (redFlagRecoveredThisTurn && !redFlagTriggered) {
     nextTheta = clamp(nextTheta + 4, 0, 100);
+  }
+  if (bluffOutcome === 'caught' && !redFlagTriggered) {
+    nextTheta = clamp(nextTheta + 5, 0, 100);
   }
 
   return {
@@ -152,7 +165,7 @@ export function computeBorderlineStatus({
 }) {
   const flags = Array.isArray(redFlagsTriggered) ? redFlagsTriggered : [];
   const fatalFlags = flags.filter((f) => f?.severity === 'fatal');
-  const unrecoveredFatal = fatalFlags.filter((f) => f.status !== 'recovered').length;
+  const unrecoveredFatal = fatalFlags.filter((f) => f.status !== 'recovered' && !f.recovered).length;
 
   if (thetaEstimate < 45 || unrecoveredFatal >= 1) {
     return 'fail_risk';
@@ -305,7 +318,7 @@ export function evaluateEarlyMasteryClosure({
   if (!hasEnteredPhase3) return false;
 
   const unrecoveredFatal = (redFlagsTriggered || []).filter(
-    (f) => f?.severity === 'fatal' && f.status !== 'recovered'
+    (f) => f?.severity === 'fatal' && f.status !== 'recovered' && !f.recovered
   ).length;
   if (unrecoveredFatal > 0) return false;
 

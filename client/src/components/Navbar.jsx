@@ -19,10 +19,10 @@ export default function Navbar({
     <header
       className={`sticky top-0 z-40 transition-colors duration-300 ${
         isImpossible
-          ? 'border-t-2 border-t-vermilion-bright border-b border-b-paper/15 bg-chamber/95 text-paper backdrop-blur-sm'
+          ? 'border-t-2 border-t-vermilion-bright border-b border-b-paper/15 bg-chamber text-paper'
           : inChamber
-          ? 'border-b border-paper/15 bg-chamber/95 text-paper backdrop-blur-sm'
-          : 'border-b border-ink/15 bg-paper/95 text-ink backdrop-blur-sm'
+          ? 'border-b border-paper/15 bg-chamber text-paper'
+          : 'border-b border-ink/15 bg-paper text-ink'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-2 px-4 sm:px-8 lg:px-12">
@@ -46,19 +46,19 @@ export default function Navbar({
 
         {/* Right: Clean Editorial Links + Sound Toggle + Single Primary Action */}
         <nav aria-label="Primary navigation" className="flex shrink-0 items-center gap-3.5 sm:gap-7">
-          <button
-            type="button"
-            onClick={() => onNavigate('foyer')}
-            className={`hidden whitespace-nowrap py-1 text-sm transition-colors sm:inline-block ${
-              screen === 'foyer'
-                ? 'border-b border-ink font-medium text-ink'
-                : inChamber
-                ? 'text-paper/65 hover:text-paper'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            Overview
-          </button>
+          {!inChamber && (
+            <button
+              type="button"
+              onClick={() => onNavigate('foyer')}
+              className={`hidden whitespace-nowrap py-1 text-sm transition-colors sm:inline-block ${
+                screen === 'foyer'
+                  ? 'border-b border-ink font-medium text-ink'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              Overview
+            </button>
+          )}
 
           <button
             type="button"
@@ -131,15 +131,11 @@ export default function Navbar({
             >
               Start Viva
             </button>
-          ) : canInstallPWA ? (
+          ) : !inChamber && canInstallPWA ? (
             <button
               type="button"
               onClick={onInstallPWA}
-              className={`hidden items-center gap-1.5 px-3.5 py-2 text-xs font-medium transition-colors sm:inline-flex ${
-                inChamber
-                  ? 'bg-paper text-ink hover:bg-paper-alt'
-                  : 'bg-ink text-paper hover:bg-vermilion'
-              }`}
+              className="hidden items-center gap-1.5 bg-ink px-3.5 py-2 text-xs font-medium text-paper transition-colors hover:bg-vermilion sm:inline-flex"
             >
               <Download className="h-3.5 w-3.5" />
               Install App

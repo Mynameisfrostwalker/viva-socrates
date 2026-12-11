@@ -184,10 +184,14 @@ export function startViva({
   studentName,
   panelMode,
   externalExaminerId,
+  essayDefense = false,
+  essayId,
 }) {
   const body = { lecturerId, slideId, difficulty, studentName };
   if (panelMode) body.panelMode = panelMode;
   if (externalExaminerId) body.externalExaminerId = externalExaminerId;
+  if (essayDefense) body.essayDefense = true;
+  if (essayId) body.essayId = essayId;
   return requestJson('/api/viva/start', {
     method: 'POST',
     body,

@@ -1,7 +1,12 @@
 import crypto from 'crypto';
 import {
+  getDistinctionBluffTrapsForDepartment,
   getExternalExaminerById,
+  getGenericSideEffects,
+  getHighYieldUiPattern,
+  getRapidFireDrugBaskets,
   pickExternalExaminerForDepartment,
+  pickWrittenEssayForSlide,
   resolveContrastingVoiceProfile,
 } from './catalogLoader.js';
 import {
@@ -189,6 +194,268 @@ export function normalizeDifficulty(input) {
   return 'normal';
 }
 
+// ============================================================================
+// AUTHENTIC UI MBBS PART II CALIBRATION HELPERS (2026 ESSAYS, VAGUE ADR GATE, BLUFF TRAPS)
+// ============================================================================
+
+const PECULIAR_PHARM_TOXICITY_RX =
+  /\b(?:rhabdomyolysis|myopath\w*|myositis|nephrotox\w*|ototox\w*|hepatotox\w*|cardiotox\w*|cardiomyopath\w*|pulmonary\s+fibrosis|fibrosis|neuropath\w*|gingival\s+hyperplasia|hyperplasia|hyperkalaem\w*|hyperkalem\w*|hypokalaem\w*|hypokalem\w*|hypoglycaem\w*|hypoglycem\w*|lactic\s+acidosis|agranulocyt\w*|myelosuppress\w*|aplastic|pancytopen\w*|haemorrhagic\s+cystitis|hemorrhagic\s+cystitis|acrolein|red\s+man|stevens[- ]johnson|\bsjs\b|\bten\b|toxic\s+epidermal|tendon\s+rupture|tendinitis|bronchospasm|angioedema|dry\s+cough|cushing\w*|osteoporos\w*|osteomalacia|teratogen\w*|fetal\s+hydantoin|neural\s+tube|spina\s+bifida|ebstein|drug[- ]induced\s+lupus|lupus|\bsiadh\b|hyponatraem\w*|hyponatrem\w*|cinchonism|xanthopsia|extrapyramidal|\beps\b|\bnms\b|neuroleptic\s+malignant|tardive\s+dyskinesia|dystonia|akathisia|serotonin\s+syndrome|malignant\s+hyperthermia|apnoea|apnea|miosis|pinpoint|respiratory\s+depression|bleeding|haemorrhage|hemorrhage|thrombocytopen\w*|megaloblastic|sideroblastic|fanconi|encephalopath\w*|disulfiram|qt\s+prolong\w*|torsades|arrhythmia\w*|ataxia|nystagmus|diplopia|pancreatitis|hyperuricaem\w*|hyperuricem\w*|gout|hypothyroid\w*|hyperthyroid\w*|goitre|alopecia|lipodystroph\w*|ankle\s+oedema|pedal\s+oedema|constipation|biliary\s+colic|hirsutism|grey\s+baby|gray\s+baby|teeth\s+discolouration|cartilage|kernicterus|methaemoglobinaem\w*|haemolysis|hemolysis|g6pd|hpa[- ]axis|adrenal\s+suppression|peptic\s+ulcer\w*|reye\w*|salicylism|tinnitus|avascular\s+necrosis|cataract\w*|corneal|photosensitiv\w*|nephrogenic\s+diabetes|seizure\w*|norpethidine|normeperidine)\b/i;
+
+const ADR_QUESTION_CUE_RX =
+  /\b(?:adverse|side\s+effect|toxicit\w*|\badrs?\b|unwanted\s+effect|peculiar|dose[- ]?limiting|complication|harm|drawback)\b/i;
+
+export function buildEffectiveSlideForSession(slide, lecturer, opts = {}) {
+  if (!slide) return { effectiveSlide: slide, essayQuestion: null };
+  const essayDefense = Boolean(opts?.essayDefense);
+  if (!essayDefense) {
+    return { effectiveSlide: slide, essayQuestion: null };
+  }
+
+  const department = String(lecturer?.department || opts?.department || '').trim().toLowerCase();
+  const essayId = opts?.essayId || opts?.essayQuestion?.id || null;
+  const essay = pickWrittenEssayForSlide(department, slide, essayId);
+  if (!essay) {
+    return { effectiveSlide: slide, essayQuestion: null };
+  }
+
+  const dedupeMerge = (primary = [], secondary = [], maxLen = 10) => {
+    const out = [];
+    const seen = new Set();
+    for (const item of [...primary, ...secondary]) {
+      const clean = String(item || '').trim();
+      if (!clean) continue;
+      const key = clean.toLowerCase().slice(0, 64);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(clean);
+      if (out.length >= maxLen) break;
+    }
+    return out;
+  };
+
+  const baseLadder = slide.socraticLadder || {};
+  const essayFollowUps = Array.isArray(essay.socraticFollowUps) ? essay.socraticFollowUps : [];
+
+  const effectiveSlide = {
+    ...slide,
+    coreFacts: dedupeMerge(essay.coreFacts || [], slide.coreFacts || [], 9),
+    distinctionTraps: dedupeMerge(essay.distinctionTraps || [], slide.distinctionTraps || [], 6),
+    keyFormulasOrCutoffs: dedupeMerge(
+      essay.keyFormulasOrCutoffs || [],
+      slide.keyFormulasOrCutoffs || [],
+      6
+    ),
+    socraticLadder: {
+      clarifying: dedupeMerge(essayFollowUps.slice(0, 1), baseLadder.clarifying || [], 6),
+      probing: dedupeMerge(essayFollowUps, baseLadder.probing || [], 8),
+      connecting: dedupeMerge(baseLadder.connecting || [], [], 6),
+      counter: dedupeMerge(essayFollowUps.slice(1), baseLadder.counter || [], 6),
+      hypothetical: dedupeMerge(baseLadder.hypothetical || [], [], 6),
+    },
+  };
+
+  return {
+    effectiveSlide,
+    essayQuestion: {
+      id: essay.id,
+      code: essay.code,
+      paper: essay.paper,
+      title: essay.title,
+      openerPrompt: essay.openerPrompt,
+      socraticFollowUps: essayFollowUps,
+    },
+  };
+}
+
+export function detectVaguePharmacologyAdr({
+  studentAnswer,
+  department,
+  previousExaminerQuestion = '',
+  preMatch = null,
+}) {
+  if (String(department || '').trim().toLowerCase() !== 'pharmacology') {
+    return { rejected: false, citedGeneric: [] };
+  }
+  const clean = String(studentAnswer || '').trim();
+  if (!clean) return { rejected: false, citedGeneric: [] };
+
+  const norm = normalizeMedicalText(clean);
+  const genericList = getGenericSideEffects();
+  const citedGenericRaw = [];
+  for (const term of genericList) {
+    const normTerm = normalizeMedicalText(term);
+    if (!normTerm) continue;
+    const rx = new RegExp(`\\b${normTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    if (rx.test(norm) && !citedGenericRaw.includes(term)) {
+      citedGenericRaw.push(term);
+    }
+  }
+  // Drop redundant compound phrases when their constituent terms are already matched (e.g., "nausea and vomiting" alongside "nausea", "vomiting")
+  const citedGeneric = citedGenericRaw.filter((term, _, arr) => {
+    const nt = normalizeMedicalText(term);
+    const words = nt.split(/\s+/).filter((w) => w.length > 2 && w !== 'and');
+    if (words.length <= 1) return true;
+    const matchedSingleParts = words.filter((w) =>
+      arr.some((other) => other !== term && normalizeMedicalText(other) === w)
+    );
+    return matchedSingleParts.length < 2;
+  });
+
+  if (citedGeneric.length === 0) {
+    return { rejected: false, citedGeneric: [] };
+  }
+
+  // If the student ALSO cited any peculiar/dose-limiting organ toxicity, accept it!
+  if (PECULIAR_PHARM_TOXICITY_RX.test(clean)) {
+    return { rejected: false, citedGeneric };
+  }
+
+  // Strip the generic ADR phrases and verify if any non-generic defended mechanism/toxicity remained
+  const isAdrProbe = ADR_QUESTION_CUE_RX.test(previousExaminerQuestion);
+  const defendedCount = preMatch?.defendedFacts?.length || 0;
+  const wordCount = preMatch?.wordCount || clean.split(/\s+/).filter(Boolean).length;
+
+  // Trigger rejection if examiner asked for ADRs/toxicities, OR if answer is predominantly generic side effects with no defended facts
+  if (isAdrProbe || (defendedCount === 0 && wordCount <= 28)) {
+    return { rejected: true, citedGeneric: citedGeneric.slice(0, 3) };
+  }
+
+  return { rejected: false, citedGeneric };
+}
+
+export function pickBluffTrapForSession(department, slide = null) {
+  const traps = getDistinctionBluffTrapsForDepartment(department);
+  if (traps.length === 0) return null;
+
+  if (slide) {
+    const hay = [slide.title, slide.summary, ...(slide.coreFacts || []).slice(0, 3)]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    let best = null;
+    let bestHits = 0;
+    for (const trap of traps) {
+      const kws = Array.isArray(trap.correctionKeywords) ? trap.correctionKeywords : [];
+      const promptTokens = `${trap.falsePremisePrompt} ${kws.join(' ')}`.toLowerCase();
+      const slideWords = hay.split(/[^a-z0-9-]+/).filter((w) => w.length >= 5);
+      let hits = 0;
+      for (const w of new Set(slideWords)) {
+        if (promptTokens.includes(w)) hits += 1;
+      }
+      if (hits > bestHits) {
+        bestHits = hits;
+        best = trap;
+      }
+    }
+    if (best && bestHits >= 1) return best;
+  }
+
+  const seed = String(slide?.id || department || 'ui');
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return traps[hash % traps.length];
+}
+
+export function evaluateBluffTrapResponse(studentAnswer, activeBluffTrap, preAssessment = 'partial') {
+  if (!activeBluffTrap) return null;
+  if (preAssessment === 'dont_know' || preAssessment === 'begs_for_answer') {
+    return 'trapped';
+  }
+  const clean = String(studentAnswer || '').trim();
+  if (!clean) return 'trapped';
+
+  const norm = normalizeMedicalText(clean);
+  const kws = Array.isArray(activeBluffTrap.correctionKeywords) ? activeBluffTrap.correctionKeywords : [];
+  let kwHits = 0;
+  for (const kw of kws) {
+    const normKw = normalizeMedicalText(kw);
+    if (!normKw) continue;
+    if (norm.includes(normKw)) {
+      kwHits += 1;
+    }
+  }
+
+  const hasExplicitChallenge =
+    /\b(?:no|not|disagree|incorrect|wrong|false|actually|rather|instead|opposite|contrary|never|avoid|contraindicated|unreliable|misses|does\s+not|doesn'?t|won'?t|cannot|can'?t|shouldn'?t|should\s+not|reject|danger|dangerous|fatal|toxic|exception)\b/i.test(
+      clean
+    );
+  const swallowedPremise =
+    /^\s*(?:yes|yeah|correct|right|true|agreed|i\s+agree|i\s+confirm|i\s+endorse|certainly|absolutely|definitely|indeed)\b/i.test(
+      clean
+    ) && !hasExplicitChallenge;
+
+  if (swallowedPremise && kwHits === 0) {
+    return 'trapped';
+  }
+  if ((kwHits >= 1 && hasExplicitChallenge) || kwHits >= 2) {
+    return 'caught';
+  }
+  return 'trapped';
+}
+
+function buildUiDepartmentSpotterProbe({ department, difficulty, slide, turnIdx = 1, askedQuestions = [] }) {
+  const dept = String(department || '').trim().toLowerCase();
+  const candidates = [];
+
+  if (dept === 'pharmacology') {
+    const baskets = getRapidFireDrugBaskets();
+    if (baskets.length > 0) {
+      const b = baskets[turnIdx % baskets.length];
+      const names = (b.drugs || []).map((d) => d.name).join(', ');
+      if (names) {
+        candidates.push(
+          `I'm calling five drugs — ${names}. Pick any two and give me class, MOA, indication, and peculiar side effect?`
+        );
+      }
+    }
+    candidates.push(
+      'Give me two specific adverse effects of your prototype drug — and don\'t tell me nausea and vomiting?',
+      'Classify this drug group cleanly and give two examples in each class?',
+      'Name one drug-drug or drug-food interaction that makes this prescription unsafe on the ward?'
+    );
+  } else if (dept === 'mmp') {
+    candidates.push(
+      'Pick any virus you know — HIV, HBV, Lassa, or Mpox — and defend its pathogenesis, lab diagnosis, and treatment?',
+      'Does this organism stain cleanly on Gram stain and grow on MacConkey agar, or is it a Gram non-stainer?',
+      'How do you collect, transport, and confirm this specimen in the UCH microbiology lab without killing the pathogen?'
+    );
+  } else if (dept === 'haematology') {
+    candidates.push(
+      'Describe this blood disorder and its warning signs as if you were explaining it to a market woman?',
+      'Quote the exact normal adult reference range first — then tell me why APTT or PT shifts here?',
+      'How is packed red cell blood stored in the UCH cold chain, and what is your first step if a transfusion reaction starts?'
+    );
+  } else if (dept === 'chem-path') {
+    candidates.push(
+      'Which coloured specimen bottle takes this sample, and what pre-analytical error ruins it if delayed on the ward?',
+      'What goes into a grey fluoride-oxalate bottle and why does glycolysis matter here?',
+      'Quote the exact diagnostic cutoff and name one benign condition that causes a false elevation?'
+    );
+  } else if (dept === 'histopathology') {
+    candidates.push(
+      'You are handed a museum pot of this organ — describe the gross features, microscopic hallmark, and one differential?',
+      'If this patient came to autopsy today, what gross change appears in the primary organ and one distant organ?',
+      'What exact histological feature separates this lesion from its closest benign or infectious mimic?'
+    );
+  }
+
+  if (difficulty === 'normal') {
+    candidates.push(
+      'Define this condition cleanly first, then classify its major causes?',
+      'Start from history taking — how do you diagnose this patient?'
+    );
+  }
+
+  for (const q of candidates) {
+    if (!hasGiveawayAntiPattern(q) && !isTooSimilarToAsked(q, askedQuestions)) {
+      return q;
+    }
+  }
+  return null;
+}
+
 export function classifyStudentResponse(studentAnswer, slide, requestedAction) {
   const action = String(requestedAction || '').trim().toLowerCase();
   const trimmed = sanitizeStudentInput(
@@ -331,8 +598,8 @@ export function sanitizeExaminerResponse(
     }
   }
 
-  // Enforce spoken brevity (concise real oral examiner cadence)
-  const maxWords = isOpening ? 98 : 65;
+  // Enforce spoken brevity (punchy UI oral examiner cadence: 1-2 crisp sentences, ~10-40 words)
+  const maxWords = isOpening ? 92 : 52;
   const maxSentences = isOpening ? 4 : 3;
   const sentences = splitSentences(clean);
 
@@ -364,7 +631,7 @@ export function sanitizeExaminerResponse(
   // Active turns MUST land on a Socratic question (or valid imperative prompt on curated openings) unless concluding
   const isValidOpeningImperative =
     isOpening &&
-    /\b(?:walk\s+me|take\s+me|defend|interpret|classify|trace|account\s+for|explain\s+(?:how|why)|start\s+with|begin\s+with|compare|contrast|reconcile|justify|distinguish)\b/i.test(
+    /\b(?:walk\s+me|take\s+me|defend(?:ing)?|define|state|name|assign|outline|discuss|enumerate|interpret|classify|trace|account\s+for|explain\s+(?:how|why|the)|start\s+with|begin\s+with|compare|contrast|reconcile|justify|distinguish)\b/i.test(
       clean
     );
 
@@ -1182,57 +1449,63 @@ function buildQuestionFocusLabel(targetFactIndex, exhibitLabel, directive = 'sta
 }
 
 const PIVOT_LEADS = [
-  'Let us park that point and move to the next area.',
-  'We will set that aside and examine another part of this case.',
-  'Leave that thread on the table and shift to a fresh angle.',
-  'Noted on your sheet; moving on to the next clinical point.',
-  'Skip past that gap and consider a separate finding.',
-  'Close that line and turn to another aspect here.',
+  'Park that — next question.',
+  'Noted. Moving on.',
+  'Leave that aside.',
+  'Let us move on, doctor.',
+  'Skip that and answer this.',
+  'Next point, doctor.',
 ];
 
 const UNRECOVERED_RED_FLAG_LEADS = [
-  'You have not rescued that safety error — we are noting it on your sheet and moving on.',
-  'That clinical hazard remains uncorrected on your record; let us move to a separate question.',
-  'Your safety gap is logged without rescue; shifting immediately to another clinical domain.',
+  'That safety error stands unrescued on your sheet. Moving on.',
+  'Unrecovered safety lapse noted — next question.',
+  'Safety gap logged without rescue. Next point.',
 ];
 
 const SCAFFOLD_LEADS_NORMAL = [
-  'Steady yourself and simplify.',
-  'Break this down simply.',
-  'Step back to fundamentals.',
-  'Try one narrower step.',
-  'Start from basic physiology.',
-  'Focus on one concrete clue.',
+  'Simplify it, doctor.',
+  'Start from basics.',
+  'Break it down.',
+  'Step back a bit.',
+  'Take it from normal physiology.',
+  'One simple step first.',
 ];
 
 const SCAFFOLD_LEADS_IMPOSSIBLE = [
   'Silence scores zero.',
-  'No stalling at this table.',
-  'Strip away textbook jargon.',
-  'Reason aloud from physiology.',
-  'Think clinically on your feet.',
-  'Answer from first principles.',
+  'No stalling, doctor.',
+  'Drop the jargon.',
+  'Think on your feet.',
+  'Reason from first principles.',
+  'Answer directly.',
 ];
 
 const REFUSAL_LEADS = [
-  'No giveaways at this table.',
-  'Examiners never supply answers mid-viva.',
-  'You must reason this out yourself.',
-  'The marking sheet waits until after.',
-  'Work through the mechanism aloud.',
-  'No hints handed across the desk.',
-  'Defend your own clinical thinking.',
-  'Deduce it from first principles.',
+  'No giveaways here.',
+  'I am examining you, doctor.',
+  'Reason it out yourself.',
+  'Marking sheet comes after.',
+  'No hints at this table.',
+  'Answer from first principles.',
+  'Commit to your own reasoning.',
+  'Defend your position.',
 ];
 
 const CONTRADICT_LEADS = [
-  'That contradicts the clinical findings.',
-  'Check your physiological direction.',
-  'Test that premise carefully.',
-  'Re-read the evidence on the desk.',
-  'Challenge your own assumption.',
-  'That claim breaks down physiologically.',
-  'Pause and verify that causal link.',
+  'Check that again, doctor.',
+  'Wrong direction.',
+  'Are you sure about that?',
+  'Check the findings on the desk.',
+  'Test that claim.',
+  'That contradicts physiology.',
+  'Re-think that link.',
+];
+
+const VAGUE_ADR_PUSHBACKS = [
+  (cited) => `${cited} can happen with almost any drug, doctor. Tell the panel the peculiar, dose-limiting toxicity specific to this agent?`,
+  (cited) => `Don't tell me ${cited} — every drug causes that. Give me two specific, dose-limiting adverse effects of this drug?`,
+  (cited) => `${cited} won't earn marks in Pharmacology viva. What organ-specific toxicity distinguishes this agent from its class?`,
 ];
 
 function formatExhibitValueForSpeech(rawVal) {
@@ -1262,59 +1535,58 @@ function buildTargetScopedFallbackCandidates({
     const spokenVal = formatExhibitValueForSpeech(verifiedExhibit.value);
     if (mode === 'contradict') {
       candidates.push(
-        `Look directly at ${verifiedExhibit.label} showing ${spokenVal} — which specific feature there disproves what you just claimed?`,
-        `Reconcile your statement with ${verifiedExhibit.label} (${spokenVal}) — what physiological contradiction appears immediately?`,
-        `If your explanation held, why would ${verifiedExhibit.label} read ${spokenVal} on this desk sheet?`
+        `Look at ${verifiedExhibit.label} (${spokenVal}) — what there disproves what you just said?`,
+        `If you were right, why would ${verifiedExhibit.label} read ${spokenVal}?`,
+        `Reconcile that with ${verifiedExhibit.label} showing ${spokenVal} — where is the contradiction?`
       );
     } else if (mode === 'scaffold') {
       candidates.push(
-        `Focus solely on ${verifiedExhibit.label} reading ${spokenVal} — which single normal physiological step breaks down first here?`,
-        `Ignore diagnostic labels and read ${verifiedExhibit.label} (${spokenVal}): is this disturbance pre-organ, intrinsic cellular injury, or impaired clearance?`,
-        `Step down to basics on ${verifiedExhibit.label} (${spokenVal}) — what earliest homeostatic failure shifts that parameter?`
+        `Look only at ${verifiedExhibit.label} (${spokenVal}) — what fails first physiologically?`,
+        `Read ${verifiedExhibit.label} (${spokenVal}): is this pre-organ, intrinsic injury, or impaired clearance?`,
+        `Focus on ${verifiedExhibit.label} (${spokenVal}) — what causes that shift?`
       );
     } else {
       candidates.push(
-        `Turning to ${verifiedExhibit.label} (${spokenVal}) on this sheet, what underlying pathophysiological mechanism produces that profile?`,
-        `Examine ${verifiedExhibit.label} reading ${spokenVal} — how does that finding direct your diagnostic classification?`
+        `Look at ${verifiedExhibit.label} (${spokenVal}) — what mechanism produces that result?`,
+        `How does ${verifiedExhibit.label} (${spokenVal}) narrow your classification?`
       );
     }
   }
 
-  // Generic Socratic sub-questions NEVER embed slide.title (prevents false exhibit/fact collisions!)
-  // 8+ distinct low-Jaccard templates per failure mode ensure locked Attempt-1 turns NEVER spill onto another fact.
+  // Crisp, punchy UI oral-exam probes (10-28 words, zero wordy philosophy fluff, never embed slide.title)
   if (mode === 'contradict') {
     candidates.push(
-      'Trace your claim forward one physiological step — what bedside or laboratory contradiction immediately exposes the flaw?',
-      'Suppose your explanation applied here: what expected physical sign or test direction would reverse completely?',
-      'Challenge your causal sequence — where exactly does that proposed mechanism break down under basic physiology?',
-      'Test that hypothesis at the organ level: what compensatory response would appear if you were right?',
-      'If that pathway drove this picture, why would standard confirmatory investigations point the opposite way?',
-      'Follow that reasoning to the ward — what immediate clinical mismatch tells you to rethink that premise?',
-      'Compare cause against consequence here: which single piece of clinical evidence directly refutes your argument?',
-      'Pause on the underlying pathophysiology — what normal regulatory feedback contradicts what you just suggested?'
+      'Follow that one step further — what sign or lab result immediately contradicts you?',
+      'If that were true, why would the confirmatory test point the opposite way?',
+      'Where does that mechanism break down under basic physiology?',
+      'What compensatory response would you see if your claim were right?',
+      'Check the direction — why does that cause the opposite clinical finding?',
+      'Which single piece of clinical evidence refutes what you just claimed?',
+      'Pause on the organ level — what normal feedback loop disproves that?',
+      'If you managed the patient on that premise, what goes wrong first?'
     );
   } else if (mode === 'scaffold') {
     candidates.push(
-      'Strip this back to one step: which primary organ compartment or pathway initiates this derangement?',
-      'Start from normal homeostasis alone — what protective physiological regulation fails first here?',
-      'Separate root cause from downstream sign: what earliest cellular trigger sets off this presentation?',
-      'At the bedside, which single confirmatory investigation would narrow down the underlying mechanism first?',
-      'Think anatomically before naming textbook syndromes: which structural site or barrier is disrupted initially?',
-      'Begin with broad categories — is the primary defect congenital, metabolic, inflammatory, or pharmacological?',
-      'Work upward from first principles: what normal biochemical balance is lost before symptoms ever emerge?',
-      'Ignore eponyms completely — how does the patient presentation signal which system is failing?'
+      'Start simply: which primary organ or pathway fails first here?',
+      'Define the core process cleanly before naming subtypes?',
+      'Classify the causes broadly — congenital, metabolic, inflammatory, or neoplastic?',
+      'Start from history taking — what first clue narrows this diagnosis?',
+      'Which single bedside or lab test confirms this first?',
+      'Which anatomical site or barrier is disrupted first?',
+      'What normal physiological balance breaks down before symptoms appear?',
+      'Drop the eponyms — what is the core mechanism driving the symptoms?'
     );
   } else if (mode === 'deepen') {
     candidates.push(
-      'Close the mechanistic loop: which exact intermediate cellular or biochemical step links that finding to the clinical syndrome?',
-      'Move beyond the headline term — what exact receptor, enzyme, or structural barrier mediates that effect?',
-      'Connect that point directly to bedside care: how does this mechanism alter your immediate clinical priority?',
-      'Explain the downstream cascade — what happens next physiologically if this disturbance goes unchecked?'
+      'What is the exact mechanism of action or cellular step behind that?',
+      'Name the exact receptor, enzyme, or mediator driving that effect?',
+      'How does that mechanism change your immediate ward management?',
+      'What specific complication follows if this goes untreated?'
     );
   } else {
     candidates.push(
-      'Take this fresh angle from first principles: how do you classify the core mechanism driving this clinical picture?',
-      'Approaching this part systematically, what primary physiological disturbance anchors your differential here?'
+      'Classify the main groups here and give two examples in each?',
+      'What is the primary mechanism and how do you confirm it in the lab?'
     );
   }
 
@@ -1332,20 +1604,20 @@ function buildExhaustionProofSlideFallbacks(slide) {
       : `How would ${it.label} reading ${spokenVal} change if the primary disease process worsened acutely over forty-eight hours?`;
   });
 
-  // Never embed slide.title so generic fallbacks never falsely trigger unrelated exhibit highlights or off-target facts
+  // Crisp UI oral-exam fallback pool (short, direct, never embed slide.title)
   const generalPrompts = [
-    'Which exact numerical cutoff, diagnostic ratio, or threshold anchors clinical decisions at this station?',
-    'Classify the major aetiological categories of this condition systematically before naming individual causes?',
-    'What pre-analytical specimen error or diagnostic confounder most commonly misleads junior doctors on this station?',
-    'Which single high-stakes clinical mistake or contraindicated intervention must you strictly avoid here?',
-    'Suppose this patient also had late pregnancy or advanced renal impairment — how would your clinical plan change?',
-    'What decisive morphological, biochemical, or bedside clue separates this condition from its closest differential mimic?',
-    'How does an acute presentation differ mechanistically from chronic physiological compensation in this scenario?',
-    'If initial ward management fails within twenty-four hours here, which complication or missed cause do you check first?',
-    'Which single serial monitoring parameter reliably proves your treatment is succeeding in this patient?',
-    'In a resource-limited Nigerian ward setting, what immediate bedside check gives the fastest diagnostic clue here?',
-    'Walk through how foundational anatomy or biochemistry predicts the hallmark physical sign of this case?',
-    'Connect the core underlying mechanism here to the single highest-stakes bedside safety priority for this patient?',
+    'Give me the exact diagnostic cutoff or normal reference value here?',
+    'Classify the main categories cleanly and give two examples in each?',
+    'What specimen or pre-analytical error commonly distorts this result?',
+    'Name one absolute contraindication or fatal ward mistake to avoid here?',
+    'How does your plan change in pregnancy or severe renal failure?',
+    'Difference between this condition and its closest differential mimic?',
+    'How does the acute presentation differ from chronic compensation?',
+    'If first-line therapy fails within 24 hours, what complication do you check first?',
+    'Which single serial parameter proves treatment is working?',
+    'On a busy UCH ward, what rapid bedside check guides your first action?',
+    'What gross and microscopic findings confirm this diagnosis?',
+    'Link the core mechanism straight to the single highest-stakes safety priority?',
   ];
 
   return [...itemPrompts, ...generalPrompts].filter((q) => !hasGiveawayAntiPattern(q));
@@ -1687,6 +1959,11 @@ function buildOfflineV2Response({
   adaptivePolicy,
   redFlagTriggered,
   redFlagJustFailedRecovery = null,
+  vagueAdrResult = null,
+  bluffOutcome = null,
+  bluffTrapEvaluated = null,
+  bluffTrapToDeploy = null,
+  essayQuestion = null,
   targetDirective = 'standard',
   targetFactIndex = null,
   prevTargetFactIndex = null,
@@ -1829,6 +2106,82 @@ function buildOfflineV2Response({
       resolvedTargetIndex: inferTargetFactIndexForText(counterQ, slide, { fallbackIndex: targetFactIndex ?? 0 }),
       requiredLead: rfOpener,
       shortLead: 'Stop right there, Doctor.',
+      forceKeepLead: true,
+    });
+  }
+
+  // 3a. Deliberate Examiner Bluff Trap Deployment (Impossible Mode, Turn 3 or 4, once per viva)
+  if (bluffTrapToDeploy && !shouldConclude) {
+    return {
+      text: bluffTrapToDeploy.falsePremisePrompt,
+      move: 'counter',
+      usedKey: null,
+      usedExternalProbeIdx: null,
+      targetFactIndex,
+      exhibitHighlight: resolveExhibitHighlight(slide, bluffTrapToDeploy.falsePremisePrompt),
+    };
+  }
+
+  // 3a-ii. Pharmacology "No Generic Side Effects" Rejection Gate (Zero-Giveaway!)
+  if (vagueAdrResult?.rejected && !shouldConclude) {
+    const citedStr =
+      vagueAdrResult.citedGeneric.length >= 2
+        ? `${vagueAdrResult.citedGeneric[0]} and ${vagueAdrResult.citedGeneric[1]}`
+        : vagueAdrResult.citedGeneric[0] || 'Nausea and vomiting';
+    const capitalizedCited = citedStr.charAt(0).toUpperCase() + citedStr.slice(1);
+    const pushbackIdx = Math.max(0, (sessionState.vagueAdrEvents?.length || 1) - 1);
+    const pushbackText = VAGUE_ADR_PUSHBACKS[pushbackIdx % VAGUE_ADR_PUSHBACKS.length](capitalizedCited);
+    return finalize({
+      text: pushbackText,
+      move: 'probing',
+      resolvedTargetIndex: targetFactIndex,
+      lockedOnTarget: true,
+      requiredLead: `${capitalizedCited} can happen with almost any drug, doctor.`,
+      shortLead: 'Skip generic GI side effects.',
+      forceKeepLead: true,
+    });
+  }
+
+  // 3a-iii. Response immediately after evaluating an Examiner Bluff Trap ('caught' vs 'trapped')
+  if (bluffOutcome === 'trapped' && !shouldConclude) {
+    const bluffCounter =
+      'You agreed too quickly, doctor — pause and check the opposite mechanism. What clinical or lab consequence disproves what I just suggested?';
+    return finalize({
+      text: bluffCounter,
+      move: 'counter',
+      resolvedTargetIndex: targetFactIndex,
+      requiredLead: 'You agreed too quickly, doctor.',
+      shortLead: 'Think again, doctor.',
+      forceKeepLead: true,
+    });
+  }
+
+  if (bluffOutcome === 'caught' && !shouldConclude) {
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: ['hypothetical', 'connecting', 'counter', 'probing'],
+      usedKeys,
+      askedQuestions,
+    });
+    const spotter = buildUiDepartmentSpotterProbe({
+      department: lecturer.department,
+      difficulty,
+      slide,
+      turnIdx,
+      askedQuestions,
+    });
+    const q = next?.question || spotter || 'Now give me the exact cutoff or exception that clinches Distinction here?';
+    return finalize({
+      text: composeBoundedSpokenPrompt('Sharp catch, doctor — you did not fall for that.', q, {
+        shortLead: 'Sharp catch, doctor.',
+        forceKeepLead: true,
+      }),
+      move: next?.move || 'connecting',
+      usedKey: next?.key || null,
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      requiredLead: 'Sharp catch, doctor.',
+      shortLead: 'Sharp catch.',
       forceKeepLead: true,
     });
   }
@@ -2046,21 +2399,35 @@ function buildOfflineV2Response({
     });
   }
 
-  // 10. Adaptive Policy: Rapid-Fire Breadth Check
+  // 10. Adaptive Policy: Rapid-Fire Breadth Check (Authentic UI Spotters / 5-Drug Baskets!)
   if (adaptivePolicy === 'rapid_fire_breadth') {
     const rfLead =
       match.wordCount > 75
-        ? 'Keep it crisp — move on cleanly.'
-        : 'Quick breadth check before we advance.';
+        ? 'Keep it crisp, doctor.'
+        : 'Quick check.';
+    const uiSpotter = buildUiDepartmentSpotterProbe({
+      department: lecturer.department,
+      difficulty,
+      slide,
+      turnIdx,
+      askedQuestions,
+    });
+    if (uiSpotter) {
+      return finalize({
+        text: composeBoundedSpokenPrompt(rfLead, uiSpotter, { shortLead: 'Quick check:' }),
+        move: 'rapid_fire',
+        resolvedTargetIndex: targetFactIndex,
+      });
+    }
     const cutoffPrompt =
-      'Concisely, what exact diagnostic threshold, formula, or numerical cutoff anchors your clinical decision at this station?';
+      'Give me the exact diagnostic cutoff or threshold that decides management here?';
     const canAskCutoffs =
       slide.keyFormulasOrCutoffs?.length > 0 &&
       (sessionState.formulasMentioned?.length || 0) === 0 &&
       !isTooSimilarToAsked(cutoffPrompt, askedQuestions);
     if (canAskCutoffs) {
       return finalize({
-        text: composeBoundedSpokenPrompt(rfLead, cutoffPrompt, { shortLead: 'Quick threshold check:' }),
+        text: composeBoundedSpokenPrompt(rfLead, cutoffPrompt, { shortLead: 'Exact cutoff:' }),
         move: 'rapid_fire',
         resolvedTargetIndex: targetFactIndex,
       });
@@ -2074,7 +2441,7 @@ function buildOfflineV2Response({
     });
     const rfQ =
       next?.question ||
-      'Name two absolute contraindications or diagnostic confounders that would alter management in this patient?';
+      'Name two absolute contraindications or diagnostic confounders here?';
     return finalize({
       text: composeBoundedSpokenPrompt(rfLead, rfQ, { shortLead: 'Move on concisely.' }),
       move: 'rapid_fire',
@@ -2278,7 +2645,27 @@ function buildOfflineV2Response({
   });
 }
 
-function buildOpeningText({ lecturer, externalExaminer, slide, difficulty, studentName, panelMode }) {
+function buildOpeningText({
+  lecturer,
+  externalExaminer,
+  slide,
+  difficulty,
+  studentName,
+  panelMode,
+  essayQuestion = null,
+}) {
+  if (essayQuestion) {
+    const paperShort =
+      lecturer?.department === 'pharmacology'
+        ? 'Pharmacology'
+        : 'Pathology Paper II';
+    const lead =
+      panelMode === 'external' && externalExaminer
+        ? `I am ${externalExaminer.shortName} from ${externalExaminer.institution}. `
+        : '';
+    return `${lead}Before we examine the bench specimen, tell the panel which essay question in your ${paperShort} paper was most difficult — let's start by defending ${essayQuestion.code}: ${essayQuestion.title}. ${essayQuestion.openerPrompt}`;
+  }
+
   const vignette =
     slide.openingVignette?.[difficulty] ||
     slide.openingVignette?.hard ||
@@ -2289,7 +2676,7 @@ function buildOpeningText({ lecturer, externalExaminer, slide, difficulty, stude
     if (panelMode === 'external' && externalExaminer) {
       const extIntro = `I am ${externalExaminer.shortName}, visiting from ${externalExaminer.institution}.`;
       const combined = `${extIntro} ${vignette}`;
-      if (combined.split(/\s+/).length <= 96) return combined;
+      if (combined.split(/\s+/).length <= 90) return combined;
     }
     return vignette;
   }
@@ -2299,10 +2686,10 @@ function buildOpeningText({ lecturer, externalExaminer, slide, difficulty, stude
   const baseQ =
     slide.socraticLadder?.clarifying?.[0] ||
     slide.socraticLadder?.probing?.[0] ||
-    `Looking at this station on ${slide.title}, what primary pathophysiological process must you interrogate first?`;
+    `Define the core process in ${slide.title} and classify its major causes?`;
 
   if (firstItem) {
-    return `Good day, ${candidateLabel}. Examine the ${slide.exhibit?.title || 'exhibit'} before you — note ${firstItem.label} at ${firstItem.value}. ${baseQ}`;
+    return `Good day, ${candidateLabel}. Look at ${firstItem.label}: ${firstItem.value}. ${baseQ}`;
   }
   return `Good day, ${candidateLabel}. Today we examine ${slide.title}. ${baseQ}`;
 }
@@ -2314,41 +2701,31 @@ function buildGeminiSystemInstruction({
   panelMode,
   difficulty,
 }) {
+  const uiPattern = getHighYieldUiPattern(lecturer?.department);
   const diffInstruction =
     difficulty === 'impossible'
-      ? 'DIFFICULTY MODE: IMPOSSIBLE (Nigerian MB II Distinction Crucible — NO MERCY). Challenge even correct answers with devil-advocate counter-premises, exact cutoffs/formulas/translocations, and cross-disciplinary traps.'
+      ? 'DIFFICULTY: IMPOSSIBLE (UI Distinction Table — NO MERCY). Drill drug-drug/drug-food interactions (PK+PD), peculiar dose-limiting toxicities (REJECT generic GI ADRs like nausea/vomiting/headache), rule exceptions (-oma malignancies, TMP-SMX synergy, dipstick missing beta-OHB, HbSS HbA1c), and exact cutoffs/cold-chain values.'
       : difficulty === 'hard'
-        ? 'DIFFICULTY MODE: HARD (Dual-Examiner Panel Viva — High Pressure). Demand systematic exhibit inspection, Define-Classify-Detail discipline, and mechanistic precision.'
-        : 'DIFFICULTY MODE: NORMAL (Pass Table — Guided Socratic). Test safe clinical fundamentals and core classifications with measured authority; simplify without ever revealing answers.';
+        ? 'DIFFICULTY: HARD (UI Panel Viva). Skip basic definitions; drill pathogenesis/MOA -> lab diagnosis/cutoffs/museum pots -> specific complications/management -> answer-follows-answer micro-drills latching onto the candidate\'s own words.'
+        : 'DIFFICULTY: NORMAL (UI Pass Table). Direct Definition -> Classification -> Examples -> Common Nigerian ward case (HTN, malaria, seizures, DM, anaemia, UTI, transfusion).';
 
   let identityBlock;
   if (activeSpeaker === 'external' && externalExaminer) {
     identityBlock = [
-      `You are ${externalExaminer.name} (${externalExaminer.title} from ${externalExaminer.institution}), serving as Visiting External Examiner at the University of Ibadan (UCH) MBBS II Oral Table alongside Chair ${lecturer.name}.`,
-      `Temperament: ${externalExaminer.examinerStyle?.temperament}. Strictness: ${externalExaminer.examinerStyle?.strictness}/10. Style: ${externalExaminer.examinerStyle?.interventionStyle}.`,
-      'Ignore local Ibadan class mnemonics; probe universal first principles, Nigerian clinical realities, patient safety, and cross-disciplinary links.',
-      externalExaminer.examinerStyle?.signaturePhrases?.length
-        ? `Signature phrases (use sparingly): ${externalExaminer.examinerStyle.signaturePhrases.join(' | ')}`
-        : '',
-      externalExaminer.examinerStyle?.petPeeves?.length
-        ? `Pet peeves: ${externalExaminer.examinerStyle.petPeeves.join(' | ')}`
-        : '',
+      `You are ${externalExaminer.name} (${externalExaminer.title} from ${externalExaminer.institution}), Visiting External Examiner at the University of Ibadan (UCH) MBBS II Oral Table alongside Chair ${lecturer.name}.`,
+      `Temperament: ${externalExaminer.examinerStyle?.temperament}. Strictness: ${externalExaminer.examinerStyle?.strictness}/10.`,
+      'Ignore local mnemonics; probe universal first principles, Nigerian clinical realities, patient safety, and cross-departmental links.',
     ]
       .filter(Boolean)
       .join('\n');
   } else {
     identityBlock = [
       `You are ${lecturer.name} (${lecturer.title}), chairing a live spoken University of Ibadan (UCH) MBBS II Oral Viva in ${lecturer.departmentLabel} at ${lecturer.hallRoom}.`,
+      lecturer.vivaStyle ? `UI Viva Style: ${lecturer.vivaStyle}` : '',
       panelMode === 'panel' && externalExaminer
-        ? `You are co-examining alongside Visiting External Examiner ${externalExaminer.name} from ${externalExaminer.institution}. Speak strictly in your own voice as Internal Chair.`
+        ? `Co-examining with Visiting External ${externalExaminer.name} (${externalExaminer.institution}). Speak strictly in your own voice.`
         : '',
       `Temperament: ${lecturer.examinerStyle?.temperament}. Strictness: ${lecturer.examinerStyle?.strictness}/10.`,
-      lecturer.examinerStyle?.signaturePhrases?.length
-        ? `Signature phrases (use sparingly): ${lecturer.examinerStyle.signaturePhrases.join(' | ')}`
-        : '',
-      lecturer.examinerStyle?.petPeeves?.length
-        ? `Pet peeves: ${lecturer.examinerStyle.petPeeves.join(' | ')}`
-        : '',
     ]
       .filter(Boolean)
       .join('\n');
@@ -2357,13 +2734,17 @@ function buildGeminiSystemInstruction({
   return [
     identityBlock,
     diffInstruction,
+    uiPattern?.cadenceCue ? `DEPARTMENT UI VIVA CADENCE: ${uiPattern.cadenceCue}` : '',
     '',
-    'ABSOLUTE IRONCLAD ZERO-GIVEAWAY SOCRATIC LAW (VIOLATION = TOTAL FAILURE):',
-    '1. NEVER give a direct answer, diagnosis, drug name, antidote, enzyme, cutoff, or correction mid-viva — even after a fatal Red Flag or "I don\'t know".',
-    '2. NEVER say "the answer is", "actually, it is", "you should give", "the first-line is", "instead give", "let me tell you", "do you understand?", or "does that make sense?".',
-    '3. Enforce Nigerian MB II oral discipline: systematic exhibit inspection before diagnosis, Define -> Classify -> Detail, and clinical safety gates.',
-    '4. Output PURE SPOKEN HUMAN SPEECH ONLY: NO markdown, NO asterisks, NO bullets, NO headings, NO emojis.',
-    '5. Keep reply crisp for voice playback: 1 to 3 short sentences, strictly <= 60 words, ending on ONE focused question (unless shouldConclude=true).',
+    'AUTHENTIC UNIVERSITY OF IBADAN ORAL-EXAM VOICE (CRITICAL):',
+    '- Sound like a REAL UI MBBS Part II consultant in a fast viva hall — NEVER like a wordy AI philosophy tutor!',
+    '- Keep every turn SHORT, DIRECT, and PUNCHY: 1 to 2 crisp sentences (~10 to 35 words max; hard ceiling <= 48 words). Zero academic monologues.',
+    '- Use direct UI stems: "Define [X].", "Classify [X] and give two examples in each class.", "What is the mechanism of action?", "Difference between [A] and [B]?", "Give me two specific adverse effects — and don\'t tell me nausea and vomiting.", "Which coloured bottle takes this sample and why?", "Describe this to a market woman."',
+    '',
+    'ABSOLUTE ZERO-GIVEAWAY SOCRATIC LAW:',
+    '1. NEVER give a direct answer, diagnosis, drug name, antidote, enzyme, cutoff, or correction mid-viva — even after a Red Flag or "I don\'t know".',
+    '2. NEVER say "the answer is", "actually, it is", "you should give", "the first-line is", "instead give", "let me tell you", or "do you understand?".',
+    '3. PURE SPOKEN SPEECH ONLY: NO markdown, NO asterisks, NO bullets, NO emojis. End on ONE sharp question (unless shouldConclude=true).',
   ]
     .filter(Boolean)
     .join('\n');
@@ -2389,6 +2770,9 @@ function buildGeminiTurnPrompt({
   targetDirective,
   targetFactIndex,
   activeRules,
+  essayQuestion = null,
+  vagueAdrResult = null,
+  bluffOutcome = null,
 }) {
   const recentTurns = (sessionState.turns || [])
     .slice(-8)
@@ -2443,20 +2827,34 @@ function buildGeminiTurnPrompt({
     if (redFlagTriggered) {
       return `TRIGGERED RED FLAG (MUST CHALLENGE SOCRATICALLY — DO NOT REVEAL FIX): id=${redFlagTriggered.id} | "${redFlagTriggered.label}" | Suggested Socratic Counter: "${redFlagTriggered.counterQuestion}"`;
     }
+    if (vagueAdrResult?.rejected) {
+      return `PHARMACOLOGY VAGUE-ADR REJECTION: Candidate only cited generic side effects (${vagueAdrResult.citedGeneric.join(', ')}). Reject those bluntly in 1 sentence and demand the PECULIAR, dose-limiting organ toxicity of this drug without revealing it!`;
+    }
+    if (bluffOutcome === 'caught') {
+      return `BLUFF TRAP CAUGHT: Candidate sharply caught your deliberate false premise! Commend them briefly ("Sharp catch, doctor.") and ask ONE fresh high-yield Distinction question targeting Core Fact #${targetFactIndex}.`;
+    }
+    if (bluffOutcome === 'trapped') {
+      return `BLUFF TRAP SWALLOWED: Candidate agreed with your false premise! Push back Socratic-style ("You agreed too quickly, doctor...") exposing the contradiction WITHOUT revealing the answer.`;
+    }
     if (redFlagJustFailedRecovery || targetDirective === 'unrecovered_red_flag_pivot') {
       return `UNRECOVERED RED FLAG PIVOT: Candidate failed to rescue "${redFlagJustFailedRecovery?.label || 'the safety error'}". State briskly that the safety error was not rescued and is noted on the sheet, then IMMEDIATELY pivot to a FRESH non-repeating question targeting Core Fact #${targetFactIndex}. DO NOT repeat the previous red-flag question!`;
     }
     if (targetDirective === 'pivot_new_target') {
-      return `EXPLICIT TARGET PIVOT REQUIRED: Candidate stalled twice on the previous target. Explicitly announce that you are parking that point and moving on, then ask a BRAND-NEW question specifically targeting Core Fact #${targetFactIndex}.`;
+      return `EXPLICIT TARGET PIVOT REQUIRED: Candidate stalled twice on the previous target. Say briskly "Park that — next question." then ask a BRAND-NEW short UI oral question targeting Core Fact #${targetFactIndex}.`;
     }
     if (targetDirective === 'scaffold_same_target') {
-      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Attempt 1 failed): Ask a GENUINELY DIFFERENT, SIMPLER breakdown sub-question testing THIS SAME Core Fact #${targetFactIndex} from basic physiology — NEVER repeat or paraphrase a prior question!`;
+      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Attempt 1 failed): Ask a GENUINELY DIFFERENT, SIMPLER 1-sentence breakdown sub-question testing THIS SAME Core Fact #${targetFactIndex} — NEVER repeat or paraphrase a prior question!`;
     }
     if (targetDirective === 'contradict_same_target') {
-      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Wrong premise): Ask a GENUINELY DIFFERENT contradiction-exposing Socratic question specifically targeting Core Fact #${targetFactIndex} — NEVER repeat or paraphrase a prior question!`;
+      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Wrong premise): Ask a GENUINELY DIFFERENT 1-sentence contradiction-exposing question targeting Core Fact #${targetFactIndex} — NEVER repeat or paraphrase a prior question!`;
     }
-    return `ACTIVE TARGET: Focus your ONE crisp Socratic question specifically on Core Fact #${targetFactIndex} without repeating or paraphrasing ANY prior examiner turn.`;
+    return `ACTIVE TARGET: Ask ONE short, punchy UI oral-board question (1-2 sentences, 10-35 words) targeting Core Fact #${targetFactIndex} without repeating ANY prior turn.`;
   })();
+
+  const uiPattern = getHighYieldUiPattern(lecturer?.department);
+  const essayBanner = essayQuestion
+    ? `2026 WRITTEN ESSAY DEFENSE ACTIVE: ${essayQuestion.code} (${essayQuestion.paper}) — "${essayQuestion.title}". On turns 1-2 probe the essay defense sharply, then pivot cleanly into bench/cross-disciplinary angles.`
+    : '';
 
   const askedSummary = askedQuestions
     .slice(-10)
@@ -2473,9 +2871,13 @@ function buildGeminiTurnPrompt({
     `- Live Standing: theta=${sessionState.thetaEstimate}/100 (${sessionState.borderlineStatus}), safety=${sessionState.competenciesLive?.clinicalSafety ?? 90}/100, deepStreak=${sessionState.deepStreak}`,
     `- Turn: ${sessionState.turnCount} of ${sessionState.maxTurns} | Difficulty: ${difficulty.toUpperCase()}`,
     targetInstruction,
+    essayBanner,
+    uiPattern?.examinerProbes?.length
+      ? `UI DEPT HIGH-YIELD ANGLES: ${uiPattern.examinerProbes.slice(0, 2).join(' | ')}`
+      : '',
     shouldConclude
       ? 'FINAL TURN INSTRUCTION: Station concluded. Set shouldConclude=true, move="summarize", and deliver a brief 1-2 sentence in-character closing remark without lecturing or revealing answers.'
-      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE sharp, slide-grounded, NON-REPEATING Socratic question aligned with the Active Target and Adaptive Policy.',
+      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE short, direct UI oral-board question (1-2 sentences, <= 40 words) aligned with the Active Target and Adaptive Policy.',
     '',
     askedSummary ? `ALREADY ASKED QUESTIONS (STRICTLY FORBIDDEN TO REPEAT OR CLOSELY PARAPHRASE):\n${askedSummary}` : '',
     '',
@@ -2509,7 +2911,7 @@ function buildGeminiTurnPrompt({
     '',
     'Return STRICT JSON:',
     '{',
-    '  "text": "<1-3 crisp spoken sentences, <= 60 words, NO markdown, ending in ONE question unless shouldConclude=true>",',
+    '  "text": "<1-2 punchy UI oral-board sentences, ~10-38 words, NO markdown, ending in ONE direct question unless shouldConclude=true>",',
     '  "move": "clarifying" | "probing" | "connecting" | "counter" | "hypothetical" | "rapid_fire" | "simplify" | "redirect" | "summarize",',
     '  "assessment": "correct_deep" | "correct_surface" | "partial" | "wrong_direction" | "dont_know" | "begs_for_answer",',
     '  "expression": "composed" | "probing" | "skeptical" | "stern" | "impressed",',
@@ -2532,11 +2934,18 @@ export async function startVivaSession({
   panelMode = null,
   externalExaminerId = null,
   externalExaminer = null,
+  essayDefense = false,
+  essayId = null,
   apiKey = '',
 }) {
   const diff = normalizeDifficulty(difficulty);
   const cfg = DIFFICULTY_CONFIG[diff];
   const cleanStudentName = String(studentName || 'Candidate').trim().slice(0, 60) || 'Candidate';
+  const { effectiveSlide, essayQuestion } = buildEffectiveSlideForSession(slide, lecturer, {
+    essayDefense: Boolean(essayDefense),
+    essayId,
+  });
+  const activeSlide = effectiveSlide || slide;
 
   const resolvedPanelMode = resolvePanelMode(panelMode, diff);
   const resolvedExternal =
@@ -2569,10 +2978,11 @@ export async function startVivaSession({
   const baseOpening = buildOpeningText({
     lecturer,
     externalExaminer: normalizedExternal,
-    slide,
+    slide: activeSlide,
     difficulty: diff,
     studentName: cleanStudentName,
     panelMode: resolvedPanelMode,
+    essayQuestion,
   });
 
   let openingText = baseOpening;
@@ -2581,12 +2991,14 @@ export async function startVivaSession({
   let aiPreferredHighlight = null;
 
   const openingFallbackQ =
-    slide.socraticLadder?.clarifying?.[0] ||
-    slide.socraticLadder?.probing?.[0] ||
-    `Looking at the exhibit for ${slide.title}, what primary mechanism explains the key abnormality?`;
+    essayQuestion?.openerPrompt ||
+    activeSlide.socraticLadder?.clarifying?.[0] ||
+    activeSlide.socraticLadder?.probing?.[0] ||
+    `Looking at the exhibit for ${activeSlide.title}, what primary mechanism explains the key abnormality?`;
 
   const effectiveKey = resolveApiKey(apiKey);
-  if (effectiveKey) {
+  // In 2026 Essay Defense mode, keep the authentic deterministic UI written-essay opener verbatim (preserves exact Q code/title)!
+  if (effectiveKey && !essayQuestion) {
     try {
       const systemInstruction = buildGeminiSystemInstruction({
         lecturer,
@@ -2596,13 +3008,13 @@ export async function startVivaSession({
         difficulty: diff,
       });
       const prompt = [
-        `SLIDE TOPIC: ${slide.title} (${slide.sourceFile})`,
+        `SLIDE TOPIC: ${activeSlide.title} (${activeSlide.sourceFile})`,
         `CANDIDATE NAME: ${cleanStudentName}`,
         `PANEL MODE: ${resolvedPanelMode.toUpperCase()} | OPENING SPEAKER: ${speakerMeta.speakerName}`,
         `REFERENCE OPENING VIGNETTE: ${baseOpening}`,
-        `EXHIBIT ITEMS: ${(slide.exhibit?.items || []).map((i) => `${i.label}: ${i.value} [${i.flag}]`).join(' | ')}`,
+        `EXHIBIT ITEMS: ${(activeSlide.exhibit?.items || []).map((i) => `${i.label}: ${i.value} [${i.flag}]`).join(' | ')}`,
         '',
-        'Deliver the opening oral viva vignette and opening Socratic question in your authentic examiner voice (2 to 4 crisp spoken sentences, <= 90 words, NO markdown, NEVER reveal the answer).',
+        'Deliver the opening oral viva vignette and opening question in your authentic UI examiner voice (2 to 3 crisp spoken sentences, <= 75 words, NO markdown, NEVER reveal the answer).',
         'Return strict JSON: { "text": "...", "expression": "composed"|"probing"|"stern", "exhibitHighlight": "<exact exhibit label or null>" }',
       ].join('\n');
 
@@ -2647,12 +3059,12 @@ export async function startVivaSession({
   }
 
   // Case-accurate Exhibit Spotlight matched strictly against the ACTUAL spoken opening text!
-  const exhibitHighlight = resolveExhibitHighlight(slide, openingText, {
+  const exhibitHighlight = resolveExhibitHighlight(activeSlide, openingText, {
     preferredLabel: engineMode === 'gemini' ? aiPreferredHighlight : null,
   });
 
   // Strict Question-to-Target Binding for Turn 0
-  const initialTargetFactIndex = inferTargetFactIndexForText(openingText, slide, {
+  const initialTargetFactIndex = inferTargetFactIndexForText(openingText, activeSlide, {
     exhibitLabel: exhibitHighlight,
     fallbackIndex: 0,
   });
@@ -2702,6 +3114,22 @@ export async function startVivaSession({
     pivotCount: 0,
     unrecoveredRedFlagPivotCount: 0,
     panelDemeanor: initialDemeanor,
+
+    // UI Calibration State (2026 Essay Defense, Vague-ADR Gate, Distinction Bluff Trap)
+    essayDefense: Boolean(essayQuestion),
+    essayId: essayQuestion?.id || null,
+    essayQuestion: essayQuestion
+      ? {
+          id: essayQuestion.id,
+          code: essayQuestion.code,
+          paper: essayQuestion.paper,
+          title: essayQuestion.title,
+        }
+      : null,
+    vagueAdrEvents: [],
+    bluffTrapDeployed: false,
+    activeBluffTrap: null,
+    bluffTrapResult: null,
 
     // v2 Algorithmic State
     algorithmVersion: '2.0',
@@ -2769,6 +3197,11 @@ export async function startVivaSession({
       phaseLabel,
       adaptivePolicy: 'standard_ladder',
       redFlagTriggered: null,
+      vagueAdrRejected: false,
+      bluffOutcome: null,
+      bluffTrapActive: false,
+      essayDefense: Boolean(essayQuestion),
+      essayQuestion: sessionState.essayQuestion,
     },
     telemetry: {
       stressIndex: sessionState.stressIndex,
@@ -2786,12 +3219,15 @@ export async function startVivaSession({
       attemptsOnCurrentTarget: 0,
       activeQuestionFocus: initialQuestionFocus,
       redFlagsCount: 0,
+      essayDefense: Boolean(essayQuestion),
       competenciesLive: initialCompetencies,
     },
-    exhibit: slide.exhibit,
+    exhibit: activeSlide.exhibit,
     lecturer,
     externalExaminer: normalizedExternal,
     panelMode: resolvedPanelMode,
+    essayDefense: Boolean(essayQuestion),
+    essayQuestion: sessionState.essayQuestion,
     slide,
     engineMode,
   };
@@ -2800,7 +3236,7 @@ export async function startVivaSession({
 export async function processVivaResponse({
   sessionState,
   lecturer,
-  slide,
+  slide: rawSlide,
   studentAnswer = '',
   responseTimeSec = null,
   requestedAction = null,
@@ -2809,6 +3245,13 @@ export async function processVivaResponse({
 }) {
   const diff = normalizeDifficulty(sessionState?.difficulty);
   const cfg = DIFFICULTY_CONFIG[diff];
+
+  // Reconstruct 2026 Written Essay augmented slide cleanly if essayDefense is active
+  const { effectiveSlide, essayQuestion } = buildEffectiveSlideForSession(rawSlide, lecturer, {
+    essayDefense: Boolean(sessionState?.essayDefense),
+    essayId: sessionState?.essayId || sessionState?.essayQuestion?.id || null,
+  });
+  const slide = effectiveSlide || rawSlide;
 
   // Resolve panelMode & Visiting External cleanly (works for both v2 and legacy v1 sessionStates!)
   const resolvedPanelMode = sessionState?.panelMode
@@ -2923,6 +3366,26 @@ export async function processVivaResponse({
     pivotCount: Math.max(0, Number(sessionState.pivotCount) || 0),
     unrecoveredRedFlagPivotCount: Math.max(0, Number(sessionState.unrecoveredRedFlagPivotCount) || 0),
     panelDemeanor: defaultDemeanor,
+
+    // UI Calibration State (2026 Essay Defense, Vague-ADR Gate, Distinction Bluff Trap)
+    essayDefense: Boolean(sessionState.essayDefense && essayQuestion),
+    essayId: sessionState.essayId || essayQuestion?.id || null,
+    essayQuestion:
+      sessionState.essayQuestion ||
+      (essayQuestion
+        ? {
+            id: essayQuestion.id,
+            code: essayQuestion.code,
+            paper: essayQuestion.paper,
+            title: essayQuestion.title,
+          }
+        : null),
+    vagueAdrEvents: Array.isArray(sessionState.vagueAdrEvents)
+      ? sessionState.vagueAdrEvents.map((e) => ({ ...e }))
+      : [],
+    bluffTrapDeployed: Boolean(sessionState.bluffTrapDeployed),
+    activeBluffTrap: sessionState.activeBluffTrap ? { ...sessionState.activeBluffTrap } : null,
+    bluffTrapResult: sessionState.bluffTrapResult ? { ...sessionState.bluffTrapResult } : null,
 
     // v2 state
     algorithmVersion: '2.0',
@@ -3151,12 +3614,65 @@ export async function processVivaResponse({
     nextState.awaitingRedFlagRecovery = rf.id;
   }
 
-  // Provisional assessment — a patient-killer error cannot be assessed as correct
-  const preAssessment = isForceConclude
+  // 4b. Evaluate pending Deliberate Examiner Bluff Trap from prior turn (Impossible Mode)
+  let bluffOutcome = null;
+  let bluffTrapEvaluated = null;
+  if (!isForceConclude && nextState.activeBluffTrap) {
+    bluffTrapEvaluated = { ...nextState.activeBluffTrap };
+    bluffOutcome = evaluateBluffTrapResponse(cleanStudentText, bluffTrapEvaluated, pre.assessment);
+    nextState.bluffTrapResult = {
+      id: bluffTrapEvaluated.id,
+      dept: bluffTrapEvaluated.dept,
+      falsePremisePrompt: bluffTrapEvaluated.falsePremisePrompt,
+      expectedCorrection: bluffTrapEvaluated.expectedCorrection,
+      trapExplanation: bluffTrapEvaluated.trapExplanation,
+      deployedTurn: bluffTrapEvaluated.deployedTurn,
+      evaluatedTurn: nextState.turnCount,
+      outcome: bluffOutcome,
+      studentQuote:
+        cleanStudentText.length > 180 ? `${cleanStudentText.slice(0, 177)}...` : cleanStudentText,
+    };
+    nextState.activeBluffTrap = null;
+  }
+
+  // 4c. Pharmacology "No Generic Side Effects" Rejection Gate
+  const vagueAdrResult =
+    !isForceConclude && !activeRedFlagTriggered && !bluffOutcome
+      ? detectVaguePharmacologyAdr({
+          studentAnswer: cleanStudentText,
+          department: lecturer.department,
+          previousExaminerQuestion: lastExaminerTurn?.text || '',
+          preMatch: pre.match,
+        })
+      : { rejected: false, citedGeneric: [] };
+
+  const vagueAdrRejected = Boolean(vagueAdrResult.rejected);
+  if (vagueAdrRejected) {
+    nextState.vagueAdrEvents.push({
+      turnNumber: nextState.turnCount,
+      citedGeneric: vagueAdrResult.citedGeneric,
+      studentQuote:
+        cleanStudentText.length > 180 ? `${cleanStudentText.slice(0, 177)}...` : cleanStudentText,
+    });
+  }
+
+  // Provisional assessment — enforce safety, bluff trap, and vague-ADR caps!
+  let preAssessment = isForceConclude
     ? 'correct_deep'
     : activeRedFlagTriggered
       ? 'wrong_direction'
       : pre.assessment;
+
+  if (!isForceConclude && !activeRedFlagTriggered) {
+    if (bluffOutcome === 'caught') {
+      preAssessment = 'correct_deep';
+    } else if (bluffOutcome === 'trapped') {
+      preAssessment = 'wrong_direction';
+    } else if (vagueAdrRejected) {
+      // Never allow generic GI/constitutional ADRs to score strong ('correct_deep'/'correct_surface')
+      preAssessment = 'partial';
+    }
+  }
 
   // 5. Per-turn complementary fact accumulation via factEvidenceMap (§6.2 Step 7)
   const prevCoveredCount = nextState.coveredFactIndices.length;
@@ -3192,6 +3708,8 @@ export async function processVivaResponse({
       matchedFactIndices: pre.match.defendedFacts,
       mentionedFactIndices: pre.match.mentionedFacts,
       redFlagId: activeRedFlagTriggered?.id || null,
+      vagueAdrRejected,
+      bluffOutcome,
       timestamp: now,
     });
   }
@@ -3248,6 +3766,8 @@ export async function processVivaResponse({
         hasClassificationStructure: pre.match.hasClassificationStructure,
         redFlagRecoveredThisTurn,
         redFlagTriggered: activeRedFlagTriggered,
+        vagueAdrRejected,
+        bluffOutcome,
         wordCount: pre.match.wordCount,
         responseTimeSec: numericRespTime,
         difficulty: diff,
@@ -3479,6 +3999,29 @@ export async function processVivaResponse({
     }
   }
 
+  // 9c. Impossible Mode Deliberate Examiner Bluff Trap Deployment (once per viva at Turn 3 or Turn 4)
+  let bluffTrapToDeploy = null;
+  if (
+    diff === 'impossible' &&
+    !shouldConclude &&
+    !nextState.bluffTrapDeployed &&
+    !activeRedFlagTriggered &&
+    !nextState.awaitingRedFlagRecovery &&
+    !vagueAdrRejected &&
+    !bluffOutcome &&
+    (nextState.turnCount === 3 || nextState.turnCount === 4)
+  ) {
+    const chosenTrap = pickBluffTrapForSession(lecturer.department, slide);
+    if (chosenTrap && !isTooSimilarToAsked(chosenTrap.falsePremisePrompt, nextState.askedQuestions)) {
+      bluffTrapToDeploy = chosenTrap;
+      nextState.bluffTrapDeployed = true;
+      nextState.activeBluffTrap = {
+        ...chosenTrap,
+        deployedTurn: nextState.turnCount,
+      };
+    }
+  }
+
   // 10. Prepare bulletproof Offline v2 fallback (used directly offline, or as guardrail for Gemini)
   const offlineFallback = buildOfflineV2Response({
     lecturer,
@@ -3496,6 +4039,11 @@ export async function processVivaResponse({
     adaptivePolicy,
     redFlagTriggered: activeRedFlagTriggered,
     redFlagJustFailedRecovery,
+    vagueAdrResult,
+    bluffOutcome,
+    bluffTrapEvaluated,
+    bluffTrapToDeploy,
+    essayQuestion,
     targetDirective,
     targetFactIndex: nextState.activeTargetFactIndex,
     prevTargetFactIndex: prevTargetIdx,
@@ -3520,8 +4068,9 @@ export async function processVivaResponse({
   let engineMode = 'offline';
 
   // 11. Optional Gemini 2.5 Flash Live Socratic Engine (with Layer 2 Semantic Red-Flag Verification & Zero-Repeat Guard)
+  // Keep deterministic bluff trap deployment and vague-ADR pushback exact so Gemini never dilutes or spoils them!
   const effectiveKey = resolveApiKey(apiKey);
-  if (effectiveKey && !isForceConclude) {
+  if (effectiveKey && !isForceConclude && !bluffTrapToDeploy && !vagueAdrRejected) {
     try {
       const systemInstruction = buildGeminiSystemInstruction({
         lecturer,
@@ -3550,6 +4099,9 @@ export async function processVivaResponse({
         targetDirective,
         targetFactIndex: nextState.activeTargetFactIndex,
         activeRules,
+        essayQuestion,
+        vagueAdrResult,
+        bluffOutcome,
       });
 
       const aiRes = await generateStructuredSocraticJSON({
@@ -3590,6 +4142,10 @@ export async function processVivaResponse({
             correctionNote: String(aiRes.redFlagDetected.clinicalConsequence || aiRes.redFlagDetected.label).trim(),
           };
           nextState.redFlagsTriggered.push(activeRedFlagTriggered);
+          const lastStudentTurn = [...nextState.turns].reverse().find((t) => t?.role === 'student');
+          if (lastStudentTurn) {
+            lastStudentTurn.redFlagId = activeRedFlagTriggered.id;
+          }
           if (!shouldConclude) {
             nextState.awaitingRedFlagRecovery = activeRedFlagTriggered.id;
           }
@@ -3623,6 +4179,12 @@ export async function processVivaResponse({
         ]);
         if (activeRedFlagTriggered) {
           finalAssessment = 'wrong_direction';
+        } else if (bluffOutcome === 'caught') {
+          finalAssessment = 'correct_deep';
+        } else if (bluffOutcome === 'trapped') {
+          finalAssessment = 'wrong_direction';
+        } else if (vagueAdrRejected) {
+          finalAssessment = 'partial';
         } else if (pre.assessment === 'begs_for_answer' || pre.assessment === 'dont_know') {
           finalAssessment = pre.assessment;
         } else if (validAssessments.has(aiRes.assessment)) {
@@ -3660,7 +4222,7 @@ export async function processVivaResponse({
         } else if (finalAssessment === 'begs_for_answer') {
           finalMove = 'redirect';
         } else if (finalAssessment === 'dont_know') {
-          finalMove = difficulty === 'impossible' ? 'probing' : 'simplify';
+          finalMove = diff === 'impossible' ? 'probing' : 'simplify';
         } else if (finalAssessment === 'wrong_direction') {
           finalMove = 'counter';
         } else if (validMoves.has(aiRes.move) && aiRes.move !== 'opening' && aiRes.move !== 'repeat') {
@@ -3834,9 +4396,27 @@ export async function processVivaResponse({
     if (finalAssessment === 'begs_for_answer') nextState.beggedCount += 1;
   }
 
+  if (bluffTrapToDeploy) {
+    finalExpression = 'skeptical';
+  } else if (vagueAdrRejected) {
+    finalExpression = 'stern';
+  } else if (bluffOutcome === 'caught') {
+    finalExpression = 'impressed';
+  } else if (bluffOutcome === 'trapped') {
+    finalExpression = 'stern';
+  }
+
   let stressDelta = cfg.stressDelta[finalAssessment] ?? 4;
   if (activeRedFlagTriggered) {
     stressDelta += activeRedFlagTriggered.severity === 'fatal' ? 18 : 12;
+  }
+  if (vagueAdrRejected) {
+    stressDelta += 6;
+  }
+  if (bluffOutcome === 'trapped') {
+    stressDelta += 10;
+  } else if (bluffOutcome === 'caught') {
+    stressDelta -= 6;
   }
   if (Number.isFinite(numericRespTime) && numericRespTime > 22) {
     stressDelta += diff === 'impossible' ? 6 : 3;
@@ -3869,6 +4449,11 @@ export async function processVivaResponse({
   });
 
   if (!isForceConclude) {
+    const testedTargetFactIndex = Number.isInteger(lastExaminerTurn?.targetFactIndex)
+      ? lastExaminerTurn.targetFactIndex
+      : Number.isInteger(prevTargetIdx)
+        ? prevTargetIdx
+        : null;
     nextState.vivaArcTrajectory.push({
       turnNumber: nextState.turnCount,
       turn: nextState.turnCount,
@@ -3879,12 +4464,15 @@ export async function processVivaResponse({
       speakerName: lastExaminerTurn?.speakerName || lecturer.name,
       move: lastExaminerTurn?.move || 'opening',
       assessment: finalAssessment,
+      targetFactIndex: testedTargetFactIndex,
       thetaBefore: prevTheta,
       thetaAfter: nextState.thetaEstimate,
       theta: nextState.thetaEstimate,
       stressIndex: nextState.stressIndex,
       redFlagId: activeRedFlagTriggered?.id || null,
       redFlag: Boolean(activeRedFlagTriggered),
+      vagueAdrRejected,
+      bluffOutcome,
     });
   }
 
@@ -3904,6 +4492,9 @@ export async function processVivaResponse({
     phase: nextState.phase,
     thetaAfter: nextState.thetaEstimate,
     redFlagId: activeRedFlagTriggered?.id || null,
+    vagueAdrRejected,
+    bluffOutcome,
+    bluffTrapActive: Boolean(bluffTrapToDeploy),
   });
 
   const factCoveragePct = computeFactCoveragePct(nextState.coveredFactIndices, slide.coreFacts);
@@ -3942,6 +4533,11 @@ export async function processVivaResponse({
       phaseLabel: nextState.phaseLabel,
       adaptivePolicy: nextState.adaptivePolicy,
       redFlagTriggered: redFlagSummary,
+      vagueAdrRejected,
+      bluffOutcome,
+      bluffTrapActive: Boolean(bluffTrapToDeploy),
+      essayDefense: nextState.essayDefense,
+      essayQuestion: nextState.essayQuestion,
     },
     telemetry: {
       stressIndex: nextState.stressIndex,
@@ -3959,6 +4555,9 @@ export async function processVivaResponse({
       attemptsOnCurrentTarget: nextState.attemptsOnCurrentTarget,
       activeQuestionFocus: nextState.activeQuestionFocus,
       redFlagsCount: nextState.redFlagsTriggered.length,
+      vagueAdrCount: nextState.vagueAdrEvents.length,
+      bluffOutcome: nextState.bluffTrapResult?.outcome || null,
+      essayDefense: nextState.essayDefense,
       competenciesLive: nextState.competenciesLive,
     },
     externalExaminer: normalizedExternal,

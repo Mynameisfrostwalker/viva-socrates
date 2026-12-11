@@ -2,6 +2,7 @@ import fs from 'fs';
 
 const DATA_URL = new URL('../data/lecturers.json', import.meta.url);
 const EXTERNAL_DATA_URL = new URL('../data/external-examiners.json', import.meta.url);
+const UI_PAST_VIVA_URL = new URL('../data/ui-past-viva-bank.json', import.meta.url);
 
 export const CANONICAL_DEPARTMENTS = [
   { id: 'chem-path', label: 'Chemical Pathology & Immunology', code: 'CHEM & IMM' },
@@ -23,6 +24,10 @@ let warnedMissing = false;
 let cachedExternalMtimeMs = -1;
 let cachedExternals = [];
 let warnedExternalMissing = false;
+
+let cachedUiBankMtimeMs = -1;
+let cachedUiBank = null;
+let warnedUiBankMissing = false;
 
 function normalizeStringArray(val) {
   if (!Array.isArray(val)) return [];
@@ -153,6 +158,8 @@ function normalizeLecturer(rawLecturer, index) {
       signaturePhrases: normalizeStringArray(rawStyle.signaturePhrases),
       petPeeves: normalizeStringArray(rawStyle.petPeeves),
     },
+    vivaStyle: String(l.vivaStyle || '').trim(),
+    signatureQuirks: normalizeStringArray(l.signatureQuirks),
     slides,
   };
 }
@@ -545,4 +552,112 @@ export function resolveLecturerAndSlide(lecturerId, slideId) {
   }
 
   return null;
+}
+
+export function loadUiPastVivaBank({ forceReload = false } = {}) {
+  try {
+    const stat = fs.statSync(UI_PAST_VIVA_URL);
+    if (!forceReload && cachedUiBank && stat.mtimeMs === cachedUiBankMtimeMs) {
+      return cachedUiBank;
+    }
+    const raw = fs.readFileSync(UI_PAST_VIVA_URL, 'utf8');
+    if (!raw || !raw.trim()) return cachedUiBank || {};
+    const parsed = JSON.parse(raw);
+    cachedUiBank = parsed && typeof parsed === 'object' ? parsed : {};
+    cachedUiBankMtimeMs = stat.mtimeMs;
+    warnedUiBankMissing = false;
+    return cachedUiBank;
+  } catch (err) {
+    if (!warnedUiBankMissing) {
+      console.warn(
+        `[catalogLoader] Unable to read server/data/ui-past-viva-bank.json (${err.code || err.message}).`
+      );
+      warnedUiBankMissing = true;
+    }
+    return cachedUiBank || {};
+  }
+}
+
+export function getWrittenEssaysForDepartment(department) {
+  const bank = loadUiPastVivaBank();
+  const deptKey = String(department || '').trim().toLowerCase();
+  const essays = bank?.writtenEssays2026?.[deptKey];
+  return Array.isArray(essays) ? essays : [];
+}
+
+export function pickWrittenEssayForSlide(department, slide = null, essayId = null) {
+  const essays = getWrittenEssaysForDepartment(department);
+  if (essays.length === 0) return null;
+
+  if (essayId) {
+    const targetId = String(essayId).trim().toLowerCase();
+    const direct = essays.find(
+      (e) =>
+        String(e.id || '').toLowerCase() === targetId ||
+        String(e.code || '').toLowerCase() === targetId
+    );
+    if (direct) return direct;
+  }
+
+  if (slide) {
+    const hay = [
+      slide.title,
+      slide.summary,
+      slide.highYieldTag,
+      ...(Array.isArray(slide.coreFacts) ? slide.coreFacts.slice(0, 3) : []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+
+    let best = null;
+    let bestScore = 0;
+    for (const essay of essays) {
+      const kws = Array.isArray(essay.topicKeywords) ? essay.topicKeywords : [];
+      let score = 0;
+      for (const kw of kws) {
+        const cleanKw = String(kw || '').trim().toLowerCase();
+        if (cleanKw && hay.includes(cleanKw)) {
+          score += cleanKw.length >= 6 ? 2 : 1;
+        }
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = essay;
+      }
+    }
+    if (best) return best;
+  }
+
+  // Deterministic spread based on slide id hash so different slides pull varied 2026 questions
+  const seed = String(slide?.id || department || 'ui2026');
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return essays[hash % essays.length];
+}
+
+export function getDistinctionBluffTrapsForDepartment(department) {
+  const bank = loadUiPastVivaBank();
+  const list = Array.isArray(bank?.distinctionBluffTraps) ? bank.distinctionBluffTraps : [];
+  const deptKey = String(department || '').trim().toLowerCase();
+  if (!deptKey) return list;
+  return list.filter((t) => String(t.dept || '').trim().toLowerCase() === deptKey);
+}
+
+export function getGenericSideEffects() {
+  const bank = loadUiPastVivaBank();
+  return Array.isArray(bank?.genericSideEffects) ? bank.genericSideEffects : [];
+}
+
+export function getRapidFireDrugBaskets() {
+  const bank = loadUiPastVivaBank();
+  return Array.isArray(bank?.rapidFireDrugBaskets) ? bank.rapidFireDrugBaskets : [];
+}
+
+export function getHighYieldUiPattern(department) {
+  const bank = loadUiPastVivaBank();
+  const deptKey = String(department || '').trim().toLowerCase();
+  return bank?.highYieldUiPatterns?.[deptKey] || null;
 }

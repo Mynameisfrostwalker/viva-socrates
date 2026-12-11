@@ -273,7 +273,7 @@ export default function App() {
   };
 
   const handleSummonExaminer = useCallback(
-    async ({ lecturer, slide, difficulty, panelMode, externalExaminerId }) => {
+    async ({ lecturer, slide, difficulty, panelMode, externalExaminerId, essayDefense = false }) => {
       if (!lecturer || !slide) return;
       setStartingViva(true);
       setStartError('');
@@ -291,6 +291,7 @@ export default function App() {
           panelMode: resolvedPanelMode,
           externalExaminerId:
             resolvedPanelMode === 'internal' ? undefined : externalExaminerId || undefined,
+          essayDefense: Boolean(essayDefense),
         });
 
         const finalPanelMode =
@@ -376,6 +377,7 @@ export default function App() {
           elapsedSeconds,
           panelMode: resolvedPanelMode,
           externalExaminer: externalExaminer || null,
+          essayDefense: Boolean(sessionState?.essayDefense),
         });
 
         recordVivaResult({
@@ -413,6 +415,7 @@ export default function App() {
           elapsedSeconds,
           panelMode: resolvedPanelMode,
           externalExaminer: externalExaminer || null,
+          essayDefense: Boolean(sessionState?.essayDefense),
         });
         setScreen('autopsy');
         window.scrollTo(0, 0);
@@ -564,6 +567,7 @@ export default function App() {
                       difficulty: autopsyMeta.difficulty || 'normal',
                       panelMode: autopsyMeta.panelMode,
                       externalExaminerId: autopsyMeta.externalExaminer?.id,
+                      essayDefense: Boolean(autopsyMeta.essayDefense),
                     });
                   }
                 }}
@@ -576,6 +580,7 @@ export default function App() {
                       panelMode:
                         autopsyMeta.panelMode === 'external' ? 'external' : 'panel',
                       externalExaminerId: autopsyMeta.externalExaminer?.id,
+                      essayDefense: Boolean(autopsyMeta.essayDefense),
                     });
                   }
                 }}

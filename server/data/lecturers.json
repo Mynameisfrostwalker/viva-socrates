@@ -12338,6 +12338,11 @@
           "rf-pharm-aspirin-child-pud-na-blocker-jme"
         ]
       }
+    ],
+    "vivaStyle": "Fast, clinically surgical UI examiner — drills antivirals/ARVs, antimicrobial spectrum traps, cardiovascular drugs, and rejects generic GI side effects.",
+    "signatureQuirks": [
+      "Maps UI COMUI roster breadth across Dr. Obaro S. Michael (ARVs/antivirals), Prof. Grace O. Gbotosho (HOD: anticancer/rapid-fire 5-drug baskets), Prof. Adegbuyi O. Aderibigbe (beta-lactams/protein synthesis inhibitors), Prof. Oyindamola O. Abiodun (glycopeptides/newer antibiotics), Prof. Ezekiel O. Iwalewa (antiplatelets/anticoagulants), and Dr. Mayowa A. Ajayi (anti-TB).",
+      "Demands class -> two examples -> MOA -> peculiar dose-limiting toxicity -> key drug-drug interaction; immediately rejects nausea/vomiting/headache."
     ]
   },
   {
@@ -13183,6 +13188,11 @@
           "rf-pharm-aspirin-child-pud-na-blocker-jme"
         ]
       }
+    ],
+    "vivaStyle": "Methodical UCH clinical pharmacologist — drills CVS, diabetes/insulins, dyslipidaemia CYP3A4 traps (e.g., clarithromycin + simvastatin), and special-population prescribing.",
+    "signatureQuirks": [
+      "Aligns with Dr. Waheed A. Adedeji (CVS/endocrine/lipid metabolism) and Prof. Grace O. Gbotosho (antilipidemic/CYP interaction traps).",
+      "Tests exact duration classes of insulin, beta-blocker hypoglycaemia masking, and non-CYP3A4 statin substitution (pravastatin/rosuvastatin)."
     ]
   },
   {
@@ -13667,6 +13677,11 @@
           "rf-pharm-dangerous-drug-combos"
         ]
       }
+    ],
+    "vivaStyle": "Crisp first-principles UI examiner — drills dose-response/PD curves, anaesthetics, antiemetics, asthma, GI/IBD (azathioprine TPMT), and antiprotozoals.",
+    "signatureQuirks": [
+      "Aligns with Dr. Joseph A. Badejo (antiprotozoals, thyroid, anaesthetics, antiemetics) and Prof. Fatai A. Fehintola (PK/PD principles).",
+      "Separates potency from efficacy cleanly and probes BBB penetration and pre-treatment safety tests."
     ]
   },
   {
@@ -14331,6 +14346,11 @@
           "rf-pharm-dangerous-drug-combos"
         ]
       }
+    ],
+    "vivaStyle": "High-stakes neuropharmacology & autonomic UI table — drills anticonvulsants (10 classes + phenytoin zero-order kinetics), opioids (morphine/pethidine), and neuromuscular blockers.",
+    "signatureQuirks": [
+      "Aligns with Prof. Solomon Umukoro (anticonvulsants/CNS/toxicology) and Prof. Ezekiel O. Iwalewa (adrenergic/autonomic pharmacology).",
+      "Unforgiving on suxamethonium hyperkalaemia, phenytoin zero-order saturation, and seizure-type contraindications."
     ]
   },
   {
@@ -14813,6 +14833,11 @@
           "rf-pharm-dangerous-drug-combos"
         ]
       }
+    ],
+    "vivaStyle": "Quantitative PK/PD, pharmacovigilance, and chemotherapy/antiprotozoal UI examiner — drills NAFDAC Yellow Form/Med Safety ADR reporting, CYP450 inducers/inhibitors, antihelminthics, and antidotes.",
+    "signatureQuirks": [
+      "Aligns with Prof. Fatai A. Fehintola (PK/PD/chemo principles), Prof. Solomon Umukoro (antihelminthics/toxicology), and Dr. Joseph A. Badejo (emetine/diloxanide/melarsoprol).",
+      "Expects exact NAFDAC Yellow Form reporting workflow for SJS/TEN and zero confusion between enzyme inducers and inhibitors."
     ]
   }
 ]
