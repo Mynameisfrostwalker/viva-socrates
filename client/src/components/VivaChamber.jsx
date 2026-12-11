@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Mic,
   MicOff,
@@ -214,12 +214,16 @@ export default function VivaChamber({
 
   const [isDeliberating, setIsDeliberating] = useState(false);
   const [apiError, setApiError] = useState('');
+  const [pendingFailedAnswer, setPendingFailedAnswer] = useState(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showTypeDrawer, setShowTypeDrawer] = useState(false);
   const [typedAnswer, setTypedAnswer] = useState('');
   const [showTranscriptDrawer, setShowTranscriptDrawer] = useState(false);
   const [showMobileExhibit, setShowMobileExhibit] = useState(false);
-  const [revealedWordCount, setRevealedWordCount] = useState(999);
+  const [examinerTurnSeq, setExaminerTurnSeq] = useState(0);
+  const [revealState, setRevealState] = useState({ seq: 0, count: 9999 });
+
+  const prefersReduced = useReducedMotion();
 
   const resolveVoiceProfileForMessage = useCallback(
     (msg) => {
@@ -234,19 +238,42 @@ export default function VivaChamber({
   );
 
   const sessionStateRef = useRef(sessionState);
+  const inFlightRef = useRef(false);
   const isDeliberatingRef = useRef(isDeliberating);
+  const concludingRef = useRef(concluding);
+  const concludingInFlightRef = useRef(false);
   const handsFreeRef = useRef(prefs.handsFree);
+  const showTypeDrawerRef = useRef(showTypeDrawer);
+  const voiceRef = useRef(voice);
   const autoListenTimeoutRef = useRef(null);
   const submitAnswerRef = useRef(null);
+  const typedInputRef = useRef(null);
+  const lastSpaceToggleRef = useRef(0);
   const mountedRef = useRef(true);
 
   sessionStateRef.current = sessionState;
   isDeliberatingRef.current = isDeliberating;
+  concludingRef.current = concluding;
   handsFreeRef.current = prefs.handsFree;
+  showTypeDrawerRef.current = showTypeDrawer;
+  voiceRef.current = voice;
+
+  useEffect(() => {
+    if (!concluding) {
+      concludingInFlightRef.current = false;
+    }
+  }, [concluding]);
 
   const medicalContext = `${lecturer?.departmentLabel || ''} - ${slide?.title || ''}: ${(
     slide?.keyFormulasOrCutoffs || []
   ).join(', ')}`;
+
+  const cancelPendingAutoListen = useCallback(() => {
+    if (autoListenTimeoutRef.current) {
+      clearTimeout(autoListenTimeoutRef.current);
+      autoListenTimeoutRef.current = null;
+    }
+  }, []);
 
   // Live Viva Clock
   useEffect(() => {
@@ -254,38 +281,69 @@ export default function VivaChamber({
     return () => clearInterval(id);
   }, []);
 
-  // Progressive crisp text reveal as examiner begins speaking
+  // Synchronize progressive text reveal strictly to examinerTurnSeq with immediate reduced-motion & safety fallback
   useEffect(() => {
     const words = (examinerMessage?.text || '').split(/\s+/).filter(Boolean);
-    if (words.length <= 4) {
-      setRevealedWordCount(words.length);
+    if (prefersReduced || words.length <= 6) {
+      setRevealState({ seq: examinerTurnSeq, count: words.length });
       return undefined;
     }
-    setRevealedWordCount(4);
+
+    setRevealState({ seq: examinerTurnSeq, count: 6 });
+
     const interval = setInterval(() => {
-      setRevealedWordCount((prev) => {
-        if (prev >= words.length) {
+      setRevealState((prev) => {
+        if (prev.seq !== examinerTurnSeq) return prev;
+        if (prev.count >= words.length) {
           clearInterval(interval);
-          return words.length;
+          return { seq: examinerTurnSeq, count: words.length };
         }
-        return prev + 2;
+        return { seq: examinerTurnSeq, count: Math.min(words.length, prev.count + 3) };
       });
-    }, 65);
-    return () => clearInterval(interval);
-  }, [examinerMessage?.text]);
+    }, 55);
+
+    const fallbackTimer = setTimeout(() => {
+      clearInterval(interval);
+      setRevealState({ seq: examinerTurnSeq, count: words.length });
+    }, Math.min(2200, words.length * 45 + 300));
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(fallbackTimer);
+    };
+  }, [examinerTurnSeq, examinerMessage?.text, prefersReduced]);
 
   const scheduleAutoListen = useCallback(() => {
-    if (autoListenTimeoutRef.current) clearTimeout(autoListenTimeoutRef.current);
-    if (!handsFreeRef.current || !mountedRef.current || isDeliberatingRef.current) return;
+    cancelPendingAutoListen();
+    if (
+      !handsFreeRef.current ||
+      !mountedRef.current ||
+      inFlightRef.current ||
+      isDeliberatingRef.current ||
+      concludingRef.current ||
+      showTypeDrawerRef.current
+    ) {
+      return;
+    }
     autoListenTimeoutRef.current = setTimeout(() => {
-      if (!mountedRef.current || isDeliberatingRef.current || !handsFreeRef.current) return;
-      voice.startListening({
+      autoListenTimeoutRef.current = null;
+      if (
+        !mountedRef.current ||
+        inFlightRef.current ||
+        isDeliberatingRef.current ||
+        concludingRef.current ||
+        !handsFreeRef.current ||
+        showTypeDrawerRef.current
+      ) {
+        return;
+      }
+      voiceRef.current.startListening({
         onCommit: (text, sec) => submitAnswerRef.current?.(text, sec),
         medicalContext,
         autoCommitOnSilence: true,
       });
     }, 550);
-  }, [voice, medicalContext]);
+  }, [cancelPendingAutoListen, medicalContext]);
 
   // Speak opening vignette on mount
   useEffect(() => {
@@ -295,7 +353,7 @@ export default function VivaChamber({
     if (openingText) {
       const openingRole =
         openingMsg?.activeSpeaker || (panelMode === 'external' ? 'external' : 'internal');
-      voice.speak({
+      voiceRef.current.speak({
         text: openingText,
         lecturer,
         voiceProfileOverride: resolveVoiceProfileForMessage(openingMsg),
@@ -310,8 +368,8 @@ export default function VivaChamber({
     }
     return () => {
       mountedRef.current = false;
-      if (autoListenTimeoutRef.current) clearTimeout(autoListenTimeoutRef.current);
-      voice.stopAll();
+      cancelPendingAutoListen();
+      voiceRef.current.stopAll();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -320,13 +378,17 @@ export default function VivaChamber({
     async (rawText, responseTimeSec = 5, requestedAction = undefined) => {
       const clean = (rawText || '').trim();
       if (!clean && !requestedAction) return;
-      if (isDeliberatingRef.current) return;
+      // Strict synchronous lock prevents double-click / spacebar / auto-commit duplicate calls
+      if (inFlightRef.current || concludingRef.current) return;
 
-      if (autoListenTimeoutRef.current) clearTimeout(autoListenTimeoutRef.current);
-      voice.stopAll();
+      inFlightRef.current = true;
+      isDeliberatingRef.current = true;
+
+      cancelPendingAutoListen();
+      voiceRef.current.stopAll();
       setApiError('');
+      setPendingFailedAnswer(null);
       setIsDeliberating(true);
-      setTypedAnswer('');
 
       const studentDisplay =
         clean ||
@@ -336,10 +398,12 @@ export default function VivaChamber({
           ? 'Could you repeat the question, please?'
           : '');
 
+      const optimisticId = `stu-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
       setTranscriptLog((prev) => [
         ...prev,
         {
-          id: `stu-${Date.now()}`,
+          id: optimisticId,
           role: 'student',
           text: studentDisplay,
           timestamp: Date.now(),
@@ -357,11 +421,18 @@ export default function VivaChamber({
         if (!mountedRef.current) return;
 
         if (res.sessionState) setSessionState(res.sessionState);
-        if (res.examinerMessage) setExaminerMessage(res.examinerMessage);
+        if (res.examinerMessage) {
+          setExaminerMessage(res.examinerMessage);
+          setExaminerTurnSeq((n) => n + 1);
+        }
         if (res.telemetry) {
           setTelemetry((prev) => ({ ...prev, ...res.telemetry }));
         }
         if (res.engineMode) setEngineMode(res.engineMode);
+
+        // Only clear typed draft once server accepted the turn
+        setTypedAnswer('');
+        setPendingFailedAnswer(null);
 
         const msg = res.examinerMessage || {};
         const turnSpeaker =
@@ -373,12 +444,17 @@ export default function VivaChamber({
           msg.speakerName,
           msg.speakerInstitution
         );
-        const turnPhase = msg.phase || res.telemetry?.phase || telemetry.phase;
+        const turnPhase =
+          msg.phase ||
+          res.telemetry?.phase ||
+          res.sessionState?.phase ||
+          sessionStateRef.current?.phase ||
+          'phase1_inspection';
 
         setTranscriptLog((prev) => [
           ...prev,
           {
-            id: `ex-${Date.now()}`,
+            id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             role: 'examiner',
             text: msg.text || '',
             move: msg.move || 'probing',
@@ -399,10 +475,12 @@ export default function VivaChamber({
           },
         ]);
 
+        inFlightRef.current = false;
+        isDeliberatingRef.current = false;
         setIsDeliberating(false);
 
         if (msg.text) {
-          voice.speak({
+          voiceRef.current.speak({
             text: msg.text,
             lecturer,
             voiceProfileOverride: resolveVoiceProfileForMessage(msg),
@@ -416,47 +494,100 @@ export default function VivaChamber({
           });
         }
       } catch (err) {
+        inFlightRef.current = false;
+        isDeliberatingRef.current = false;
         if (!mountedRef.current) return;
+
+        // Roll back optimistic student transcript entry so retry never duplicates it
+        setTranscriptLog((prev) => prev.filter((entry) => entry.id !== optimisticId));
+        setPendingFailedAnswer({
+          text: clean || studentDisplay,
+          responseTimeSec,
+          requestedAction,
+        });
+        // Preserve candidate's unsent utterance cleanly (do not wipe typedAnswer!)
+        if (!requestedAction && (clean || studentDisplay)) {
+          setTypedAnswer(clean || studentDisplay);
+        }
         setIsDeliberating(false);
         setApiError(
-          err?.message || 'The examiner momentarily lost connection. Try submitting again.'
+          err?.message || 'The examiner momentarily lost connection. Retry your submission below.'
         );
       }
     },
     [
-      voice,
+      cancelPendingAutoListen,
       lecturer,
       externalExaminer,
       panelMode,
       difficulty,
       scheduleAutoListen,
       resolveVoiceProfileForMessage,
-      telemetry.phase,
     ]
   );
 
   submitAnswerRef.current = submitAnswer;
 
-  const handleToggleMic = useCallback(() => {
-    if (isDeliberating || concluding) return;
+  const handleOpenTypeDrawer = useCallback(() => {
+    cancelPendingAutoListen();
+    voiceRef.current.stopListening({ commit: false });
+    voiceRef.current.clearMicError();
+    showTypeDrawerRef.current = true;
+    setShowTypeDrawer(true);
+    setTimeout(() => {
+      typedInputRef.current?.focus();
+    }, 40);
+  }, [cancelPendingAutoListen]);
 
-    if (voice.voiceState === 'listening') {
-      voice.stopListening({ commit: true });
+  const handleToggleTypeDrawer = useCallback(() => {
+    if (showTypeDrawerRef.current) {
+      showTypeDrawerRef.current = false;
+      setShowTypeDrawer(false);
+      return;
+    }
+    handleOpenTypeDrawer();
+  }, [handleOpenTypeDrawer]);
+
+  const handleRetrySubmission = useCallback(() => {
+    if (!pendingFailedAnswer || inFlightRef.current || concludingRef.current) return;
+    const { text, responseTimeSec, requestedAction } = pendingFailedAnswer;
+    submitAnswer(text, responseTimeSec, requestedAction);
+  }, [pendingFailedAnswer, submitAnswer]);
+
+  const handleToggleMic = useCallback(() => {
+    if (
+      inFlightRef.current ||
+      isDeliberatingRef.current ||
+      concludingRef.current ||
+      voiceRef.current.voiceState === 'transcribing'
+    ) {
       return;
     }
 
-    if (voice.voiceState === 'speaking') {
-      voice.stopSpeaking();
+    cancelPendingAutoListen();
+
+    if (voiceRef.current.voiceState === 'listening') {
+      voiceRef.current.stopListening({ commit: true });
+      return;
     }
 
-    voice.startListening({
+    if (showTypeDrawerRef.current) {
+      showTypeDrawerRef.current = false;
+      setShowTypeDrawer(false);
+    }
+
+    if (voiceRef.current.voiceState === 'speaking') {
+      voiceRef.current.stopSpeaking();
+    }
+
+    voiceRef.current.startListening({
       onCommit: (text, sec) => submitAnswerRef.current?.(text, sec),
       medicalContext,
-      autoCommitOnSilence: prefs.handsFree,
+      autoCommitOnSilence: handsFreeRef.current,
     });
-  }, [isDeliberating, concluding, voice, medicalContext, prefs.handsFree]);
+  }, [cancelPendingAutoListen, medicalContext]);
 
-  // Spacebar speaks/stops; Escape closes drawers
+  // Spacebar speaks/stops (debounced + locked); Escape closes drawers
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -470,6 +601,10 @@ export default function VivaChamber({
         return;
       }
       e.preventDefault();
+      if (inFlightRef.current || concludingRef.current) return;
+      const now = Date.now();
+      if (now - lastSpaceToggleRef.current < 280) return;
+      lastSpaceToggleRef.current = now;
       handleToggleMic();
     };
     window.addEventListener('keydown', onKeyDown);
@@ -477,9 +612,10 @@ export default function VivaChamber({
   }, [handleToggleMic]);
 
   const handleConclude = () => {
-    if (concluding) return;
-    if (autoListenTimeoutRef.current) clearTimeout(autoListenTimeoutRef.current);
-    voice.stopAll();
+    if (concludingRef.current || concludingInFlightRef.current) return;
+    concludingInFlightRef.current = true;
+    cancelPendingAutoListen();
+    voiceRef.current.stopAll();
     playExamBell(difficulty, prefs.soundEnabled);
     onConcludeViva({
       sessionState: sessionStateRef.current,
@@ -493,15 +629,17 @@ export default function VivaChamber({
   };
 
   const handleRepeat = () => {
-    if (isDeliberating) return;
-    if (autoListenTimeoutRef.current) clearTimeout(autoListenTimeoutRef.current);
-    voice.replayLast(() => {
+    if (inFlightRef.current || isDeliberatingRef.current || concludingRef.current) return;
+    cancelPendingAutoListen();
+    const totalWords = (examinerMessage?.text || '').split(/\s+/).filter(Boolean).length;
+    setRevealState({ seq: examinerTurnSeq, count: totalWords });
+    voiceRef.current.replayLast(() => {
       if (!examinerMessage?.shouldConclude) scheduleAutoListen();
     });
   };
 
   const handleDontKnow = () => {
-    if (isDeliberating) return;
+    if (inFlightRef.current || isDeliberatingRef.current || concludingRef.current) return;
     submitAnswer(
       "I'm not sure — I need to reason this through from first principles.",
       4,
@@ -511,6 +649,7 @@ export default function VivaChamber({
 
   const handleTypedSubmit = (e) => {
     e.preventDefault();
+    if (inFlightRef.current || isDeliberatingRef.current || concludingRef.current) return;
     if (!typedAnswer.trim()) return;
     submitAnswer(typedAnswer, 6);
   };
@@ -524,7 +663,13 @@ export default function VivaChamber({
       : Math.round(68 + stress * 0.24);
 
   const words = (examinerMessage?.text || '').split(/\s+/).filter(Boolean);
-  const visibleSubtitle = words.slice(0, revealedWordCount).join(' ');
+  const activeRevealedCount =
+    prefersReduced
+      ? words.length
+      : revealState.seq === examinerTurnSeq
+      ? Math.min(words.length, Math.max(revealState.count, 6))
+      : Math.min(words.length, 6);
+  const visibleSubtitle = words.slice(0, activeRevealedCount).join(' ');
 
   const oscState = isDeliberating
     ? 'deliberating'
@@ -650,10 +795,12 @@ export default function VivaChamber({
         {/* Tabular Clinical Findings */}
         <div className="flex-1 divide-y divide-ink/15 overflow-y-auto px-5 py-1">
           {(exhibit.items || []).map((item, idx) => {
+            const labelLower = (item.label || '').trim().toLowerCase();
+            const combinedLower = `${item.label || ''} ${item.value || ''}`.toLowerCase();
             const isSpotlighted =
               Boolean(highlightTarget) &&
-              (`${item.label} ${item.value}`.toLowerCase().includes(highlightTarget) ||
-                highlightTarget.includes((item.label || '').toLowerCase()));
+              (combinedLower.includes(highlightTarget) ||
+                (labelLower.length >= 3 && highlightTarget.includes(labelLower)));
             return (
               <div
                 key={`${item.label}-${idx}`}
@@ -965,8 +1112,8 @@ export default function VivaChamber({
 
             {/* Open Editorial Examiner Spoken Prompt (Zero enclosing box!) */}
             <motion.div
-              key={examinerMessage?.text}
-              initial={{ opacity: 0, y: 8 }}
+              key={`examiner-turn-${examinerTurnSeq}`}
+              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: EASE }}
               className={`mt-6 border-l-2 pl-6 ${
@@ -1020,9 +1167,10 @@ export default function VivaChamber({
 
             {/* Live Candidate Speech Capture Strip */}
             <AnimatePresence>
-              {(voice.voiceState === 'listening' ||
-                voice.voiceState === 'transcribing' ||
-                voice.interimTranscript) && (
+              {!showTypeDrawer &&
+                (voice.voiceState === 'listening' ||
+                  voice.voiceState === 'transcribing' ||
+                  voice.interimTranscript) && (
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1057,24 +1205,39 @@ export default function VivaChamber({
               )}
             </AnimatePresence>
 
-            {/* Mic / Network Error Strip */}
+            {/* Mic / Network Error Strip with Retry Recovery & Switch to Type */}
             {(voice.micError || apiError) && (
-              <div className="mt-5 flex items-start justify-between gap-4 border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-3 text-xs text-paper/90">
-                <div className="flex items-start gap-2.5">
+              <div
+                role="alert"
+                className="mt-5 flex flex-wrap items-center justify-between gap-4 border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-3 text-xs text-paper/90"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-vermilion-bright" />
                   <span>{voice.micError || apiError}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    voice.clearMicError();
-                    setApiError('');
-                    setShowTypeDrawer(true);
-                  }}
-                  className="shrink-0 border-b border-paper/40 font-mono text-[10px] tracking-[0.08em] text-paper uppercase hover:border-paper"
-                >
-                  Type instead
-                </button>
+                <div className="flex shrink-0 items-center gap-3">
+                  {pendingFailedAnswer && (
+                    <button
+                      type="button"
+                      disabled={isDeliberating}
+                      onClick={handleRetrySubmission}
+                      className="bg-paper px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:bg-paper-alt disabled:opacity-45"
+                    >
+                      Retry Submission
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setApiError('');
+                      setPendingFailedAnswer(null);
+                      handleOpenTypeDrawer();
+                    }}
+                    className="border-b border-paper/40 font-mono text-[10px] tracking-[0.08em] text-paper uppercase hover:border-paper"
+                  >
+                    Switch to Type
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -1093,6 +1256,7 @@ export default function VivaChamber({
                   className="mb-4 flex items-center gap-3 overflow-hidden"
                 >
                   <input
+                    ref={typedInputRef}
                     type="text"
                     value={typedAnswer}
                     onChange={(e) => setTypedAnswer(e.target.value)}
@@ -1176,7 +1340,7 @@ export default function VivaChamber({
 
                 <button
                   type="button"
-                  onClick={() => setShowTypeDrawer((s) => !s)}
+                  onClick={handleToggleTypeDrawer}
                   className={`inline-flex items-center gap-1.5 transition-colors ${
                     showTypeDrawer ? 'text-paper underline underline-offset-4' : 'hover:text-paper'
                   }`}
@@ -1213,7 +1377,8 @@ export default function VivaChamber({
                 <button
                   type="button"
                   onClick={() => {
-                    voice.stopAll();
+                    cancelPendingAutoListen();
+                    voiceRef.current.stopAll();
                     onExitToBoard();
                   }}
                   className="text-paper/45 transition-colors hover:text-vermilion-bright"

@@ -1,10 +1,42 @@
 const API_KEY_STORAGE = 'viva_socrates_gemini_key';
+const PASSPHRASE_STORAGE = 'viva_socrates_access_phrase';
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+
+export const ACCESS_LOCKED_EVENT = 'viva:access-locked';
 
 function buildApiUrl(path) {
   if (/^https?:\/\//i.test(path)) return path;
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${API_BASE}${normalizedPath}`;
+}
+
+export function getStoredPassphrase() {
+  try {
+    return (localStorage.getItem(PASSPHRASE_STORAGE) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function setStoredPassphrase(phrase) {
+  try {
+    const clean = (phrase || '').trim();
+    if (clean) {
+      localStorage.setItem(PASSPHRASE_STORAGE, clean);
+    } else {
+      localStorage.removeItem(PASSPHRASE_STORAGE);
+    }
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function clearStoredPassphrase() {
+  try {
+    localStorage.removeItem(PASSPHRASE_STORAGE);
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
 }
 
 export function getStoredApiKey() {
@@ -28,7 +60,17 @@ export function setStoredApiKey(key) {
   }
 }
 
-async function requestJson(path, { method = 'GET', body, timeoutMs = 24000, apiKey } = {}) {
+async function requestJson(
+  path,
+  {
+    method = 'GET',
+    body,
+    timeoutMs = 24000,
+    apiKey,
+    passphraseOverride,
+    skipLockEvent = false,
+  } = {}
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -43,6 +85,14 @@ async function requestJson(path, { method = 'GET', body, timeoutMs = 24000, apiK
   const key = apiKey !== undefined ? (apiKey || '').trim() : getStoredApiKey();
   if (key) {
     headers['x-gemini-api-key'] = key;
+  }
+
+  const passphrase =
+    passphraseOverride !== undefined
+      ? (passphraseOverride || '').trim()
+      : getStoredPassphrase();
+  if (passphrase) {
+    headers['x-viva-passphrase'] = passphrase;
   }
 
   try {
@@ -62,9 +112,16 @@ async function requestJson(path, { method = 'GET', body, timeoutMs = 24000, apiK
     }
 
     if (!res.ok) {
+      if (res.status === 401 && data?.code === 'ACCESS_LOCKED' && !skipLockEvent) {
+        clearStoredPassphrase();
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event(ACCESS_LOCKED_EVENT));
+        }
+      }
       const msg = data?.error || data?.message || `Request failed (${res.status})`;
       const err = new Error(msg);
       err.status = res.status;
+      err.code = data?.code;
       err.payload = data;
       throw err;
     }
@@ -80,6 +137,16 @@ async function requestJson(path, { method = 'GET', body, timeoutMs = 24000, apiK
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function verifyAccessPhrase(phrase) {
+  return requestJson('/api/access/verify', {
+    method: 'POST',
+    body: { phrase: (phrase || '').trim() },
+    timeoutMs: 12000,
+    passphraseOverride: '',
+    skipLockEvent: true,
+  });
 }
 
 export function fetchHealth(apiKeyOverride, { verifyKey = false } = {}) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, VolumeX, Download } from 'lucide-react';
+import { Volume2, VolumeX, Download, Lock } from 'lucide-react';
 
 export default function Navbar({
   screen,
@@ -7,6 +7,7 @@ export default function Navbar({
   soundEnabled,
   onToggleSound,
   onOpenCalibration,
+  onLockHall,
   canInstallPWA,
   onInstallPWA,
   activeDifficulty,
@@ -103,6 +104,24 @@ export default function Navbar({
               <VolumeX className="h-4 w-4 opacity-50" />
             )}
           </button>
+
+          {onLockHall && (
+            <button
+              type="button"
+              onClick={onLockHall}
+              aria-label="Lock Examination Hall"
+              title="Lock Examination Hall"
+              className={`${
+                screen === 'foyer' ? 'hidden sm:inline-flex' : 'inline-flex'
+              } items-center justify-center p-1.5 transition-colors ${
+                inChamber
+                  ? 'text-paper/65 hover:text-paper'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
 
           {screen === 'foyer' ? (
             <button

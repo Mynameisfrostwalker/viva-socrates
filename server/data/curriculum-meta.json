@@ -1,12 +1,12 @@
 {
   "curriculum": "University of Ibadan MBBS 2K25 MB II (Pathology & Pharmacology)",
   "institution": "College of Medicine, University of Ibadan / University College Hospital (UCH), Ibadan",
-  "generatedAt": "2026-12-09T17:55:00.000Z",
-  "totalLecturers": 21,
-  "totalSlides": 56,
+  "generatedAt": "2026-12-11T06:06:29.503Z",
+  "totalLecturers": 24,
+  "totalSlides": 155,
   "externalExaminerCount": 10,
   "redFlagRulesCount": 30,
-  "realNamedLecturersCount": 16,
+  "realNamedLecturersCount": 19,
   "subSpecialtyExaminersCount": 5,
   "includesImmunology": true,
   "visitingInstitutions": [
@@ -20,21 +20,23 @@
     "chem-path": {
       "label": "Chemical Pathology & Immunology",
       "code": "CHEM & IMM",
-      "lecturers": 5,
-      "slides": 13,
+      "lecturers": 7,
+      "slides": 33,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
         "Dr. M. A. Kuti",
         "Dr. Eluyera",
-        "Dr. Jason"
+        "Dr. Jason",
+        "Dr. Bose Orimadegun",
+        "Dr. Sonuga"
       ]
     },
     "haematology": {
       "label": "Haematology",
       "code": "HAEM",
       "lecturers": 4,
-      "slides": 11,
+      "slides": 28,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
@@ -48,7 +50,7 @@
       "label": "Histopathology",
       "code": "HISTO",
       "lecturers": 4,
-      "slides": 10,
+      "slides": 31,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
@@ -61,7 +63,7 @@
       "label": "Medical Microbiology & Parasitology",
       "code": "MMP",
       "lecturers": 4,
-      "slides": 11,
+      "slides": 26,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
@@ -72,16 +74,19 @@
     "pharmacology": {
       "label": "Pharmacology",
       "code": "PHARM",
-      "lecturers": 4,
-      "slides": 11,
+      "lecturers": 5,
+      "slides": 37,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
         "Dr. O. S. Michael",
         "Dr. Waheed Adedeji",
         "Dr. J. A. Badejo",
-        "Dr. Taiwo O. Omotoso"
+        "Dr. Taiwo O. Omotoso",
+        "Dr. Bakre"
       ]
     }
-  }
+  },
+  "driveCrawledSlidesCount": 245,
+  "newlyAddedFromDriveCount": 99
 }

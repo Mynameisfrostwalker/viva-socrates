@@ -19,6 +19,22 @@ const DEPARTMENTS = [
   { id: 'pharmacology', label: 'Pharmacology' },
 ];
 
+const BLOCKS = [
+  { id: 'all', label: 'All Blocks' },
+  { id: 'block1', label: 'Block 1' },
+  { id: 'block2', label: 'Block 2' },
+  { id: 'block3', label: 'Block 3' },
+];
+
+function slideMatchesBlock(slide, activeBlock) {
+  if (activeBlock === 'all') return true;
+  const raw = (slide?.block || '').toLowerCase();
+  if (activeBlock === 'block1') return /block\s*1\b/.test(raw);
+  if (activeBlock === 'block2') return /block\s*2\b/.test(raw);
+  if (activeBlock === 'block3') return /block\s*3\b/.test(raw);
+  return true;
+}
+
 const DIFFICULTIES = [
   {
     id: 'normal',
@@ -96,6 +112,7 @@ export default function ExaminationBoard({
   history = [],
 }) {
   const [activeDept, setActiveDept] = useState(initialDepartment || 'all');
+  const [activeBlock, setActiveBlock] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [difficulty, setDifficulty] = useState(initialDifficulty || 'normal');
   const [panelMode, setPanelMode] = useState(() =>
@@ -140,50 +157,76 @@ export default function ExaminationBoard({
   }, [initialDepartment]);
 
   const deptCounts = useMemo(() => {
-    const counts = { all: lecturers.length };
+    const counts = { all: 0 };
     lecturers.forEach((l) => {
+      const hasMatchingBlock =
+        activeBlock === 'all' ||
+        (l.slides || []).some((s) => slideMatchesBlock(s, activeBlock));
+      if (!hasMatchingBlock) return;
+      counts.all += 1;
       counts[l.department] = (counts[l.department] || 0) + 1;
     });
     return counts;
-  }, [lecturers]);
+  }, [lecturers, activeBlock]);
 
   const filteredLecturers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return lecturers.filter((lec) => {
-      if (activeDept !== 'all' && lec.department !== activeDept) return false;
-      if (!q) return true;
-      const hay = [
-        lec.name,
-        lec.title,
-        lec.departmentLabel,
-        lec.hallRoom,
-        ...(lec.slides || []).flatMap((s) => [
-          s.title,
-          s.sourceFile,
-          s.highYieldTag,
-          s.block,
-        ]),
-      ]
+    const out = [];
+    for (const lec of lecturers) {
+      if (activeDept !== 'all' && lec.department !== activeDept) continue;
+      const blockSlides = (lec.slides || []).filter((s) =>
+        slideMatchesBlock(s, activeBlock)
+      );
+      if (blockSlides.length === 0) continue;
+
+      if (!q) {
+        out.push({ ...lec, visibleSlides: blockSlides });
+        continue;
+      }
+
+      const lecHay = [lec.name, lec.title, lec.departmentLabel, lec.hallRoom]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [lecturers, activeDept, searchQuery]);
+      const lecMatches = lecHay.includes(q);
 
-  // Auto-select first lecturer & slide when catalog arrives or department filter switches
+      const matchingSlides = blockSlides.filter((s) =>
+        [s.title, s.sourceFile, s.highYieldTag, s.block, s.summary]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      );
+
+      if (matchingSlides.length > 0) {
+        out.push({ ...lec, visibleSlides: matchingSlides });
+      } else if (lecMatches) {
+        out.push({ ...lec, visibleSlides: blockSlides });
+      }
+    }
+    return out;
+  }, [lecturers, activeDept, activeBlock, searchQuery]);
+
+  // Auto-select first matching lecturer & slide when catalog arrives or filters switch
   useEffect(() => {
     if (!filteredLecturers.length) return;
-    const stillVisible = filteredLecturers.some((l) => l.id === selectedLecturerId);
-    if (!selectedLecturerId || !stillVisible) {
+    const matchedLec = filteredLecturers.find((l) => l.id === selectedLecturerId);
+    if (!matchedLec) {
       const first = filteredLecturers[0];
       setSelectedLecturerId(first.id);
-      setSelectedSlideId(first.slides?.[0]?.id || null);
+      setSelectedSlideId(first.visibleSlides?.[0]?.id || first.slides?.[0]?.id || null);
+      return;
     }
-  }, [filteredLecturers, selectedLecturerId]);
+    const slidesPool = matchedLec.visibleSlides || matchedLec.slides || [];
+    const slideStillVisible = slidesPool.some((s) => s.id === selectedSlideId);
+    if (!slideStillVisible && slidesPool.length > 0) {
+      setSelectedSlideId(slidesPool[0].id);
+    }
+  }, [filteredLecturers, selectedLecturerId, selectedSlideId]);
 
   const selectedLecturer = useMemo(
     () =>
+      filteredLecturers.find((l) => l.id === selectedLecturerId) ||
       lecturers.find((l) => l.id === selectedLecturerId) ||
       filteredLecturers[0] ||
       lecturers[0] ||
@@ -192,11 +235,11 @@ export default function ExaminationBoard({
   );
 
   const selectedSlide = useMemo(() => {
-    if (!selectedLecturer?.slides?.length) return null;
-    return (
-      selectedLecturer.slides.find((s) => s.id === selectedSlideId) ||
-      selectedLecturer.slides[0]
-    );
+    const pool = selectedLecturer?.visibleSlides?.length
+      ? selectedLecturer.visibleSlides
+      : selectedLecturer?.slides || [];
+    if (!pool.length) return null;
+    return pool.find((s) => s.id === selectedSlideId) || pool[0];
   }, [selectedLecturer, selectedSlideId]);
 
   const deptExternals = useMemo(() => {
@@ -242,7 +285,7 @@ export default function ExaminationBoard({
     const pool = filteredLecturers.length > 0 ? filteredLecturers : lecturers;
     if (!pool.length) return;
     const randLec = pool[Math.floor(Math.random() * pool.length)];
-    const slides = randLec.slides || [];
+    const slides = randLec.visibleSlides?.length ? randLec.visibleSlides : randLec.slides || [];
     if (!slides.length) return;
     const randSlide = slides[Math.floor(Math.random() * slides.length)];
     const randDeptExternals = externalExaminers.filter(
@@ -295,9 +338,9 @@ export default function ExaminationBoard({
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {/* Minimal Underline Search Input */}
-            <div className="relative flex-1 sm:w-64 sm:flex-none">
+            <div className="relative min-w-[200px] flex-1 sm:w-56 sm:flex-none">
               <Search className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
               <input
                 type="text"
@@ -307,6 +350,38 @@ export default function ExaminationBoard({
                 aria-label="Filter examiners and slides"
                 className="w-full border-b border-ink/25 bg-transparent py-2 pl-6 pr-2 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
               />
+            </div>
+
+            {/* Quiet Hairline Block Filter */}
+            <div
+              role="group"
+              aria-label="Filter by MB II block"
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-ink/15 py-2 font-mono text-[11px]"
+            >
+              {BLOCKS.map((blk, idx) => {
+                const active = activeBlock === blk.id;
+                return (
+                  <React.Fragment key={blk.id}>
+                    {idx > 0 && (
+                      <span className="text-ink/25" aria-hidden="true">
+                        ·
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setActiveBlock(blk.id)}
+                      className={`whitespace-nowrap transition-colors ${
+                        active
+                          ? 'font-medium text-ink underline decoration-ink decoration-1 underline-offset-[6px]'
+                          : 'text-ink-faint hover:text-ink'
+                      }`}
+                    >
+                      {blk.label}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
             </div>
 
             {/* Quiet Bordered Surprise Panel Button */}
@@ -396,13 +471,16 @@ export default function ExaminationBoard({
               {filteredLecturers.length === 0 ? (
                 <div className="border-t border-ink/15 py-16 text-center">
                   <p className="font-display text-3xl text-ink">
-                    No examiners match &ldquo;{searchQuery}&rdquo;
+                    {searchQuery.trim()
+                      ? <>No examiners match &ldquo;{searchQuery}&rdquo;</>
+                      : 'No lecture slides in this block filter'}
                   </p>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
                       setActiveDept('all');
+                      setActiveBlock('all');
                     }}
                     className="mt-4 border-b border-ink pb-0.5 text-sm font-medium text-ink hover:border-vermilion hover:text-vermilion"
                   >
@@ -413,6 +491,7 @@ export default function ExaminationBoard({
                 <div className="divide-y divide-ink/15">
                   {filteredLecturers.map((lec) => {
                     const isLecSelected = selectedLecturer?.id === lec.id;
+                    const visibleSlides = lec.visibleSlides || lec.slides || [];
                     return (
                       <section
                         key={lec.id}
@@ -430,14 +509,14 @@ export default function ExaminationBoard({
                             <p className="mt-0.5 text-sm text-ink-muted">{lec.title}</p>
                           </div>
                           <span className="font-mono text-[11px] tabular-nums text-ink-faint">
-                            {lec.slides?.length || 0}{' '}
-                            {(lec.slides?.length || 0) === 1 ? 'slide' : 'slides'}
+                            {visibleSlides.length}{' '}
+                            {visibleSlides.length === 1 ? 'slide' : 'slides'}
                           </span>
                         </div>
 
                         {/* Scannable Slide List (Zero nested boxes!) */}
                         <div className="mt-5 divide-y divide-ink/10 border-t border-ink/10">
-                          {(lec.slides || []).map((slide) => {
+                          {visibleSlides.map((slide) => {
                             const activeSlide =
                               isLecSelected && selectedSlide?.id === slide.id;
                             return (

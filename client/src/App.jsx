@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useCallback, useMemo, Component } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Component } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Loader2 } from 'lucide-react';
+import AccessGate from './components/AccessGate.jsx';
 import Navbar from './components/Navbar.jsx';
 import FoyerLanding from './components/FoyerLanding.jsx';
 import ExaminationBoard from './components/ExaminationBoard.jsx';
@@ -10,6 +11,10 @@ import CalibrationModal from './components/CalibrationModal.jsx';
 import { useSessionStore } from './hooks/useSessionStore.js';
 import { useVoiceViva } from './hooks/useVoiceViva.js';
 import {
+  ACCESS_LOCKED_EVENT,
+  getStoredPassphrase,
+  clearStoredPassphrase,
+  verifyAccessPhrase,
   fetchHealth,
   fetchLecturers,
   fetchExternalExaminers,
@@ -73,6 +78,11 @@ export default function App() {
     promptInstallPWA,
   } = useSessionStore();
 
+  const [accessStatus, setAccessStatus] = useState(() =>
+    getStoredPassphrase() ? 'checking' : 'locked'
+  ); // 'locked' | 'checking' | 'unlocked'
+  const [lockNotice, setLockNotice] = useState('');
+
   const [screen, setScreen] = useState('foyer'); // 'foyer' | 'board' | 'chamber' | 'autopsy'
   const [boardDifficulty, setBoardDifficulty] = useState('normal');
   const [boardDepartment, setBoardDepartment] = useState('all');
@@ -102,6 +112,81 @@ export default function App() {
     serverHasGeminiKey: Boolean(health?.serverHasGeminiKey),
     clientApiKey: apiKey,
   });
+
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+
+  useEffect(() => {
+    if (accessStatus !== 'checking') return undefined;
+    let cancelled = false;
+    const stored = getStoredPassphrase();
+    if (!stored) {
+      setAccessStatus('locked');
+      return undefined;
+    }
+
+    verifyAccessPhrase(stored)
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.ok || res?.unlocked) {
+          setAccessStatus('unlocked');
+        } else {
+          clearStoredPassphrase();
+          setAccessStatus('locked');
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err?.status === 401) {
+          clearStoredPassphrase();
+          setLockNotice('');
+        } else {
+          setLockNotice(
+            'Unable to verify saved access. Enter the access phrase to reconnect.'
+          );
+        }
+        setAccessStatus('locked');
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessStatus]);
+
+  useEffect(() => {
+    const handleAccessLocked = () => {
+      voiceRef.current?.stopAll?.();
+      clearStoredPassphrase();
+      setCalibrationOpen(false);
+      setActiveSession(null);
+      setAutopsyReport(null);
+      setStartingViva(false);
+      setConcluding(false);
+      setStartError('');
+      setScreen('foyer');
+      setLockNotice('Session locked. Enter the access phrase to continue.');
+      setAccessStatus('locked');
+    };
+    window.addEventListener(ACCESS_LOCKED_EVENT, handleAccessLocked);
+    return () => window.removeEventListener(ACCESS_LOCKED_EVENT, handleAccessLocked);
+  }, []);
+
+  const handleLockHall = useCallback(() => {
+    voiceRef.current?.stopAll?.();
+    clearStoredPassphrase();
+    setCalibrationOpen(false);
+    setActiveSession(null);
+    setAutopsyReport(null);
+    setStartError('');
+    setScreen('foyer');
+    setLockNotice('');
+    setAccessStatus('locked');
+  }, []);
+
+  const handleUnlockHall = useCallback(() => {
+    setLockNotice('');
+    setAccessStatus('unlocked');
+  }, []);
 
   const departmentCounts = useMemo(() => {
     const counts = {};
@@ -170,8 +255,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    loadCatalogAndHealth();
-  }, [loadCatalogAndHealth]);
+    if (accessStatus === 'unlocked') {
+      loadCatalogAndHealth();
+    }
+  }, [accessStatus, loadCatalogAndHealth]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -336,6 +423,25 @@ export default function App() {
     [voice, recordVivaResult]
   );
 
+  if (accessStatus === 'checking') {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-paper px-6 text-center text-ink">
+        <div className="paper-grain" aria-hidden="true" />
+        <div className="font-display text-4xl tracking-[-0.025em] text-ink">
+          Viva Socrates
+        </div>
+        <div className="mt-4 flex items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-ink-faint uppercase">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-ink-muted" aria-hidden="true" />
+          <span>Verifying hall access</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (accessStatus === 'locked') {
+    return <AccessGate onUnlocked={handleUnlockHall} notice={lockNotice} />;
+  }
+
   const inChamber = screen === 'chamber';
 
   return (
@@ -352,6 +458,7 @@ export default function App() {
         soundEnabled={prefs.soundEnabled}
         onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenCalibration={() => setCalibrationOpen(true)}
+        onLockHall={handleLockHall}
         canInstallPWA={canInstallPWA}
         onInstallPWA={promptInstallPWA}
         activeDifficulty={activeSession?.difficulty}

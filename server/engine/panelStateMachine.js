@@ -102,6 +102,9 @@ export function computeThetaUpdate({
   responseTimeSec = null,
   difficulty = 'normal',
 }) {
+  const safePrevTheta = Number.isFinite(Number(prevTheta))
+    ? clamp(prevTheta, 0, 100)
+    : getInitialTheta(difficulty);
   const base = BASE_ASSESSMENT_SCORE[assessment] ?? 48;
   let delta = 0;
 
@@ -127,7 +130,7 @@ export function computeThetaUpdate({
       ? 0.48
       : 0.36 / (1 + 0.14 * (t - 1));
 
-  let nextTheta = clamp(prevTheta + alpha * (targetScore - prevTheta), 0, 100);
+  let nextTheta = clamp(safePrevTheta + alpha * (targetScore - safePrevTheta), 0, 100);
   if (redFlagRecoveredThisTurn && !redFlagTriggered) {
     nextTheta = clamp(nextTheta + 4, 0, 100);
   }
@@ -196,7 +199,19 @@ export function updateCompetenciesLive({
   surfaceStreak = 0,
   prevAverageTurnScore = 50,
 }) {
-  const cur = { ...getInitialCompetenciesLive(), ...(prev || {}) };
+  const defaults = getInitialCompetenciesLive();
+  const cur = {
+    recall: Number.isFinite(Number(prev?.recall)) ? clamp(prev.recall, 0, 100) : defaults.recall,
+    mechanism: Number.isFinite(Number(prev?.mechanism)) ? clamp(prev.mechanism, 0, 100) : defaults.mechanism,
+    clinicalSafety: Number.isFinite(Number(prev?.clinicalSafety))
+      ? clamp(prev.clinicalSafety, 0, 100)
+      : defaults.clinicalSafety,
+    classification: Number.isFinite(Number(prev?.classification))
+      ? clamp(prev.classification, 0, 100)
+      : defaults.classification,
+    synthesis: Number.isFinite(Number(prev?.synthesis)) ? clamp(prev.synthesis, 0, 100) : defaults.synthesis,
+  };
+  const safePrevAvg = Number.isFinite(Number(prevAverageTurnScore)) ? clamp(prevAverageTurnScore, 0, 100) : 50;
   const totalFacts = Math.max(1, slide?.coreFacts?.length || 6);
   const turnScore = BASE_ASSESSMENT_SCORE[assessment] ?? 48;
 
@@ -257,8 +272,8 @@ export function updateCompetenciesLive({
     phase === 'phase4_safety_synthesis';
   const progressRatio = Math.min(1, turnNumber / Math.max(4, maxTurns));
   const synthBase = isSynthesisMove
-    ? turnScore * 0.7 + prevAverageTurnScore * 0.3
-    : prevAverageTurnScore * 0.65 + turnScore * 0.35;
+    ? turnScore * 0.7 + safePrevAvg * 0.3
+    : safePrevAvg * 0.65 + turnScore * 0.35;
   const synthTarget = (synthBase + Math.min(20, trapsCount * 10)) * (0.7 + 0.3 * progressRatio);
   const synthesis = clamp(cur.synthesis * 0.45 + synthTarget * 0.55, 0, 100);
 
@@ -472,8 +487,17 @@ export function computeSpeakerTransition({
   };
 }
 
+const PHASE_ORDER = [
+  'phase1_inspection',
+  'phase2_drill',
+  'phase3_external_pivot',
+  'phase4_safety_synthesis',
+];
+
 /**
  * Computes the 4-Phase Nigerian Oral Arc transition (§4.3).
+ * Strictly monotonic: phases NEVER regress (e.g., once in phase4_safety_synthesis,
+ * subsequent turns — including a late red flag — remain in phase4_safety_synthesis).
  */
 export function computeNextPhase({
   currentPhase = 'phase1_inspection',
@@ -486,30 +510,36 @@ export function computeNextPhase({
   nextSpeaker = 'internal',
   panelMode = 'panel',
 }) {
-  if (shouldConclude || turnCount >= maxTurns - 1) {
+  const curIdx = Math.max(0, PHASE_ORDER.indexOf(currentPhase));
+  const atLeast = (candidatePhase) => {
+    const candIdx = PHASE_ORDER.indexOf(candidatePhase);
+    return PHASE_ORDER[Math.max(curIdx, candIdx >= 0 ? candIdx : curIdx)];
+  };
+
+  if (currentPhase === 'phase4_safety_synthesis' || shouldConclude || turnCount >= maxTurns - 1) {
     return 'phase4_safety_synthesis';
   }
   if (redFlagTriggered) {
-    return 'phase3_external_pivot';
+    return atLeast('phase3_external_pivot');
   }
   if (handoffType === 'return_chair') {
     return 'phase4_safety_synthesis';
   }
   if (['escalate', 'rescue', 'pivot'].includes(handoffType)) {
-    return 'phase3_external_pivot';
+    return atLeast('phase3_external_pivot');
   }
   if (panelMode === 'panel' && nextSpeaker === 'external') {
-    return 'phase3_external_pivot';
+    return atLeast('phase3_external_pivot');
   }
 
   const pivotTurn = difficulty === 'normal' ? 4 : 3;
   if (turnCount >= pivotTurn) {
-    return 'phase3_external_pivot';
+    return atLeast('phase3_external_pivot');
   }
   if (currentPhase === 'phase1_inspection' && turnCount >= 1) {
     return 'phase2_drill';
   }
-  return currentPhase === 'phase1_inspection' ? 'phase2_drill' : currentPhase;
+  return atLeast(currentPhase === 'phase1_inspection' ? 'phase2_drill' : currentPhase);
 }
 
 /**

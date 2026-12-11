@@ -739,7 +739,14 @@ export function detectClassificationStructure(studentAnswer) {
  * Primary v2 Concept Matcher — returns full backward-compatible shape PLUS v2 fields.
  */
 export function matchAnswerAgainstSlide(studentAnswer, slide) {
-  const text = String(studentAnswer || '').trim();
+  const rawStr = typeof studentAnswer === 'string' ? studentAnswer : String(studentAnswer || '');
+  const safeText = rawStr
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^>]*)?>/gi, ' ')
+    .slice(0, 2000)
+    .trim();
+  const text = safeText;
   const wordCount = text ? text.split(/\s+/).filter(Boolean).length : 0;
   const hasMechanism = MECHANISM_CUES.some((rx) => rx.test(text));
   const hasStructuredInspection = detectStructuredInspection(text, slide);
@@ -820,7 +827,7 @@ export function matchAnswerAgainstSlide(studentAnswer, slide) {
   const rawWords = text
     .replace(/[^\w\s-]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 4 && !STOPWORDS.has(w.toLowerCase()));
+    .filter((w) => /^[a-z][a-z0-9-]{3,}$/i.test(w) && !STOPWORDS.has(w.toLowerCase()));
   const echoedTerm =
     rawWords.find((w) => matchedTermsSet.has(canonicalizeWord(normalizeMedicalText(w)))) ||
     rawWords.sort((a, b) => b.length - a.length)[0] ||

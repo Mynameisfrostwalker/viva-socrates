@@ -67,6 +67,10 @@ function extractExchangePairs(turns, defaultLecturerName) {
         phase,
         thetaAfter: nextExaminer?.thetaAfter ?? null,
         redFlagId: t.redFlagId || nextExaminer?.redFlagId || null,
+        targetFactIndex:
+          Number.isInteger(lastExaminerTurn?.targetFactIndex)
+            ? lastExaminerTurn.targetFactIndex
+            : null,
       });
     }
   }
@@ -621,6 +625,10 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
   const polarityErrorTurns = perTurnMatches.filter((tm) => tm.match.hasPolarityContradiction).length;
   const diffStrictnessPenalty = difficulty === 'impossible' ? 5 : difficulty === 'hard' ? 2 : 0;
   const liveComp = sessionState?.competenciesLive || null;
+  const blendLive = (computed, liveVal, computedWeight) =>
+    Number.isFinite(Number(liveVal))
+      ? clampScore(computed * computedWeight + Number(liveVal) * (1 - computedWeight))
+      : clampScore(computed);
 
   const computedRecall = clampScore(
     factRatio * 74 +
@@ -630,9 +638,7 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
       polarityErrorTurns * 6 -
       diffStrictnessPenalty
   );
-  const recallAccuracy = liveComp
-    ? clampScore(computedRecall * 0.7 + Number(liveComp.recall) * 0.3)
-    : computedRecall;
+  const recallAccuracy = blendLive(computedRecall, liveComp?.recall, 0.7);
 
   const mechanismTurns = perTurnMatches.filter((tm) => tm.match.hasMechanism).length;
   const mechRatio = mechanismTurns / exchanges.length;
@@ -643,9 +649,7 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
       wrongCount * 4 -
       diffStrictnessPenalty
   );
-  const mechanisticDepth = liveComp
-    ? clampScore(computedMech * 0.65 + Number(liveComp.mechanism) * 0.35)
-    : computedMech;
+  const mechanisticDepth = blendLive(computedMech, liveComp?.mechanism, 0.65);
 
   // Clinical Safety axis
   let computedSafety = 90;
@@ -656,9 +660,7 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
   computedSafety -= beggedCount * 12;
   computedSafety -= dontKnowCount * 7;
   computedSafety -= polarityErrorTurns * 5;
-  const clinicalSafety = liveComp
-    ? clampScore(computedSafety * 0.55 + Number(liveComp.clinicalSafety) * 0.45)
-    : clampScore(computedSafety);
+  const clinicalSafety = blendLive(computedSafety, liveComp?.clinicalSafety, 0.55);
 
   // Classification & Inspection Oral Discipline axis
   const inspectedFirstTurn = exchanges[0]
@@ -669,9 +671,7 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
   ).length;
   let computedClass = 55 + (inspectedFirstTurn ? 14 : -8) + Math.min(24, classifiedTurns * 10);
   if (deepCount >= 2) computedClass += 8;
-  const classificationDiscipline = liveComp
-    ? clampScore(computedClass * 0.5 + Number(liveComp.classification) * 0.5)
-    : clampScore(computedClass);
+  const classificationDiscipline = blendLive(computedClass, liveComp?.classification, 0.5);
 
   // Poise under pressure
   let poiseRaw = 78;
@@ -706,9 +706,7 @@ function buildDeterministicDebrief({ sessionState, lecturer, slide, externalExam
       (0.72 + 0.28 * completenessFactor) -
       diffStrictnessPenalty
   );
-  const synthesis = liveComp
-    ? clampScore(computedSynth * 0.65 + Number(liveComp.synthesis) * 0.35)
-    : computedSynth;
+  const synthesis = blendLive(computedSynth, liveComp?.synthesis, 0.65);
 
   // Clinical Reasoning bridge (§4.2)
   const clinicalReasoning = clampScore(
@@ -921,7 +919,11 @@ function buildTurnCritique(ex) {
 function buildTurnIdealPivot(ex, slide, idx) {
   const facts = slide.coreFacts || [];
   const traps = slide.distinctionTraps || [];
-  const anchor = facts[idx % Math.max(1, facts.length)] || slide.summary;
+  const targetIdx =
+    Number.isInteger(ex.targetFactIndex) && ex.targetFactIndex >= 0 && ex.targetFactIndex < facts.length
+      ? ex.targetFactIndex
+      : idx % Math.max(1, facts.length);
+  const anchor = facts[targetIdx] || slide.summary;
   if (ex.move === 'counter' && traps.length > 0) {
     const trap = traps[idx % traps.length];
     return `High-yield distinction defence: ${trap}`;

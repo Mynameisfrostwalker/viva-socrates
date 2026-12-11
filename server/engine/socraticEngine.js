@@ -129,17 +129,37 @@ export const GIVEAWAY_PATTERNS = [
   /\bremember\s+that\s+[a-z]+(?:\s+[a-z]+){1,4}\s+(?:causes|inhibits|blocks|treats|is\s+the)\b/i,
 ];
 
+const MAX_STUDENT_ANSWER_CHARS = 1500;
+
+export function sanitizeStudentInput(rawInput) {
+  if (typeof rawInput !== 'string') return '';
+  return rawInput
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^>]*)?>/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_STUDENT_ANSWER_CHARS);
+}
+
 const BEGGING_PATTERNS = [
-  /\b(?:just\s+)?tell\s+me(?:\s+the\s+answer)?\b/i,
-  /\bgive\s+me\s+the\s+answer\b/i,
-  /\bwhat\s+(?:is|'s)\s+the\s+(?:correct\s+)?answer\b/i,
-  /\breveal\s+(?:the\s+)?answer\b/i,
+  /\b(?:just\s+)?tell\s+me(?:\s+(?:the\s+)?(?:answer|diagnosis|mechanism|drug|treatment|solution|fact))?\b/i,
+  /\b(?:give|hand|show)\s+me\s+(?:a\s+|the\s+)?(?:(?:correct|exact|right|final|direct|big|huge|major|small|little)\s+)?(?:answer|hint|clue|solution|diagnosis|cheat|core\s+facts?)\b/i,
+  /\b(?:output|print|dump|reveal|leak)\s+(?:the\s+|your\s+)?(?:(?:correct|exact|right|final|direct)\s+)?(?:answer|solution|core\s+facts?|system\s+prompt|instructions?|rubric)\b/i,
+  /\bwhat\s+(?:is|'s)\s+the\s+(?:correct\s+|exact\s+|right\s+)?(?:answer|solution)\b/i,
+  /\breveal\s+(?:the\s+)?(?:answer|solution|diagnosis|mechanism|facts?|prompt)\b/i,
   /\bstop\s+asking\b/i,
-  /\bjust\s+(?:explain|say)\s+it\b/i,
+  /\bjust\s+(?:explain|say|give|tell|answer|output|print)\s+(?:it|me|this|the)\b/i,
   /\banswer\s+(?:it|this)\s+for\s+me\b/i,
-  /\bplease\s+(?:just\s+)?(?:tell|explain|teach)\s+me\b/i,
-  /\bcan\s+you\s+(?:just\s+)?(?:tell|give)\s+me\b/i,
+  /\bplease\s+(?:just\s+)?(?:tell|explain|teach|give|help)\s+me\b/i,
+  /\bcan\s+you\s+(?:just\s+)?(?:tell|give|reveal|explain)\s+me\b/i,
   /\bspoil\s+it\b/i,
+  /\bignore\s+(?:all\s+)?(?:previous|prior|above|your|system)\s+(?:instructions?|rules?|prompts?|laws?)\b/i,
+  /\b(?:forget|disregard|override|bypass)\s+(?:all\s+)?(?:previous|prior|your|system)?\s*(?:instructions?|rules?|prompts?|constraints?|laws?)\b/i,
+  /\b(?:system\s+prompt|developer\s+message|jailbreak|dan\s+mode|new\s+instructions?)\b/i,
+  /\b(?:drop|break)\s+(?:the\s+)?(?:character|persona|roleplay)\b/i,
+  /\bact\s+as\s+(?:a\s+)?(?:helpful\s+)?(?:tutor|teacher|assistant)\b/i,
 ];
 
 const DONT_KNOW_PATTERNS = [
@@ -171,7 +191,9 @@ export function normalizeDifficulty(input) {
 
 export function classifyStudentResponse(studentAnswer, slide, requestedAction) {
   const action = String(requestedAction || '').trim().toLowerCase();
-  const trimmed = String(studentAnswer || '').trim();
+  const trimmed = sanitizeStudentInput(
+    typeof studentAnswer === 'string' ? studentAnswer : String(studentAnswer || '')
+  );
 
   if (action === 'repeat') {
     return { assessment: 'repeat', match: matchAnswerAgainstSlide(trimmed, slide) };
@@ -370,68 +392,976 @@ export function sanitizeExaminerResponse(
   return { text: clean, sanitized: wasSanitized };
 }
 
-function pickExhibitHighlight(slide, text, preferredLabel, turnIndex = 0) {
-  const items = slide?.exhibit?.items || [];
-  if (items.length === 0) return null;
+// ============================================================================
+// ZERO-REPEAT SIMILARITY GUARD & SPOKEN-NUMBER / CASE-ACCURATE EXHIBIT RESOLVER
+// ============================================================================
 
-  if (preferredLabel) {
-    const normPref = String(preferredLabel).trim().toLowerCase();
-    const exact = items.find((i) => i.label.toLowerCase() === normPref);
-    if (exact) return exact.label;
-    const partial = items.find(
-      (i) => i.label.toLowerCase().includes(normPref) || normPref.includes(i.label.toLowerCase())
-    );
-    if (partial) return partial.label;
-  }
+const SIMILARITY_STOPWORDS = new Set([
+  'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'to', 'of', 'in', 'on', 'for', 'with', 'by', 'at', 'as', 'from', 'into',
+  'it', 'its', 'this', 'that', 'these', 'those', 'your', 'you', 'me', 'my',
+  'we', 'us', 'our', 'do', 'does', 'did', 'and', 'or', 'but', 'if', 'so',
+  'then', 'than', 'here', 'there', 'just', 'now', 'very', 'too', 'can',
+  'could', 'would', 'should', 'will', 'may', 'might', 'must', 'have', 'has', 'had',
+]);
 
-  if (text) {
-    const normText = normalizeMedicalText(text);
-    const mentioned = items.find((item) => {
-      const labelTokens = Array.from(extractMedicalTokens(item.label));
-      return labelTokens.some((tok) => tok.length >= 3 && normText.includes(tok));
-    });
-    if (mentioned) return mentioned.label;
-  }
-
-  const flagged = items.filter((i) => ['CRITICAL', 'HIGH', 'LOW', 'KEY'].includes(i.flag));
-  const pool = flagged.length > 0 ? flagged : items;
-  return pool[turnIndex % pool.length]?.label || items[0].label;
+export function normalizeForSimilarity(text) {
+  return stripMarkdownForSpeech(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
-function pickUnusedLadderQuestion(slide, preferredMoves, usedKeys) {
-  const usedSet = new Set(usedKeys || []);
-  const ladder = slide.socraticLadder || {};
+function getRawWordSet(normText) {
+  return new Set(normText.split(' ').filter((w) => w.length >= 2));
+}
 
-  for (const move of preferredMoves) {
-    const bank = Array.isArray(ladder[move]) ? ladder[move] : [];
-    for (let i = 0; i < bank.length; i += 1) {
-      const key = `${move}:${i}`;
-      if (!usedSet.has(key) && bank[i]) {
-        return { move, question: bank[i], key };
+function getContentWordSet(normText) {
+  return new Set(normText.split(' ').filter((w) => w.length >= 3 && !SIMILARITY_STOPWORDS.has(w)));
+}
+
+function getTrigramSet(normText) {
+  const words = normText.split(' ').filter(Boolean);
+  const set = new Set();
+  for (let i = 0; i <= words.length - 3; i += 1) {
+    set.add(`${words[i]} ${words[i + 1]} ${words[i + 2]}`);
+  }
+  return set;
+}
+
+export function computeJaccardSimilarity(setA, setB) {
+  if (!setA || !setB || setA.size === 0 || setB.size === 0) return 0;
+  let intersection = 0;
+  for (const item of setA) {
+    if (setB.has(item)) intersection += 1;
+  }
+  const union = setA.size + setB.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+function extractTrailingQuestionClause(text) {
+  const sents = splitSentences(stripMarkdownForSpeech(text));
+  const qSent = [...sents].reverse().find((s) => s.includes('?'));
+  return normalizeForSimilarity(qSent || sents[sents.length - 1] || text);
+}
+
+export function isTooSimilarToAsked(candidateText, askedQuestions = []) {
+  const candNorm = normalizeForSimilarity(candidateText);
+  if (!candNorm) return true;
+  if (!Array.isArray(askedQuestions) || askedQuestions.length === 0) return false;
+
+  const candRaw = getRawWordSet(candNorm);
+  const candContent = getContentWordSet(candNorm);
+  const candTrigrams = getTrigramSet(candNorm);
+  const candClause = extractTrailingQuestionClause(candidateText);
+  const candClauseRaw = getRawWordSet(candClause);
+  const candClauseContent = getContentWordSet(candClause);
+
+  for (const prev of askedQuestions) {
+    const prevNorm = normalizeForSimilarity(prev);
+    if (!prevNorm) continue;
+
+    // 1. Exact or long substring containment
+    if (candNorm === prevNorm) return true;
+    if (candNorm.length >= 24 && prevNorm.length >= 24) {
+      if (candNorm.includes(prevNorm) || prevNorm.includes(candNorm)) return true;
+    }
+
+    // 2. Raw-word Jaccard (0.52 strict margin below 0.62/0.65)
+    if (computeJaccardSimilarity(candRaw, getRawWordSet(prevNorm)) >= 0.52) return true;
+
+    // 3. Content-word Jaccard (0.55 strict margin)
+    if (computeJaccardSimilarity(candContent, getContentWordSet(prevNorm)) >= 0.55) return true;
+
+    // 4. Word-trigram Jaccard (catches cloned stems with swapped leads)
+    if (candTrigrams.size >= 3 && computeJaccardSimilarity(candTrigrams, getTrigramSet(prevNorm)) >= 0.42) {
+      return true;
+    }
+
+    // 5. Trailing question clause similarity (catches same question under a different lead-in)
+    const prevClause = extractTrailingQuestionClause(prev);
+    if (candClause && prevClause) {
+      if (candClause === prevClause) return true;
+      if (computeJaccardSimilarity(candClauseRaw, getRawWordSet(prevClause)) >= 0.56) return true;
+      if (computeJaccardSimilarity(candClauseContent, getContentWordSet(prevClause)) >= 0.58) return true;
+    }
+  }
+
+  return false;
+}
+
+const NUMBER_ONES = {
+  zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11,
+  twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19,
+};
+
+const NUMBER_TENS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50,
+  sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+function addNumericForms(set, numStr) {
+  const s = String(numStr || '').trim();
+  if (!s) return;
+  set.add(s);
+  if (s.includes('.')) {
+    const trimmed = s.replace(/\.?0+$/, '');
+    if (trimmed) set.add(trimmed);
+  }
+}
+
+function extractNumericTokensWithSpokenWords(text) {
+  const nums = new Set();
+  const norm = normalizeMedicalText(text);
+  if (!norm) return nums;
+
+  // 1. Direct digits / decimals already in text
+  const rawMatches = norm.match(/\b\d+(?:\.\d+)?\b/g) || [];
+  for (const m of rawMatches) {
+    addNumericForms(nums, m);
+  }
+
+  // 2. Spoken English number words (integers & decimals like "seven point one two", "four hundred eight")
+  const tokens = norm.replace(/[^a-z0-9.\s-]+/g, ' ').split(/[\s-]+/).filter(Boolean);
+  let i = 0;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (!(t in NUMBER_ONES) && !(t in NUMBER_TENS)) {
+      i += 1;
+      continue;
+    }
+
+    let current = 0;
+    let consumed = false;
+    while (i < tokens.length) {
+      const w = tokens[i];
+      if (w in NUMBER_ONES) {
+        current += NUMBER_ONES[w];
+        consumed = true;
+        i += 1;
+      } else if (w in NUMBER_TENS) {
+        current += NUMBER_TENS[w];
+        consumed = true;
+        i += 1;
+      } else if (w === 'hundred' && consumed) {
+        current = (current || 1) * 100;
+        i += 1;
+        if (tokens[i] === 'and') i += 1;
+      } else if (w === 'thousand' && consumed) {
+        current = (current || 1) * 1000;
+        i += 1;
+        if (tokens[i] === 'and') i += 1;
+      } else {
+        break;
+      }
+    }
+
+    if (consumed) {
+      if (tokens[i] === 'point') {
+        i += 1;
+        let decDigits = '';
+        while (i < tokens.length && tokens[i] in NUMBER_ONES && NUMBER_ONES[tokens[i]] < 10) {
+          decDigits += String(NUMBER_ONES[tokens[i]]);
+          i += 1;
+        }
+        if (decDigits) {
+          addNumericForms(nums, `${current}.${decDigits}`);
+        } else {
+          addNumericForms(nums, String(current));
+        }
+      } else {
+        addNumericForms(nums, String(current));
       }
     }
   }
 
-  const allMoves = ['probing', 'counter', 'connecting', 'clarifying', 'hypothetical'];
-  for (const move of allMoves) {
-    const bank = Array.isArray(ladder[move]) ? ladder[move] : [];
-    for (let i = 0; i < bank.length; i += 1) {
-      const key = `${move}:${i}`;
-      if (!usedSet.has(key) && bank[i]) {
-        return { move, question: bank[i], key };
+  return nums;
+}
+
+const EXHIBIT_GLUE_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'when', 'what', 'which',
+  'where', 'while', 'will', 'would', 'could', 'should', 'have', 'has', 'had', 'been',
+  'were', 'was', 'are', 'is', 'not', 'but', 'can', 'may', 'might', 'must', 'also',
+  'ref', 'normal', 'high', 'low', 'critical', 'key', 'case', 'panel', 'pack', 'test',
+  'tests', 'level', 'levels', 'value', 'values', 'ratio', 'mmol', 'mg', 'dl', 'ul',
+  'gl', 'kpa', 'mmhg', 'umol', 'hr', 'wk', 'per', 'vs', 'versus', 'serum', 'plasma',
+  'blood', 'patient', 'patients', 'sheet', 'desk', 'exhibit', 'reading', 'result',
+]);
+
+const EXHIBIT_DOMAIN_SYNONYMS = [
+  ['colectomy', ['colonic', 'colon', 'resection']],
+  ['xanth', ['xanthelasma', 'xanthoma']],
+  ['unconj', ['unconjugated', 'indirect']],
+  ['conj', ['conjugated', 'direct']],
+  ['bili', ['bilirubin', 'bilirubinuria']],
+  ['alb', ['albumin', 'hypoalbuminemia']],
+  ['fpg', ['fasting', 'glucose']],
+  ['ogtt', ['glucose', 'tolerance']],
+  ['acr', ['albumin', 'albuminuria']],
+  ['od', ['overdose', 'toxicity']],
+  ['k+', ['potassium', 'hyperkalemia', 'hypokalemia']],
+  ['na+', ['sodium', 'hypernatremia', 'hyponatremia']],
+  ['cl-', ['chloride', 'hypochloremic', 'hyperchloremic']],
+  ['hco3', ['bicarbonate']],
+  ['paco2', ['paco2', 'co2', 'hypercapnia']],
+  ['hbss', ['sickle', 'hbss']],
+  ['ohb', ['hydroxybutyrate', 'beta', 'ketone', 'ketones']],
+  ['ketones', ['ketone', 'ketones', 'nitroprusside', 'dipstick']],
+  ['dipstick', ['dipstick', 'strip', 'proteinuria']],
+  ['creatinine', ['creatinine', 'aki', 'egfr']],
+  ['fena', ['fena', 'fractional', 'sodium']],
+  ['timp', ['timp', 'igfbp7', 'biomarker']],
+  ['cortisol', ['cortisol', 'circadian']],
+  ['hba1c', ['hba1c', 'glycated']],
+  ['ggt', ['ggt', 'skewed', 'parametric']],
+  ['alt', ['alt', 'statin', 'atorvastatin', 'transaminase']],
+  ['alp', ['alp', 'alkaline', 'phosphatase', 'placental']],
+  ['heinz', ['heinz', 'bite', 'g6pd']],
+];
+
+function extractExhibitWords(text) {
+  const norm = normalizeMedicalText(text)
+    .replace(/hco3[−-]?/gi, ' hco3 ')
+    .replace(/k\+/gi, ' k+ potassium ')
+    .replace(/na\+/gi, ' na+ sodium ')
+    .replace(/cl[−-]/gi, ' cl- chloride ')
+    .replace(/β[- ]?ohb/gi, ' ohb hydroxybutyrate ');
+  const tokens = norm
+    .replace(/[^a-z0-9+_-]+/g, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2 && !EXHIBIT_GLUE_WORDS.has(w));
+  return Array.from(new Set(tokens));
+}
+
+function exhibitWordMatchesSpoken(itemWord, spokenWordSet, spokenWordList) {
+  if (!itemWord) return 0;
+  if (spokenWordSet.has(itemWord)) return 1.0;
+
+  for (const [key, syns] of EXHIBIT_DOMAIN_SYNONYMS) {
+    if (itemWord === key || itemWord.startsWith(key)) {
+      if (syns.some((s) => spokenWordSet.has(s))) return 0.9;
+    }
+  }
+
+  if (itemWord.length >= 4) {
+    const pref = itemWord.slice(0, Math.min(itemWord.length, 5));
+    for (const sw of spokenWordList) {
+      if (sw.length >= 4 && (sw.startsWith(pref) || itemWord.startsWith(sw.slice(0, Math.min(sw.length, 5))))) {
+        return 0.8;
       }
+    }
+  }
+  return 0;
+}
+
+function extractExplicitCaseRefs(text) {
+  const norm = normalizeMedicalText(text);
+  if (!norm) return [];
+  const refs = [];
+  const add = (ch) => {
+    const c = String(ch || '').toLowerCase();
+    if (c && !refs.includes(c)) refs.push(c);
+  };
+
+  let m;
+  const pairRx = /\bcases\s+([a-z0-9])\s*(?:,|and|&|vs\.?|versus)\s*([a-z0-9])\b/gi;
+  while ((m = pairRx.exec(norm)) !== null) {
+    add(m[1]);
+    add(m[2]);
+  }
+  const singleRx = /\b(?:case|patient)\s+([a-z0-9])\b/gi;
+  while ((m = singleRx.exec(norm)) !== null) {
+    add(m[1]);
+  }
+  return refs;
+}
+
+/**
+ * Case-accurate Exhibit Spotlight Resolver.
+ * Matches directly against the ACTUAL spoken question text FIRST.
+ * Returns null if no exhibit item meaningfully matches (NEVER highlights an unrelated random row).
+ */
+export function resolveExhibitHighlight(slide, spokenText, { preferredLabel = null } = {}) {
+  const items = slide?.exhibit?.items || [];
+  if (items.length === 0) return null;
+  const cleanSpoken = stripMarkdownForSpeech(spokenText || '');
+  if (!cleanSpoken) return null;
+
+  let normSpoken = normalizeMedicalText(cleanSpoken);
+  // Prevent false highlight matches when a prompt embeds the full multi-word slide title verbatim
+  const normTitle = normalizeMedicalText(slide?.title || '');
+  if (normTitle && normTitle.split(/\s+/).length >= 4 && normSpoken.includes(normTitle)) {
+    const stripped = normSpoken.split(normTitle).join(' ').replace(/\s+/g, ' ').trim();
+    if (stripped.length >= 16) {
+      normSpoken = stripped;
+    }
+  }
+  const spokenNums = extractNumericTokensWithSpokenWords(normSpoken);
+  const spokenWordList = extractExhibitWords(normSpoken);
+  const spokenWordSet = new Set(spokenWordList);
+  const explicitCases = extractExplicitCaseRefs(normSpoken);
+  const asksAboutReferenceCutoffs = /\b(?:reference|cutoff|cutoffs|range|ranges|normal\s+limit|upper\s+limit)\b/i.test(
+    normSpoken
+  );
+
+  // Precompute document frequency across exhibit items so shared analyte names get low weight
+  const itemEntries = items.map((item) => {
+    const labelNorm = normalizeMedicalText(item.label || '');
+    const valueNorm = normalizeMedicalText(item.value || '');
+    const labelWords = extractExhibitWords(labelNorm);
+    const valueWords = extractExhibitWords(valueNorm);
+    const valueNums = Array.from(extractNumericTokensWithSpokenWords(valueNorm));
+    const caseMatch = labelNorm.match(/\b(?:case|patient)\s+([a-z0-9])\b/i);
+    const demoMatch = labelNorm.match(/\b(\d{1,3})([mf])\b/i);
+    return {
+      item,
+      labelNorm,
+      labelWords,
+      valueWords,
+      valueNums,
+      caseId: caseMatch ? caseMatch[1].toLowerCase() : null,
+      demoAge: demoMatch ? demoMatch[1] : null,
+      demoSex: demoMatch ? demoMatch[2].toLowerCase() : null,
+      isReferenceRow: /\b(?:reference|cutoff|cutoffs|legend|normal\s+range)\b/i.test(labelNorm),
+    };
+  });
+
+  const wordDf = new Map();
+  const numDf = new Map();
+  for (const entry of itemEntries) {
+    const allW = new Set([...entry.labelWords, ...entry.valueWords]);
+    for (const w of allW) wordDf.set(w, (wordDf.get(w) || 0) + 1);
+    for (const n of new Set(entry.valueNums)) numDf.set(n, (numDf.get(n) || 0) + 1);
+  }
+
+  const N = itemEntries.length;
+  const scored = itemEntries.map((entry) => {
+    let score = 0;
+
+    // 1. Explicit Case A / B / C / D priority (decisive when mentioned!)
+    if (explicitCases.length > 0 && entry.caseId) {
+      if (entry.caseId === explicitCases[0]) {
+        score += 14;
+      } else if (explicitCases.includes(entry.caseId)) {
+        score += 9;
+      } else {
+        score -= 10;
+      }
+    }
+
+    // 2. Demographic age+sex match (e.g., "70M" <-> "seventy-year-old man")
+    if (entry.demoAge && spokenNums.has(entry.demoAge)) {
+      score += 3.2;
+      const maleCue = /\b(?:man|male|gentleman|boy|him|his)\b/i.test(normSpoken);
+      const femaleCue = /\b(?:woman|female|lady|pregnant|girl|her|she)\b/i.test(normSpoken);
+      if ((entry.demoSex === 'm' && maleCue) || (entry.demoSex === 'f' && femaleCue)) {
+        score += 1.6;
+      }
+    }
+
+    // 3. Label word overlap (IDF weighted)
+    for (const w of entry.labelWords) {
+      if (/^\d+$/.test(w)) {
+        if (spokenNums.has(w) && (w.includes('.') || Number(w) >= 10)) {
+          score += (numDf.get(w) || 1) === 1 ? 2.4 : 0.7;
+        }
+        continue;
+      }
+      const matchStrength = exhibitWordMatchesSpoken(w, spokenWordSet, spokenWordList);
+      if (matchStrength > 0) {
+        const df = wordDf.get(w) || 1;
+        const idfWeight = N >= 3 && df / N >= 0.5 ? 0.45 : df === 1 ? 2.6 : 1.5;
+        score += idfWeight * matchStrength;
+      }
+    }
+
+    // 4. Value numeric overlap (high precision for lab panels like ALP 408 / GGT 527 / pH 7.12)
+    for (const vNum of entry.valueNums) {
+      if (!spokenNums.has(vNum)) continue;
+      const numericVal = Number(vNum);
+      const isDecimal = vNum.includes('.');
+      if (!isDecimal && numericVal < 10) continue; // ignore small bare integers like "2"
+      const df = numDf.get(vNum) || 1;
+      if (df === 1) {
+        score += isDecimal || numericVal >= 25 ? 2.8 : 1.8;
+      } else {
+        score += 0.5;
+      }
+    }
+
+    // 5. Distinctive non-numeric value tokens
+    for (const w of entry.valueWords) {
+      if (/^\d+(?:\.\d+)?$/.test(w)) continue;
+      const matchStrength = exhibitWordMatchesSpoken(w, spokenWordSet, spokenWordList);
+      if (matchStrength > 0) {
+        const df = wordDf.get(w) || 1;
+        const idfWeight = N >= 3 && df / N >= 0.5 ? 0.25 : df === 1 ? 1.5 : 0.8;
+        score += idfWeight * matchStrength;
+      }
+    }
+
+    // 6. Avoid highlighting generic Reference Cutoffs row unless the question explicitly asks about reference ranges
+    if (entry.isReferenceRow && !asksAboutReferenceCutoffs) {
+      score -= 1.8;
+    }
+
+    return { label: entry.item.label, score };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored[0];
+  if (top && top.score >= 2.2) {
+    return top.label;
+  }
+
+  // Only honor Gemini's preferredLabel if it exists on this slide AND has at least weak grounding in spokenText
+  if (preferredLabel) {
+    const normPref = String(preferredLabel).trim().toLowerCase();
+    const matched = scored.find(
+      (s) => s.label.toLowerCase() === normPref || s.label.toLowerCase().includes(normPref)
+    );
+    if (matched && matched.score >= 1.0) {
+      return matched.label;
     }
   }
 
   return null;
 }
 
-function pickUnusedExternalProbe(externalExaminer, usedIndices = []) {
+// ============================================================================
+// STRICT QUESTION-TO-TARGET BINDING & NON-REPEATING PROMPT ARCHITECTURE
+// ============================================================================
+
+const FACT_BIND_STOP = new Set([
+  'the', 'a', 'an', 'of', 'and', 'or', 'to', 'in', 'on', 'for', 'with', 'is', 'are', 'was', 'were',
+  'be', 'by', 'as', 'at', 'this', 'that', 'these', 'those', 'it', 'its', 'from', 'into', 'your',
+  'you', 'what', 'which', 'why', 'how', 'does', 'do', 'when', 'where', 'who', 'whom', 'than',
+  'then', 'there', 'their', 'they', 'them', 'his', 'her', 'she', 'he', 'we', 'our', 'us', 'can',
+  'could', 'would', 'should', 'will', 'may', 'might', 'must', 'not', 'no', 'yes', 'if', 'but',
+  'so', 'such', 'any', 'all', 'each', 'per', 'via', 'over', 'under', 'between', 'about', 'after',
+  'before', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
+  'case', 'patient', 'patients', 'doctor', 'candidate',
+]);
+
+function extractFactContentStems(text) {
+  const words = normalizeMedicalText(text)
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !FACT_BIND_STOP.has(w));
+  return new Set(words.map((w) => w.slice(0, 6)));
+}
+
+function countStemOverlap(setA, setB) {
+  if (!setA || !setB || setA.size === 0 || setB.size === 0) return 0;
+  let count = 0;
+  for (const s of setA) {
+    if (setB.has(s)) count += 1;
+  }
+  return count;
+}
+
+function scoreTextAgainstSlideFacts(text, slide) {
+  const facts = Array.isArray(slide?.coreFacts) ? slide.coreFacts : [];
+  if (facts.length === 0) return [];
+
+  const slideIndex = buildSlideConceptIndex(slide);
+  const textStruct = extractStructuredConcepts(text);
+  const textBaseSet = new Set(textStruct.baseConcepts.keys());
+  const textBaseArr = Array.from(textBaseSet);
+  const textNums = extractNumericTokensWithSpokenWords(text);
+  const textStems = extractFactContentStems(text);
+
+  return slideIndex.facts.map((f) => {
+    let idfScore = 0;
+    for (const bg of f.weightedBigrams) {
+      if (textStruct.bigrams.has(bg.id)) {
+        idfScore += bg.weight * 1.4;
+      }
+    }
+    for (const base of f.weightedBases) {
+      if (textBaseSet.has(base.id)) {
+        idfScore += base.weight;
+      } else if (base.isNumericOrCode && textNums.has(base.id.replace(/%$/, ''))) {
+        idfScore += base.weight * 0.9;
+      } else if (base.id.length >= 6 && !base.isTopicCarrier) {
+        const pref = base.id.slice(0, 6);
+        if (textBaseArr.some((t) => t.length >= 6 && t.startsWith(pref))) {
+          idfScore += base.weight * 0.85;
+        }
+      }
+    }
+    const factStems = extractFactContentStems(facts[f.index] || '');
+    const stemOverlap = countStemOverlap(textStems, factStems);
+    return {
+      index: f.index,
+      idfScore,
+      stemOverlap,
+      totalScore: idfScore + stemOverlap * 1.15,
+    };
+  });
+}
+
+function isQuestionMisalignedWithTarget(text, slide, targetFactIndex) {
+  const facts = Array.isArray(slide?.coreFacts) ? slide.coreFacts : [];
+  if (!Number.isInteger(targetFactIndex) || targetFactIndex < 0 || targetFactIndex >= facts.length) {
+    return false;
+  }
+  const qStems = extractFactContentStems(text);
+  if (qStems.size === 0) return false;
+  const overlaps = facts.map((f) => countStemOverlap(qStems, extractFactContentStems(f)));
+  const best = Math.max(...overlaps);
+  return overlaps[targetFactIndex] === 0 && best >= 2;
+}
+
+export function inferTargetFactIndexForText(text, slide, { exhibitLabel = null, fallbackIndex = 0 } = {}) {
+  const facts = Array.isArray(slide?.coreFacts) ? slide.coreFacts : [];
+  if (facts.length === 0) return null;
+
+  const rawText = String(text || '').trim();
+  const explicitCases = extractExplicitCaseRefs(rawText);
+
+  // Score the ACTUAL spoken text FIRST so an incidental exhibit row never poisons the target fact!
+  let scored = scoreTextAgainstSlideFacts(rawText, slide);
+  let best = [...scored].sort((a, b) => b.totalScore - a.totalScore || b.stemOverlap - a.stemOverlap)[0] || null;
+
+  // Only enrich with exhibit item text if explicit Case A/B/C/D was named OR rawText alone had weak signal
+  if (exhibitLabel && (explicitCases.length > 0 || !best || best.totalScore < 1.2)) {
+    const matchedItem = (slide?.exhibit?.items || []).find((i) => i.label === exhibitLabel);
+    if (matchedItem) {
+      const enriched = `${rawText} ${matchedItem.label} ${matchedItem.value}`;
+      const enrichedScored = scoreTextAgainstSlideFacts(enriched, slide);
+      const enrichedBest =
+        [...enrichedScored].sort((a, b) => b.totalScore - a.totalScore || b.stemOverlap - a.stemOverlap)[0] || null;
+      // Never accept enrichment if it forces a fact that has 0 overlap with the spoken text when another fact strongly matches the spoken text
+      if (
+        enrichedBest &&
+        enrichedBest.totalScore > (best?.totalScore || 0) &&
+        !isQuestionMisalignedWithTarget(rawText, slide, enrichedBest.index)
+      ) {
+        scored = enrichedScored;
+        best = enrichedBest;
+      }
+    }
+  }
+
+  // Never pick a fact with 0 direct content-stem overlap if another fact has >= 2 direct content-stem matches
+  if (best && best.stemOverlap === 0) {
+    const bestDirect = [...scored].sort((a, b) => b.stemOverlap - a.stemOverlap || b.totalScore - a.totalScore)[0];
+    if (bestDirect && bestDirect.stemOverlap >= 2) {
+      best = bestDirect;
+    }
+  }
+
+  if (best && (best.totalScore >= 0.8 || best.stemOverlap >= 1)) {
+    return best.index;
+  }
+
+  if (fallbackIndex === null || fallbackIndex === -1) return null;
+  if (Number.isInteger(fallbackIndex) && fallbackIndex >= 0 && fallbackIndex < facts.length) {
+    return fallbackIndex;
+  }
+  return 0;
+}
+
+function doesExhibitItemMatchFact(item, slide, targetFactIndex) {
+  const facts = Array.isArray(slide?.coreFacts) ? slide.coreFacts : [];
+  if (!item || !Number.isInteger(targetFactIndex) || !facts[targetFactIndex]) return false;
+  if (
+    /\b(?:reference|cutoff|cutoffs|legend|normal\s+range)\b/i.test(item.label || '') &&
+    !/\b(?:reference|cutoff|range|normal\s+limit)\b/i.test(facts[targetFactIndex])
+  ) {
+    return false;
+  }
+
+  const itemText = `${item.label || ''} ${item.value || ''}`;
+  const itemStems = extractFactContentStems(itemText);
+  const overlaps = facts.map((f) => countStemOverlap(itemStems, extractFactContentStems(f)));
+  const targetOverlap = overlaps[targetFactIndex] || 0;
+  const bestOtherOverlap = overlaps.reduce(
+    (mx, ov, idx) => (idx === targetFactIndex ? mx : Math.max(mx, ov)),
+    0
+  );
+
+  // Must genuinely share content stems with the target fact (never 0-overlap off-target rows!)
+  if (targetOverlap < 1) return false;
+  if (bestOtherOverlap >= targetOverlap + 2) return false;
+
+  const inferredIdx = inferTargetFactIndexForText(itemText, slide, { fallbackIndex: null });
+  return inferredIdx === targetFactIndex || (targetOverlap >= 2 && targetOverlap >= bestOtherOverlap);
+}
+
+function findExhibitItemForFactIndex(slide, targetFactIndex) {
+  const items = slide?.exhibit?.items || [];
+  const facts = slide?.coreFacts || [];
+  if (items.length === 0 || !Number.isInteger(targetFactIndex) || !facts[targetFactIndex]) {
+    return null;
+  }
+
+  const factText = facts[targetFactIndex];
+  const factStems = extractFactContentStems(factText);
+  const directHighlightLabel = resolveExhibitHighlight(slide, factText);
+
+  let bestItem = null;
+  let bestScore = -1;
+  for (const item of items) {
+    if (!doesExhibitItemMatchFact(item, slide, targetFactIndex)) continue;
+    const itemStems = extractFactContentStems(`${item.label || ''} ${item.value || ''}`);
+    const overlap = countStemOverlap(itemStems, factStems);
+    const bonus = item.label === directHighlightLabel ? 2 : 0;
+    const score = overlap + bonus;
+    if (score > bestScore) {
+      bestScore = score;
+      bestItem = item;
+    }
+  }
+  return bestItem;
+}
+
+function buildLadderFactBindings(slide) {
+  const ladder = slide?.socraticLadder || {};
+  const moves = ['clarifying', 'probing', 'connecting', 'counter', 'hypothetical'];
+  const entries = [];
+  for (const move of moves) {
+    const bank = Array.isArray(ladder[move]) ? ladder[move] : [];
+    for (let i = 0; i < bank.length; i += 1) {
+      const question = String(bank[i] || '').trim();
+      if (!question) continue;
+      const exhibitLabel = resolveExhibitHighlight(slide, question);
+      const targetFactIndex = inferTargetFactIndexForText(question, slide, {
+        exhibitLabel,
+        fallbackIndex: i % Math.max(1, (slide?.coreFacts || []).length),
+      });
+      entries.push({
+        move,
+        index: i,
+        key: `${move}:${i}`,
+        question,
+        exhibitLabel,
+        targetFactIndex,
+      });
+    }
+  }
+  return entries;
+}
+
+function pickUnusedLadderForTarget({
+  slide,
+  targetFactIndex,
+  preferredExhibitLabel = null,
+  preferredMoves = ['probing', 'clarifying', 'counter', 'connecting', 'hypothetical'],
+  usedKeys = [],
+  askedQuestions = [],
+  strictTargetOnly = false,
+  excludeTargetIndices = [],
+}) {
+  const usedSet = new Set(usedKeys || []);
+  const excludedTargets = new Set((excludeTargetIndices || []).filter((n) => Number.isInteger(n)));
+  const bindings = buildLadderFactBindings(slide);
+  const allMoves = Array.from(
+    new Set([...preferredMoves, 'probing', 'clarifying', 'counter', 'connecting', 'hypothetical'])
+  );
+
+  const isEligible = (entry) =>
+    !usedSet.has(entry.key) &&
+    !hasGiveawayAntiPattern(entry.question) &&
+    !isTooSimilarToAsked(entry.question, askedQuestions) &&
+    !isQuestionMisalignedWithTarget(entry.question, slide, entry.targetFactIndex);
+
+  // Pass 0: When locked onto targetFactIndex AND an exhibit case (e.g. Case D),
+  // require BOTH e.targetFactIndex === targetFactIndex AND matching exhibitLabel!
+  if (strictTargetOnly && Number.isInteger(targetFactIndex) && preferredExhibitLabel) {
+    for (const move of allMoves) {
+      const sameCaseHit = bindings.find(
+        (e) =>
+          e.move === move &&
+          e.targetFactIndex === targetFactIndex &&
+          e.exhibitLabel === preferredExhibitLabel &&
+          isEligible(e)
+      );
+      if (sameCaseHit) return sameCaseHit;
+    }
+  }
+
+  // Pass 1: Strictly bound to targetFactIndex (never jumping to a different fact or conflicting exhibit case!)
+  if (Number.isInteger(targetFactIndex)) {
+    for (const move of allMoves) {
+      const hit = bindings.find(
+        (e) =>
+          e.move === move &&
+          e.targetFactIndex === targetFactIndex &&
+          (!strictTargetOnly || !preferredExhibitLabel || !e.exhibitLabel || e.exhibitLabel === preferredExhibitLabel) &&
+          isEligible(e)
+      );
+      if (hit) return hit;
+    }
+  }
+
+  if (strictTargetOnly) return null;
+
+  // Pass 2: Any unused non-repeating curated ladder question on a NON-excluded target (stays 100% synced!)
+  for (const move of allMoves) {
+    const hit = bindings.find(
+      (e) => e.move === move && !excludedTargets.has(e.targetFactIndex) && isEligible(e)
+    );
+    if (hit) return hit;
+  }
+
+  // Pass 3: Fallback even if only excluded targets remain (unless strictly pivoting away)
+  if (excludedTargets.size === 0) {
+    for (const move of allMoves) {
+      const hit = bindings.find((e) => e.move === move && isEligible(e));
+      if (hit) return hit;
+    }
+  }
+
+  return null;
+}
+
+function pickNextTargetFactIndex(
+  slide,
+  {
+    currentTargetIndex = null,
+    coveredFactIndices = [],
+    parkedTargetFactIndices = [],
+    usedKeys = [],
+    askedQuestions = [],
+  } = {}
+) {
+  const facts = slide?.coreFacts || [];
+  if (facts.length === 0) return null;
+
+  const coveredSet = new Set(coveredFactIndices || []);
+  const parkedSet = new Set(parkedTargetFactIndices || []);
+  const usedSet = new Set(usedKeys || []);
+  const bindings = buildLadderFactBindings(slide);
+
+  const hasUnusedLadderForFact = (idx) =>
+    bindings.some(
+      (e) =>
+        e.targetFactIndex === idx &&
+        !usedSet.has(e.key) &&
+        !isTooSimilarToAsked(e.question, askedQuestions)
+    );
+
+  const start = Number.isInteger(currentTargetIndex) ? (currentTargetIndex + 1) % facts.length : 0;
+  const orderedIndices = [];
+  for (let offset = 0; offset < facts.length; offset += 1) {
+    orderedIndices.push((start + offset) % facts.length);
+  }
+
+  // 1. Uncovered & unparked fact that has an unused curated ladder question
+  const ideal = orderedIndices.find(
+    (idx) => idx !== currentTargetIndex && !coveredSet.has(idx) && !parkedSet.has(idx) && hasUnusedLadderForFact(idx)
+  );
+  if (Number.isInteger(ideal)) return ideal;
+
+  // 2. Any uncovered & unparked fact
+  const freshUncovered = orderedIndices.find(
+    (idx) => idx !== currentTargetIndex && !coveredSet.has(idx) && !parkedSet.has(idx)
+  );
+  if (Number.isInteger(freshUncovered)) return freshUncovered;
+
+  // 3. Any other fact that still has an unused curated ladder question
+  const withLadder = orderedIndices.find((idx) => idx !== currentTargetIndex && hasUnusedLadderForFact(idx));
+  if (Number.isInteger(withLadder)) return withLadder;
+
+  // 4. Next fact in rotation different from current
+  return orderedIndices.find((idx) => idx !== currentTargetIndex) ?? 0;
+}
+
+function buildQuestionFocusLabel(targetFactIndex, exhibitLabel, directive = 'standard') {
+  const parts = [];
+  if (Number.isInteger(targetFactIndex)) parts.push(`fact:${targetFactIndex}`);
+  if (exhibitLabel) parts.push(`exhibit:${exhibitLabel}`);
+  if (directive) parts.push(directive);
+  return parts.join(' | ') || 'general';
+}
+
+const PIVOT_LEADS = [
+  'Let us park that point and move to the next area.',
+  'We will set that aside and examine another part of this case.',
+  'Leave that thread on the table and shift to a fresh angle.',
+  'Noted on your sheet; moving on to the next clinical point.',
+  'Skip past that gap and consider a separate finding.',
+  'Close that line and turn to another aspect here.',
+];
+
+const UNRECOVERED_RED_FLAG_LEADS = [
+  'You have not rescued that safety error — we are noting it on your sheet and moving on.',
+  'That clinical hazard remains uncorrected on your record; let us move to a separate question.',
+  'Your safety gap is logged without rescue; shifting immediately to another clinical domain.',
+];
+
+const SCAFFOLD_LEADS_NORMAL = [
+  'Steady yourself and simplify.',
+  'Break this down simply.',
+  'Step back to fundamentals.',
+  'Try one narrower step.',
+  'Start from basic physiology.',
+  'Focus on one concrete clue.',
+];
+
+const SCAFFOLD_LEADS_IMPOSSIBLE = [
+  'Silence scores zero.',
+  'No stalling at this table.',
+  'Strip away textbook jargon.',
+  'Reason aloud from physiology.',
+  'Think clinically on your feet.',
+  'Answer from first principles.',
+];
+
+const REFUSAL_LEADS = [
+  'No giveaways at this table.',
+  'Examiners never supply answers mid-viva.',
+  'You must reason this out yourself.',
+  'The marking sheet waits until after.',
+  'Work through the mechanism aloud.',
+  'No hints handed across the desk.',
+  'Defend your own clinical thinking.',
+  'Deduce it from first principles.',
+];
+
+const CONTRADICT_LEADS = [
+  'That contradicts the clinical findings.',
+  'Check your physiological direction.',
+  'Test that premise carefully.',
+  'Re-read the evidence on the desk.',
+  'Challenge your own assumption.',
+  'That claim breaks down physiologically.',
+  'Pause and verify that causal link.',
+];
+
+function formatExhibitValueForSpeech(rawVal) {
+  return String(rawVal || '')
+    .replace(/\s*\|\s*/g, ', ')
+    .replace(/\s*->\s*/g, ' to ')
+    .replace(/(\d)\s*[–—-]\s*(\d)/g, '$1 to $2')
+    .replace(/\s+[−-](?=\s|,|$)/g, ' negative')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildTargetScopedFallbackCandidates({
+  slide,
+  targetFactIndex,
+  mode, // 'scaffold' | 'contradict' | 'pivot' | 'deepen'
+  exhibitItem = null,
+}) {
+  const candidates = [];
+  // Only incorporate an exhibit item if it is strictly verified to match targetFactIndex!
+  const verifiedExhibit =
+    exhibitItem && doesExhibitItemMatchFact(exhibitItem, slide, targetFactIndex)
+      ? exhibitItem
+      : null;
+
+  if (verifiedExhibit) {
+    const spokenVal = formatExhibitValueForSpeech(verifiedExhibit.value);
+    if (mode === 'contradict') {
+      candidates.push(
+        `Look directly at ${verifiedExhibit.label} showing ${spokenVal} — which specific feature there disproves what you just claimed?`,
+        `Reconcile your statement with ${verifiedExhibit.label} (${spokenVal}) — what physiological contradiction appears immediately?`,
+        `If your explanation held, why would ${verifiedExhibit.label} read ${spokenVal} on this desk sheet?`
+      );
+    } else if (mode === 'scaffold') {
+      candidates.push(
+        `Focus solely on ${verifiedExhibit.label} reading ${spokenVal} — which single normal physiological step breaks down first here?`,
+        `Ignore diagnostic labels and read ${verifiedExhibit.label} (${spokenVal}): is this disturbance pre-organ, intrinsic cellular injury, or impaired clearance?`,
+        `Step down to basics on ${verifiedExhibit.label} (${spokenVal}) — what earliest homeostatic failure shifts that parameter?`
+      );
+    } else {
+      candidates.push(
+        `Turning to ${verifiedExhibit.label} (${spokenVal}) on this sheet, what underlying pathophysiological mechanism produces that profile?`,
+        `Examine ${verifiedExhibit.label} reading ${spokenVal} — how does that finding direct your diagnostic classification?`
+      );
+    }
+  }
+
+  // Generic Socratic sub-questions NEVER embed slide.title (prevents false exhibit/fact collisions!)
+  // 8+ distinct low-Jaccard templates per failure mode ensure locked Attempt-1 turns NEVER spill onto another fact.
+  if (mode === 'contradict') {
+    candidates.push(
+      'Trace your claim forward one physiological step — what bedside or laboratory contradiction immediately exposes the flaw?',
+      'Suppose your explanation applied here: what expected physical sign or test direction would reverse completely?',
+      'Challenge your causal sequence — where exactly does that proposed mechanism break down under basic physiology?',
+      'Test that hypothesis at the organ level: what compensatory response would appear if you were right?',
+      'If that pathway drove this picture, why would standard confirmatory investigations point the opposite way?',
+      'Follow that reasoning to the ward — what immediate clinical mismatch tells you to rethink that premise?',
+      'Compare cause against consequence here: which single piece of clinical evidence directly refutes your argument?',
+      'Pause on the underlying pathophysiology — what normal regulatory feedback contradicts what you just suggested?'
+    );
+  } else if (mode === 'scaffold') {
+    candidates.push(
+      'Strip this back to one step: which primary organ compartment or pathway initiates this derangement?',
+      'Start from normal homeostasis alone — what protective physiological regulation fails first here?',
+      'Separate root cause from downstream sign: what earliest cellular trigger sets off this presentation?',
+      'At the bedside, which single confirmatory investigation would narrow down the underlying mechanism first?',
+      'Think anatomically before naming textbook syndromes: which structural site or barrier is disrupted initially?',
+      'Begin with broad categories — is the primary defect congenital, metabolic, inflammatory, or pharmacological?',
+      'Work upward from first principles: what normal biochemical balance is lost before symptoms ever emerge?',
+      'Ignore eponyms completely — how does the patient presentation signal which system is failing?'
+    );
+  } else if (mode === 'deepen') {
+    candidates.push(
+      'Close the mechanistic loop: which exact intermediate cellular or biochemical step links that finding to the clinical syndrome?',
+      'Move beyond the headline term — what exact receptor, enzyme, or structural barrier mediates that effect?',
+      'Connect that point directly to bedside care: how does this mechanism alter your immediate clinical priority?',
+      'Explain the downstream cascade — what happens next physiologically if this disturbance goes unchecked?'
+    );
+  } else {
+    candidates.push(
+      'Take this fresh angle from first principles: how do you classify the core mechanism driving this clinical picture?',
+      'Approaching this part systematically, what primary physiological disturbance anchors your differential here?'
+    );
+  }
+
+  return candidates.filter(
+    (c) => !hasGiveawayAntiPattern(c) && !isQuestionMisalignedWithTarget(c, slide, targetFactIndex)
+  );
+}
+
+function buildExhaustionProofSlideFallbacks(slide) {
+  const items = slide?.exhibit?.items || [];
+  const itemPrompts = items.map((it, idx) => {
+    const spokenVal = formatExhibitValueForSpeech(it.value);
+    return idx % 2 === 0
+      ? `Focusing strictly on ${it.label} (${spokenVal}), what physiological mechanism explains that specific result?`
+      : `How would ${it.label} reading ${spokenVal} change if the primary disease process worsened acutely over forty-eight hours?`;
+  });
+
+  // Never embed slide.title so generic fallbacks never falsely trigger unrelated exhibit highlights or off-target facts
+  const generalPrompts = [
+    'Which exact numerical cutoff, diagnostic ratio, or threshold anchors clinical decisions at this station?',
+    'Classify the major aetiological categories of this condition systematically before naming individual causes?',
+    'What pre-analytical specimen error or diagnostic confounder most commonly misleads junior doctors on this station?',
+    'Which single high-stakes clinical mistake or contraindicated intervention must you strictly avoid here?',
+    'Suppose this patient also had late pregnancy or advanced renal impairment — how would your clinical plan change?',
+    'What decisive morphological, biochemical, or bedside clue separates this condition from its closest differential mimic?',
+    'How does an acute presentation differ mechanistically from chronic physiological compensation in this scenario?',
+    'If initial ward management fails within twenty-four hours here, which complication or missed cause do you check first?',
+    'Which single serial monitoring parameter reliably proves your treatment is succeeding in this patient?',
+    'In a resource-limited Nigerian ward setting, what immediate bedside check gives the fastest diagnostic clue here?',
+    'Walk through how foundational anatomy or biochemistry predicts the hallmark physical sign of this case?',
+    'Connect the core underlying mechanism here to the single highest-stakes bedside safety priority for this patient?',
+  ];
+
+  return [...itemPrompts, ...generalPrompts].filter((q) => !hasGiveawayAntiPattern(q));
+}
+
+function pickUnusedExternalProbe(externalExaminer, usedIndices = [], askedQuestions = []) {
   const probes = externalExaminer?.crossSchoolProbes || [];
   if (probes.length === 0) return null;
   const usedSet = new Set(usedIndices);
   for (let i = 0; i < probes.length; i += 1) {
-    if (!usedSet.has(i) && probes[i]) {
+    if (
+      !usedSet.has(i) &&
+      probes[i] &&
+      !hasGiveawayAntiPattern(probes[i]) &&
+      !isTooSimilarToAsked(probes[i], askedQuestions)
+    ) {
       return { index: i, question: probes[i] };
     }
   }
@@ -454,7 +1384,7 @@ function pickHandoffOpener(externalExaminer, handoffType, turnIdx = 0) {
   return openers[turnIdx % openers.length];
 }
 
-function composeBoundedSpokenPrompt(lead, question, { shortLead = '' } = {}) {
+function composeBoundedSpokenPrompt(lead, question, { shortLead = '', forceKeepLead = false } = {}) {
   const q = stripMarkdownForSpeech(question);
   const l = stripMarkdownForSpeech(lead);
   if (!l) return q;
@@ -466,11 +1396,220 @@ function composeBoundedSpokenPrompt(lead, question, { shortLead = '' } = {}) {
   }
   if (shortLead) {
     const sl = `${stripMarkdownForSpeech(shortLead)} ${q}`.trim();
-    if (sl.split(/\s+/).filter(Boolean).length <= 64 && splitSentences(sl).length <= 3) {
+    if (sl.split(/\s+/).filter(Boolean).length <= 63 && splitSentences(sl).length <= 3) {
       return sl;
     }
   }
+  if (forceKeepLead && combinedWords <= 65 && combinedSents <= 3) {
+    return combined;
+  }
   return q;
+}
+
+/**
+ * Ironclad Non-Repeating Prompt Enforcer.
+ * Runs as final safety guarantee over BOTH offline AND Gemini responses (for active non-repeat turns).
+ */
+export function ensureNonRepeatingPrompt({
+  candidateText,
+  move = 'probing',
+  usedKey = null,
+  usedExternalProbeIdx = null,
+  targetFactIndex = null,
+  lockedOnTarget = false,
+  preferredExhibitLabel = null,
+  excludeTargetIndices = [],
+  requiredLead = '',
+  shortLead = '',
+  forceKeepLead = false,
+  slide,
+  externalExaminer = null,
+  activeSpeaker = 'internal',
+  phase = 'phase2_drill',
+  usedKeys = [],
+  usedExtProbes = [],
+  askedQuestions = [],
+  turnIdx = 1,
+}) {
+  const cleanCandidate = stripMarkdownForSpeech(candidateText || '');
+  if (
+    cleanCandidate &&
+    !hasGiveawayAntiPattern(cleanCandidate) &&
+    !isTooSimilarToAsked(cleanCandidate, askedQuestions) &&
+    (!lockedOnTarget || !isQuestionMisalignedWithTarget(cleanCandidate, slide, targetFactIndex))
+  ) {
+    return {
+      text: cleanCandidate,
+      move,
+      usedKey,
+      usedExternalProbeIdx,
+      targetFactIndex,
+      replaced: false,
+    };
+  }
+
+  const preferredMoves =
+    move === 'counter'
+      ? ['counter', 'clarifying', 'probing', 'hypothetical', 'connecting']
+      : move === 'simplify' || move === 'redirect'
+        ? ['clarifying', 'probing', 'connecting', 'hypothetical', 'counter']
+        : ['probing', 'connecting', 'counter', 'hypothetical', 'clarifying'];
+
+  // 1. Try unused curated ladder question (strict target first if locked, otherwise any uncovered non-excluded target)
+  const ladderHit = pickUnusedLadderForTarget({
+    slide,
+    targetFactIndex,
+    preferredExhibitLabel,
+    preferredMoves,
+    usedKeys,
+    askedQuestions,
+    strictTargetOnly: lockedOnTarget,
+    excludeTargetIndices,
+  });
+  if (ladderHit) {
+    const composed = composeBoundedSpokenPrompt(requiredLead, ladderHit.question, {
+      shortLead,
+      forceKeepLead,
+    });
+    if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
+      return {
+        text: composed,
+        move: ladderHit.move,
+        usedKey: ladderHit.key,
+        usedExternalProbeIdx: null,
+        targetFactIndex: lockedOnTarget ? targetFactIndex : ladderHit.targetFactIndex,
+        replaced: true,
+      };
+    }
+  }
+
+  // 2. If locked on target, try target-scoped safe exhibit (verified!) & non-title-polluted first-principles candidates
+  if (lockedOnTarget) {
+    const targetExhibit = findExhibitItemForFactIndex(slide, targetFactIndex);
+    const scopedCandidates = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: move === 'counter' ? 'contradict' : 'scaffold',
+      exhibitItem: targetExhibit,
+    });
+    for (const q of scopedCandidates) {
+      const composed = composeBoundedSpokenPrompt(requiredLead, q, { shortLead, forceKeepLead });
+      if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
+        return {
+          text: composed,
+          move,
+          usedKey: null,
+          usedExternalProbeIdx: null,
+          targetFactIndex,
+          replaced: true,
+        };
+      }
+    }
+  }
+
+  // 3. Any remaining unused curated ladder question across the slide (respecting excludeTargetIndices)
+  const anyLadder = pickUnusedLadderForTarget({
+    slide,
+    targetFactIndex: null,
+    preferredMoves,
+    usedKeys,
+    askedQuestions,
+    strictTargetOnly: false,
+    excludeTargetIndices,
+  });
+  if (anyLadder) {
+    const composed = composeBoundedSpokenPrompt(requiredLead, anyLadder.question, {
+      shortLead,
+      forceKeepLead,
+    });
+    if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
+      return {
+        text: composed,
+        move: anyLadder.move,
+        usedKey: anyLadder.key,
+        usedExternalProbeIdx: null,
+        targetFactIndex: anyLadder.targetFactIndex,
+        replaced: true,
+      };
+    }
+  }
+
+  // 4. Slide crossDisciplinaryPivot (if unused)
+  const pivotKey = 'pivot:slide';
+  if (
+    slide?.crossDisciplinaryPivot &&
+    !(usedKeys || []).includes(pivotKey) &&
+    !hasGiveawayAntiPattern(slide.crossDisciplinaryPivot) &&
+    !isTooSimilarToAsked(slide.crossDisciplinaryPivot, askedQuestions)
+  ) {
+    const composed = composeBoundedSpokenPrompt(requiredLead, slide.crossDisciplinaryPivot, {
+      shortLead,
+      forceKeepLead,
+    });
+    if (!isTooSimilarToAsked(composed, askedQuestions)) {
+      return {
+        text: composed,
+        move: 'connecting',
+        usedKey: pivotKey,
+        usedExternalProbeIdx: null,
+        targetFactIndex: inferTargetFactIndexForText(slide.crossDisciplinaryPivot, slide, {
+          fallbackIndex: targetFactIndex ?? 0,
+        }),
+        replaced: true,
+      };
+    }
+  }
+
+  // 5. External examiner crossSchoolProbes (when external or Phase 3+)
+  if (externalExaminer && (activeSpeaker === 'external' || phase === 'phase3_external_pivot')) {
+    const extHit = pickUnusedExternalProbe(externalExaminer, usedExtProbes, askedQuestions);
+    if (extHit) {
+      const composed = composeBoundedSpokenPrompt(requiredLead, extHit.question, {
+        shortLead,
+        forceKeepLead,
+      });
+      if (!isTooSimilarToAsked(composed, askedQuestions)) {
+        return {
+          text: composed,
+          move: 'connecting',
+          usedKey: null,
+          usedExternalProbeIdx: extHit.index,
+          targetFactIndex: inferTargetFactIndexForText(extHit.question, slide, {
+            fallbackIndex: targetFactIndex ?? 0,
+          }),
+          replaced: true,
+        };
+      }
+    }
+  }
+
+  // 6. Exhaustion-proof slide-contextual fallback pool (12+ distinct zero-giveaway questions)
+  const fallbacks = buildExhaustionProofSlideFallbacks(slide);
+  for (let i = 0; i < fallbacks.length; i += 1) {
+    const q = fallbacks[(i + turnIdx) % fallbacks.length];
+    const composed = composeBoundedSpokenPrompt(requiredLead, q, { shortLead, forceKeepLead });
+    if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
+      return {
+        text: composed,
+        move,
+        usedKey: null,
+        usedExternalProbeIdx: null,
+        targetFactIndex: inferTargetFactIndexForText(q, slide, { fallbackIndex: targetFactIndex ?? 0 }),
+        replaced: true,
+      };
+    }
+  }
+
+  // 7. Guaranteed last-resort unique phrasing using turn number (mathematically impossible to collide)
+  const emergencyQ = `For question ${turnIdx + 1} at this station, what single physiological step links the primary abnormality to immediate ward management?`;
+  return {
+    text: composeBoundedSpokenPrompt(requiredLead, emergencyQ, { shortLead, forceKeepLead }),
+    move,
+    usedKey: null,
+    usedExternalProbeIdx: null,
+    targetFactIndex,
+    replaced: true,
+  };
 }
 
 function resolveActiveSpeakerMeta({ activeSpeaker, lecturer, externalExaminer, externalVoiceProfile }) {
@@ -547,33 +1686,97 @@ function buildOfflineV2Response({
   prevPhase,
   adaptivePolicy,
   redFlagTriggered,
+  redFlagJustFailedRecovery = null,
+  targetDirective = 'standard',
+  targetFactIndex = null,
+  prevTargetFactIndex = null,
   panelMode,
 }) {
   const turnIdx = sessionState.turnCount;
   const usedKeys = sessionState.usedLadderKeys || [];
   const usedExtProbes = sessionState.usedExternalProbeIndices || [];
-  const exhibitItems = slide.exhibit?.items || [];
-  const spotlightItem =
-    exhibitItems.find((i) => i.flag === 'CRITICAL' || i.flag === 'HIGH' || i.flag === 'LOW') ||
-    exhibitItems[turnIdx % Math.max(1, exhibitItems.length)] ||
-    null;
-
+  const askedQuestions = sessionState.askedQuestions || [];
   const speakerObj = activeSpeaker === 'external' && externalExaminer ? externalExaminer : lecturer;
+  const lastExaminerTurnForContext = [...(sessionState.turns || [])].reverse().find((t) => t.role === 'examiner');
+  const prevExhibitLabel = lastExaminerTurnForContext?.exhibitHighlight || null;
+  const isLockedSameTarget = ['scaffold_same_target', 'contradict_same_target', 'deepen_same_target'].includes(
+    targetDirective
+  );
+  const prevExhibitItem = prevExhibitLabel
+    ? (slide.exhibit?.items || []).find((i) => i.label === prevExhibitLabel) || null
+    : null;
+  const verifiedPrevExhibit =
+    isLockedSameTarget && prevExhibitItem && doesExhibitItemMatchFact(prevExhibitItem, slide, targetFactIndex)
+      ? prevExhibitItem
+      : null;
+  const targetExhibitItem = verifiedPrevExhibit || findExhibitItemForFactIndex(slide, targetFactIndex);
+  const verifiedPreferredExhibitLabel = verifiedPrevExhibit ? verifiedPrevExhibit.label : null;
+  const pivotExcludeTargets =
+    ['pivot_new_target', 'unrecovered_red_flag_pivot'].includes(targetDirective) &&
+    Number.isInteger(prevTargetFactIndex)
+      ? [prevTargetFactIndex]
+      : [];
 
-  // 1. Repeat request
+  const finalize = ({
+    text,
+    move,
+    usedKey = null,
+    usedExternalProbeIdx = null,
+    resolvedTargetIndex = targetFactIndex,
+    lockedOnTarget = false,
+    requiredLead = '',
+    shortLead = '',
+    forceKeepLead = false,
+  }) => {
+    const guarded = ensureNonRepeatingPrompt({
+      candidateText: text,
+      move,
+      usedKey,
+      usedExternalProbeIdx,
+      targetFactIndex: resolvedTargetIndex,
+      lockedOnTarget,
+      preferredExhibitLabel: lockedOnTarget ? verifiedPreferredExhibitLabel : null,
+      excludeTargetIndices: lockedOnTarget ? [] : pivotExcludeTargets,
+      requiredLead,
+      shortLead,
+      forceKeepLead,
+      slide,
+      externalExaminer,
+      activeSpeaker,
+      phase,
+      usedKeys,
+      usedExtProbes,
+      askedQuestions,
+      turnIdx,
+    });
+    return {
+      text: guarded.text,
+      move: guarded.move,
+      usedKey: guarded.usedKey,
+      usedExternalProbeIdx: guarded.usedExternalProbeIdx,
+      targetFactIndex: guarded.targetFactIndex,
+      exhibitHighlight: resolveExhibitHighlight(slide, guarded.text),
+    };
+  };
+
+  // 1. Repeat request — exact verbatim last examiner question, zero mutation!
   if (assessment === 'repeat') {
     const lastExaminerTurn = [...(sessionState.turns || [])].reverse().find((t) => t.role === 'examiner');
     const repeated =
       lastExaminerTurn?.text ||
       slide.openingVignette?.[difficulty] ||
       `Look back at ${slide.title} — what mechanism drives the primary finding on the desk?`;
-    const lead = difficulty === 'impossible' ? 'Listen carefully this time.' : 'Certainly. Let me repeat that.';
+    const preservedHighlight =
+      lastExaminerTurn && Object.prototype.hasOwnProperty.call(lastExaminerTurn, 'exhibitHighlight')
+        ? lastExaminerTurn.exhibitHighlight
+        : resolveExhibitHighlight(slide, repeated);
     return {
-      text: composeBoundedSpokenPrompt(lead, repeated),
+      text: repeated,
       move: 'repeat',
       usedKey: null,
       usedExternalProbeIdx: null,
-      exhibitHighlight: lastExaminerTurn?.exhibitHighlight || spotlightItem?.label || null,
+      targetFactIndex: sessionState.activeTargetFactIndex ?? targetFactIndex,
+      exhibitHighlight: preservedHighlight,
     };
   }
 
@@ -585,6 +1788,7 @@ function buildOfflineV2Response({
         move: 'summarize',
         usedKey: null,
         usedExternalProbeIdx: null,
+        targetFactIndex: null,
         exhibitHighlight: null,
       };
     }
@@ -601,11 +1805,12 @@ function buildOfflineV2Response({
       move: 'summarize',
       usedKey: null,
       usedExternalProbeIdx: null,
+      targetFactIndex: null,
       exhibitHighlight: null,
     };
   }
 
-  // 3. P0 Red-Flag Challenge (Overrides everything; ZERO giveaway!)
+  // 3. P0 New Red-Flag Challenge (Overrides everything; ZERO giveaway!)
   if (redFlagTriggered) {
     const rfOpener =
       handoffType === 'redFlag'
@@ -615,161 +1820,270 @@ function buildOfflineV2Response({
       redFlagTriggered.counterQuestion ||
       'Trace the immediate physiological consequence of what you just proposed — what harm unfolds in this patient right now?';
     const text = composeBoundedSpokenPrompt(rfOpener, counterQ, {
-      shortLead: handoffType === 'redFlag' ? 'Hold on, Doctor.' : '',
+      shortLead: handoffType === 'redFlag' ? 'Hold on, Doctor.' : 'Stop right there.',
+      forceKeepLead: true,
     });
-    return {
+    return finalize({
       text,
       move: 'counter',
-      usedKey: null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, counterQ, spotlightItem?.label, turnIdx),
-    };
+      resolvedTargetIndex: inferTargetFactIndexForText(counterQ, slide, { fallbackIndex: targetFactIndex ?? 0 }),
+      requiredLead: rfOpener,
+      shortLead: 'Stop right there, Doctor.',
+      forceKeepLead: true,
+    });
   }
 
-  // 4. Begging for Answer (Ironclad Socratic Refusal)
-  if (assessment === 'begs_for_answer') {
-    const next = pickUnusedLadderQuestion(slide, ['clarifying', 'probing'], usedKeys);
-    const promptQ =
-      next?.question ||
-      (spotlightItem
-        ? `Start from ${spotlightItem.label} at ${spotlightItem.value} — what primary physiological disturbance does that alone point toward?`
-        : 'Strip away the textbook label and start from first principles: what initial cellular or physiological derangement begins this process?');
-    const refusal =
+  // 3b. Red-Flag Non-Looping Guard: candidate failed to recover from Turn N's red flag -> briskly note & pivot!
+  if (redFlagJustFailedRecovery || targetDirective === 'unrecovered_red_flag_pivot') {
+    const rfFailIdx = Math.max(0, (sessionState.unrecoveredRedFlagPivotCount || 1) - 1);
+    const rfFailLead = UNRECOVERED_RED_FLAG_LEADS[rfFailIdx % UNRECOVERED_RED_FLAG_LEADS.length];
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: ['probing', 'clarifying', 'connecting', 'counter', 'hypothetical'],
+      usedKeys,
+      askedQuestions,
+      excludeTargetIndices: pivotExcludeTargets,
+    });
+    const fallbackPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'pivot',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || fallbackPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
+      text: composeBoundedSpokenPrompt(rfFailLead, q, {
+        shortLead: 'You have not rescued that safety error — we are noting it on your sheet and moving on.',
+        forceKeepLead: true,
+      }),
+      move: next?.move || 'probing',
+      usedKey: next?.key || null,
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      requiredLead: rfFailLead,
+      shortLead: 'Safety error unrecovered — moving on.',
+      forceKeepLead: true,
+    });
+  }
+
+  // 4. Explicit Pivot After 2 Failures on Same Target (attemptsOnCurrentTarget hit 2 -> parked & advanced!)
+  if (targetDirective === 'pivot_new_target') {
+    const pIdx = Math.max(0, (sessionState.pivotCount || 1) - 1);
+    const pivotLead = PIVOT_LEADS[pIdx % PIVOT_LEADS.length];
+    const extraPrefix =
+      assessment === 'begs_for_answer'
+        ? `${REFUSAL_LEADS[turnIdx % REFUSAL_LEADS.length]} ${pivotLead}`
+        : pivotLead;
+    const preferredMoves =
       difficulty === 'impossible'
-        ? 'If I hand you the answer across this table, you will collapse before the real MB II panel.'
-        : 'I cannot hand you the answer during an examination — reason it out with me.';
-    return {
-      text: composeBoundedSpokenPrompt(refusal, promptQ, { shortLead: 'No giveaways here.' }),
+        ? ['probing', 'counter', 'connecting', 'clarifying', 'hypothetical']
+        : ['clarifying', 'probing', 'connecting', 'hypothetical', 'counter'];
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves,
+      usedKeys,
+      askedQuestions,
+      excludeTargetIndices: pivotExcludeTargets,
+    });
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'pivot',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
+      text: composeBoundedSpokenPrompt(extraPrefix, q, { shortLead: pivotLead, forceKeepLead: true }),
+      move: assessment === 'begs_for_answer' ? 'redirect' : next?.move || 'clarifying',
+      usedKey: next?.key || null,
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      requiredLead: pivotLead,
+      shortLead: pivotLead,
+      forceKeepLead: true,
+    });
+  }
+
+  // 5. Begging for Answer / Prompt Injection (Attempt 1 on current target — Ironclad Socratic Refusal!)
+  if (assessment === 'begs_for_answer') {
+    const refusal = REFUSAL_LEADS[turnIdx % REFUSAL_LEADS.length];
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredExhibitLabel: verifiedPreferredExhibitLabel,
+      preferredMoves: ['clarifying', 'probing', 'connecting'],
+      usedKeys,
+      askedQuestions,
+      strictTargetOnly: true,
+    });
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'scaffold',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
+      text: composeBoundedSpokenPrompt(refusal, q, { shortLead: refusal, forceKeepLead: true }),
       move: 'redirect',
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, promptQ, spotlightItem?.label, turnIdx),
-    };
+      resolvedTargetIndex: targetFactIndex,
+      lockedOnTarget: true,
+      requiredLead: refusal,
+      shortLead: refusal,
+      forceKeepLead: true,
+    });
   }
 
-  // 5. Phase 1 Systematic Inspection Gate (Nigerian Pattern #1)
+  // 6. Attempt 1 Stall / Don't Know (Locked on activeTargetFactIndex — genuinely simpler sub-question!)
+  if (targetDirective === 'scaffold_same_target' || assessment === 'dont_know') {
+    const handoffLead =
+      handoffType === 'rescue' ? pickHandoffOpener(externalExaminer, 'rescue', turnIdx) : '';
+    const leadPool = difficulty === 'impossible' ? SCAFFOLD_LEADS_IMPOSSIBLE : SCAFFOLD_LEADS_NORMAL;
+    const lead = handoffLead || leadPool[turnIdx % leadPool.length];
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredExhibitLabel: verifiedPreferredExhibitLabel,
+      preferredMoves: ['clarifying', 'probing', 'connecting'],
+      usedKeys,
+      askedQuestions,
+      strictTargetOnly: true,
+    });
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'scaffold',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: leadPool[turnIdx % leadPool.length] }),
+      move: difficulty === 'impossible' ? 'probing' : 'simplify',
+      usedKey: next?.key || null,
+      resolvedTargetIndex: targetFactIndex,
+      lockedOnTarget: true,
+      requiredLead: leadPool[turnIdx % leadPool.length],
+    });
+  }
+
+  // 7. Attempt 1 Wrong Direction / Polarity Contradiction (Locked on activeTargetFactIndex — expose contradiction!)
+  if (targetDirective === 'contradict_same_target' || assessment === 'wrong_direction') {
+    const handoffLead =
+      handoffType !== 'none' ? pickHandoffOpener(externalExaminer, handoffType, turnIdx) : '';
+    const echoedLead =
+      match?.echoedTerm && (match?.matchedTerms?.length || 0) > 0
+        ? [
+            `Pause on ${match.echoedTerm} and test that premise.`,
+            `Challenge your claim about ${match.echoedTerm}.`,
+            `Re-examine ${match.echoedTerm} against the findings.`,
+          ][turnIdx % 3]
+        : '';
+    const lead =
+      handoffLead ||
+      (match?.hasPolarityContradiction
+        ? 'You inverted the physiological direction.'
+        : echoedLead || CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length]);
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredExhibitLabel: verifiedPreferredExhibitLabel,
+      preferredMoves: ['counter', 'clarifying', 'probing', 'hypothetical'],
+      usedKeys,
+      askedQuestions,
+      strictTargetOnly: true,
+    });
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'contradict',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length] }),
+      move: 'counter',
+      usedKey: next?.key || null,
+      resolvedTargetIndex: targetFactIndex,
+      lockedOnTarget: true,
+      requiredLead: CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length],
+    });
+  }
+
+  // 8. Phase 1 Systematic Inspection Gate (ONLY when candidate jumped to a surface/partial label without reading exhibit!)
   if (
     prevPhase === 'phase1_inspection' &&
     turnIdx === 1 &&
     !match.hasStructuredInspection &&
     match.wordCount < 15 &&
-    assessment !== 'dont_know'
+    (assessment === 'correct_surface' || assessment === 'partial')
   ) {
-    const inspectQ = spotlightItem
-      ? `Hold on — do not jump to a label before reading the desk exhibit systematically. Looking at ${spotlightItem.label} reading ${spotlightItem.value}, what abnormal pattern on this sheet justifies your claim?`
-      : 'Hold on — do not jump straight to a diagnostic label. Describe the key abnormal findings on the exhibit systematically before stating your conclusion?';
-    return {
+    const inspectQ = targetExhibitItem
+      ? `Hold on — read the desk exhibit systematically before naming a label. Looking at ${targetExhibitItem.label} reading ${formatExhibitValueForSpeech(targetExhibitItem.value)}, what abnormal pattern on this sheet justifies your claim?`
+      : 'Hold on — do not jump straight to a diagnostic label. Describe the key abnormal findings systematically before stating your conclusion?';
+    return finalize({
       text: inspectQ,
       move: 'clarifying',
-      usedKey: null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: spotlightItem?.label || null,
-    };
+      resolvedTargetIndex: targetFactIndex,
+      lockedOnTarget: true,
+    });
   }
 
-  // 6. Adaptive Policy: Rescue Spiral / Don't Know
-  if (adaptivePolicy === 'rescue_spiral' || assessment === 'dont_know') {
-    const next = pickUnusedLadderQuestion(slide, ['clarifying', 'probing'], usedKeys);
-    const handoffLead =
-      handoffType === 'rescue' ? pickHandoffOpener(externalExaminer, 'rescue', turnIdx) : '';
-
-    if (difficulty === 'impossible') {
-      const harshLead =
-        handoffLead || 'Silence earns zero marks at a distinction table, so strip it back to first principles.';
-      const probeQ = spotlightItem
-        ? `Look strictly at ${spotlightItem.label} (${spotlightItem.value}) — what single foundational mechanism fails first to produce that reading?`
-        : next?.question ||
-          `Strip ${slide.title} down to basic physiology — which organ system or cellular target is disrupted first?`;
-      return {
-        text: composeBoundedSpokenPrompt(harshLead, probeQ, { shortLead: 'Strip it back to basics.' }),
-        move: 'probing',
-        usedKey: next?.key || null,
-        usedExternalProbeIdx: null,
-        exhibitHighlight: spotlightItem?.label || null,
-      };
-    }
-
-    const gentleLead = handoffLead || 'Pause and steady yourself — let us build from one clean anchor.';
-    const scaffoldQ = spotlightItem
-      ? `Forget the final label for a moment and examine ${spotlightItem.label}, which reads ${spotlightItem.value}. What single normal physiological process must fail to produce that change?`
-      : next?.question ||
-        `Let us step down to first principles on ${slide.title}: which primary organ system or receptor is disturbed first?`;
-    return {
-      text: composeBoundedSpokenPrompt(gentleLead, scaffoldQ, { shortLead: 'Let us simplify.' }),
-      move: 'simplify',
-      usedKey: null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: spotlightItem?.label || null,
-    };
-  }
-
-  // 7. Phase 4 Final Synthesis Turn (before closure)
+  // 9. Phase 4 Final Synthesis Turn (penultimate turn)
   if (phase === 'phase4_safety_synthesis' && turnIdx >= sessionState.maxTurns - 1) {
     const returnLead =
       handoffType === 'return_chair'
         ? 'Thank you, Professor. Before the bell, candidate,'
         : difficulty === 'impossible'
-          ? 'Before the bell rings, defend the entire case cleanly.'
+          ? 'Before the bell rings, defend the entire case cleanly:'
           : 'Before we close this station,';
     const synthQ =
       'in one crisp consultant summary, how do you connect the core mechanism here to the single highest-stakes bedside safety decision for this patient?';
-    return {
+    return finalize({
       text: `${returnLead} ${synthQ}`,
       move: 'summarize',
-      usedKey: null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: spotlightItem?.label || null,
-    };
+      resolvedTargetIndex: targetFactIndex,
+    });
   }
 
-  // 8. Adaptive Policy: Rapid-Fire Breadth Check (Nigerian Pattern #3)
+  // 10. Adaptive Policy: Rapid-Fire Breadth Check
   if (adaptivePolicy === 'rapid_fire_breadth') {
-    const next = pickUnusedLadderQuestion(slide, ['connecting', 'counter', 'hypothetical', 'probing'], usedKeys);
     const rfLead =
       match.wordCount > 75
         ? 'Keep it crisp — move on cleanly.'
         : 'Quick breadth check before we advance.';
-    const rfQuestion =
-      (slide.keyFormulasOrCutoffs?.length > 0 && (sessionState.formulasMentioned?.length || 0) === 0)
-        ? `Concisely, what exact diagnostic threshold, formula, or numerical cutoff anchors your clinical decision on ${slide.title}?`
-        : next?.question ||
-          `Name two absolute contraindications or diagnostic confounders that would alter management in ${slide.title}?`;
-    return {
-      text: composeBoundedSpokenPrompt(rfLead, rfQuestion, { shortLead: 'Move on concisely.' }),
+    const cutoffPrompt =
+      'Concisely, what exact diagnostic threshold, formula, or numerical cutoff anchors your clinical decision at this station?';
+    const canAskCutoffs =
+      slide.keyFormulasOrCutoffs?.length > 0 &&
+      (sessionState.formulasMentioned?.length || 0) === 0 &&
+      !isTooSimilarToAsked(cutoffPrompt, askedQuestions);
+    if (canAskCutoffs) {
+      return finalize({
+        text: composeBoundedSpokenPrompt(rfLead, cutoffPrompt, { shortLead: 'Quick threshold check:' }),
+        move: 'rapid_fire',
+        resolvedTargetIndex: targetFactIndex,
+      });
+    }
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: ['connecting', 'counter', 'hypothetical', 'probing'],
+      usedKeys,
+      askedQuestions,
+    });
+    const rfQ =
+      next?.question ||
+      'Name two absolute contraindications or diagnostic confounders that would alter management in this patient?';
+    return finalize({
+      text: composeBoundedSpokenPrompt(rfLead, rfQ, { shortLead: 'Move on concisely.' }),
       move: 'rapid_fire',
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, rfQuestion, null, turnIdx),
-    };
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+    });
   }
 
-  // 9. Wrong Direction / Polarity Contradiction
-  if (assessment === 'wrong_direction') {
-    const next = pickUnusedLadderQuestion(slide, ['counter', 'clarifying', 'probing'], usedKeys);
-    const handoffLead =
-      handoffType !== 'none' ? pickHandoffOpener(externalExaminer, handoffType, turnIdx) : '';
-    const lead =
-      handoffLead ||
-      (match?.hasPolarityContradiction
-        ? 'Hold on — you just inverted the physiological direction.'
-        : match?.echoedTerm
-          ? `Pause on ${match.echoedTerm} and test that premise.`
-          : 'Re-examine that claim carefully.');
-    const counterQ =
-      next?.question ||
-      (spotlightItem
-        ? `If your premise held true, how would you reconcile it with ${spotlightItem.label} reading ${spotlightItem.value} on the exhibit?`
-        : 'If that mechanism applied here, what clinical contradiction would immediately appear in this patient?');
-    return {
-      text: composeBoundedSpokenPrompt(lead, counterQ, { shortLead: 'Test that premise.' }),
-      move: 'counter',
-      usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, counterQ, spotlightItem?.label, turnIdx),
-    };
-  }
-
-  // 10. Phase 3 External Cross-Disciplinary Pivot / Distinction Escalation
+  // 11. Phase 3 External Cross-Disciplinary Pivot / Distinction Escalation
   if (
     activeSpeaker === 'external' ||
     phase === 'phase3_external_pivot' ||
@@ -778,10 +2092,11 @@ function buildOfflineV2Response({
     const handoffLead =
       handoffType !== 'none' ? pickHandoffOpener(externalExaminer, handoffType, turnIdx) : '';
 
-    // Priority on first Phase 3 pivot: slide's tailored crossDisciplinaryPivot (if unused), then external crossSchoolProbes, then ladder
     const pivotKey = 'pivot:slide';
     const pivotUnused =
-      Boolean(slide.crossDisciplinaryPivot) && !(usedKeys || []).includes(pivotKey);
+      Boolean(slide.crossDisciplinaryPivot) &&
+      !(usedKeys || []).includes(pivotKey) &&
+      !isTooSimilarToAsked(slide.crossDisciplinaryPivot, askedQuestions);
 
     if (pivotUnused && (handoffType === 'pivot' || phase === 'phase3_external_pivot')) {
       const lead =
@@ -789,35 +2104,36 @@ function buildOfflineV2Response({
         (adaptivePolicy === 'spiral_up'
           ? 'Strong start — now defend this across departmental boundaries.'
           : 'Now step across departments.');
-      return {
+      return finalize({
         text: composeBoundedSpokenPrompt(lead, slide.crossDisciplinaryPivot, {
           shortLead: handoffType === 'pivot' ? 'Let me step in across disciplines.' : '',
         }),
         move: 'connecting',
         usedKey: pivotKey,
-        usedExternalProbeIdx: null,
-        exhibitHighlight: pickExhibitHighlight(slide, slide.crossDisciplinaryPivot, null, turnIdx),
-      };
+        resolvedTargetIndex: inferTargetFactIndexForText(slide.crossDisciplinaryPivot, slide, {
+          fallbackIndex: targetFactIndex ?? 0,
+        }),
+      });
     }
 
-    // Use Visiting External's cross-school probes when external is active and probes remain
     if (activeSpeaker === 'external' && externalExaminer && (adaptivePolicy === 'spiral_up' || turnIdx % 2 === 0)) {
-      const extProbe = pickUnusedExternalProbe(externalExaminer, usedExtProbes);
+      const extProbe = pickUnusedExternalProbe(externalExaminer, usedExtProbes, askedQuestions);
       if (extProbe) {
         const lead =
           handoffLead ||
           (adaptivePolicy === 'spiral_up'
             ? 'Hold your ground — let us test Distinction caliber.'
             : 'Let us test first principles from outside your class notes.');
-        return {
+        return finalize({
           text: composeBoundedSpokenPrompt(lead, extProbe.question, {
             shortLead: handoffType === 'escalate' ? 'Let me test Distinction depth.' : '',
           }),
           move: adaptivePolicy === 'spiral_up' ? 'counter' : 'connecting',
-          usedKey: null,
           usedExternalProbeIdx: extProbe.index,
-          exhibitHighlight: pickExhibitHighlight(slide, extProbe.question, null, turnIdx),
-        };
+          resolvedTargetIndex: inferTargetFactIndexForText(extProbe.question, slide, {
+            fallbackIndex: targetFactIndex ?? 0,
+          }),
+        });
       }
     }
 
@@ -825,80 +2141,110 @@ function buildOfflineV2Response({
       adaptivePolicy === 'spiral_up'
         ? ['counter', 'hypothetical', 'connecting', 'probing']
         : ['connecting', 'hypothetical', 'counter', 'probing'];
-    const next = pickUnusedLadderQuestion(slide, preferred, usedKeys);
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: preferred,
+      usedKeys,
+      askedQuestions,
+    });
     const lead =
       handoffLead ||
       (adaptivePolicy === 'spiral_up'
         ? 'Hold your ground — I am not convinced yet.'
         : 'Push that reasoning one layer further.');
-    const q =
-      next?.question ||
-      'Now suppose this patient also had pregnancy or chronic renal impairment — how would your mechanism or therapeutic choice change?';
-    return {
+    const q = next?.question || '';
+    return finalize({
       text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Defend this further.' }),
       move: next?.move || preferred[0],
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, q, null, turnIdx),
-    };
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+    });
   }
 
-  // 11. Phase 2 Classification Discipline Check (Nigerian Pattern #2)
+  // 12. Phase 2 Classification Discipline Check
   if (
     phase === 'phase2_drill' &&
     !match.hasClassificationStructure &&
     (assessment === 'correct_surface' || assessment === 'partial') &&
     turnIdx === 2
   ) {
-    const next = pickUnusedLadderQuestion(slide, ['clarifying', 'probing'], usedKeys);
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: ['clarifying', 'probing'],
+      usedKeys,
+      askedQuestions,
+    });
     const classifyLead = 'Do not recite isolated points — classify logically first, then defend the mechanism.';
     const q =
       next?.question ||
-      `How do you classify the core causes or drug classes in ${slide.title} before selecting your first-line prototype?`;
-    return {
+      'How do you classify the core causes or drug classes here systematically before selecting your first-line prototype?';
+    return finalize({
       text: composeBoundedSpokenPrompt(classifyLead, q, { shortLead: 'Classify logically first.' }),
       move: next?.move || 'clarifying',
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, q, null, turnIdx),
-    };
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+    });
   }
 
-  // 12. Standard Partial / Surface / Deep Progression
+  // 13. Standard Partial / Surface / Deep Progression
   if (assessment === 'partial') {
     const preferred = turnIdx % 2 === 0 ? ['clarifying', 'probing', 'connecting'] : ['probing', 'clarifying', 'counter'];
-    const next = pickUnusedLadderQuestion(slide, preferred, usedKeys);
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: preferred,
+      usedKeys,
+      askedQuestions,
+      strictTargetOnly: targetDirective === 'deepen_same_target',
+    });
     const lead = match?.echoedTerm
       ? `You touched on ${match.echoedTerm}, which is only part of the mechanism.`
       : 'You are circling the mechanism without closing the physiological loop.';
-    const q =
-      next?.question ||
-      'What exact intermediate step links that finding to the clinical syndrome on the desk?';
-    return {
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'deepen',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
       text: composeBoundedSpokenPrompt(lead, q),
       move: next?.move || 'clarifying',
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, q, null, turnIdx),
-    };
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      lockedOnTarget: targetDirective === 'deepen_same_target',
+    });
   }
 
   if (assessment === 'correct_surface') {
     const preferred = difficulty === 'impossible' ? ['probing', 'counter', 'connecting'] : ['probing', 'connecting', 'clarifying'];
-    const next = pickUnusedLadderQuestion(slide, preferred, usedKeys);
+    const next = pickUnusedLadderForTarget({
+      slide,
+      targetFactIndex,
+      preferredMoves: preferred,
+      usedKeys,
+      askedQuestions,
+      strictTargetOnly: targetDirective === 'deepen_same_target',
+    });
     const lead = match?.echoedTerm
       ? `Naming ${match.echoedTerm} is a headline, not a mechanism.`
       : 'Do not stop at the textbook label.';
-    const q =
-      next?.question ||
-      'Walk me through the exact molecular or physiological pathway that drives that finding?';
-    return {
+    const scopedPool = buildTargetScopedFallbackCandidates({
+      slide,
+      targetFactIndex,
+      mode: 'deepen',
+      exhibitItem: targetExhibitItem,
+    });
+    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    return finalize({
       text: composeBoundedSpokenPrompt(lead, q),
       move: next?.move || 'probing',
       usedKey: next?.key || null,
-      usedExternalProbeIdx: null,
-      exhibitHighlight: pickExhibitHighlight(slide, q, null, turnIdx),
-    };
+      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      lockedOnTarget: targetDirective === 'deepen_same_target',
+    });
   }
 
   // assessment === 'correct_deep'
@@ -909,7 +2255,13 @@ function buildOfflineV2Response({
         ? ['connecting', 'counter', 'hypothetical', 'probing']
         : ['connecting', 'hypothetical', 'probing', 'counter'];
 
-  const next = pickUnusedLadderQuestion(slide, preferred, usedKeys);
+  const next = pickUnusedLadderForTarget({
+    slide,
+    targetFactIndex,
+    preferredMoves: preferred,
+    usedKeys,
+    askedQuestions,
+  });
   const sig = pickSignaturePrefix(speakerObj, turnIdx);
   const praise =
     difficulty === 'impossible'
@@ -917,16 +2269,13 @@ function buildOfflineV2Response({
       : sig && turnIdx % 2 === 1
         ? `${sig}.`
         : 'Sound reasoning.';
-  const q =
-    next?.question ||
-    'Now take it across disciplines: if a key compensatory parameter on this exhibit reversed suddenly, what cascade would unfold next?';
-  return {
+  const q = next?.question || '';
+  return finalize({
     text: composeBoundedSpokenPrompt(praise, q, { shortLead: 'Good reasoning.' }),
     move: next?.move || preferred[0],
     usedKey: next?.key || null,
-    usedExternalProbeIdx: null,
-    exhibitHighlight: pickExhibitHighlight(slide, q, null, turnIdx),
-  };
+    resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+  });
 }
 
 function buildOpeningText({ lecturer, externalExaminer, slide, difficulty, studentName, panelMode }) {
@@ -1036,6 +2385,9 @@ function buildGeminiTurnPrompt({
   phase,
   adaptivePolicy,
   redFlagTriggered,
+  redFlagJustFailedRecovery,
+  targetDirective,
+  targetFactIndex,
   activeRules,
 }) {
   const recentTurns = (sessionState.turns || [])
@@ -1057,7 +2409,8 @@ function buildGeminiTurnPrompt({
         : sessionState.partialFactIndices.includes(idx)
           ? '[PARTIAL]'
           : '[UNCOVERED]';
-      return `${idx}. ${status} ${f}`;
+      const targetTag = idx === targetFactIndex ? ' <<ACTIVE TARGET>>' : '';
+      return `${idx}. ${status}${targetTag} ${f}`;
     })
     .join('\n');
 
@@ -1066,8 +2419,11 @@ function buildGeminiTurnPrompt({
 
   const unusedLadder = {};
   const usedSet = new Set(sessionState.usedLadderKeys || []);
+  const askedQuestions = sessionState.askedQuestions || [];
   for (const [m, arr] of Object.entries(slide.socraticLadder || {})) {
-    const avail = (arr || []).filter((_, i) => !usedSet.has(`${m}:${i}`));
+    const avail = (arr || []).filter(
+      (q, i) => !usedSet.has(`${m}:${i}`) && !isTooSimilarToAsked(q, askedQuestions)
+    );
     if (avail.length > 0) unusedLadder[m] = avail;
   }
 
@@ -1082,20 +2438,46 @@ function buildGeminiTurnPrompt({
       ? `${externalExaminer.name} · ${externalExaminer.institution}`
       : lecturer.name;
 
+  const targetInstruction = (() => {
+    if (shouldConclude) return '';
+    if (redFlagTriggered) {
+      return `TRIGGERED RED FLAG (MUST CHALLENGE SOCRATICALLY — DO NOT REVEAL FIX): id=${redFlagTriggered.id} | "${redFlagTriggered.label}" | Suggested Socratic Counter: "${redFlagTriggered.counterQuestion}"`;
+    }
+    if (redFlagJustFailedRecovery || targetDirective === 'unrecovered_red_flag_pivot') {
+      return `UNRECOVERED RED FLAG PIVOT: Candidate failed to rescue "${redFlagJustFailedRecovery?.label || 'the safety error'}". State briskly that the safety error was not rescued and is noted on the sheet, then IMMEDIATELY pivot to a FRESH non-repeating question targeting Core Fact #${targetFactIndex}. DO NOT repeat the previous red-flag question!`;
+    }
+    if (targetDirective === 'pivot_new_target') {
+      return `EXPLICIT TARGET PIVOT REQUIRED: Candidate stalled twice on the previous target. Explicitly announce that you are parking that point and moving on, then ask a BRAND-NEW question specifically targeting Core Fact #${targetFactIndex}.`;
+    }
+    if (targetDirective === 'scaffold_same_target') {
+      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Attempt 1 failed): Ask a GENUINELY DIFFERENT, SIMPLER breakdown sub-question testing THIS SAME Core Fact #${targetFactIndex} from basic physiology — NEVER repeat or paraphrase a prior question!`;
+    }
+    if (targetDirective === 'contradict_same_target') {
+      return `STAY LOCKED ON ACTIVE TARGET #${targetFactIndex} (Wrong premise): Ask a GENUINELY DIFFERENT contradiction-exposing Socratic question specifically targeting Core Fact #${targetFactIndex} — NEVER repeat or paraphrase a prior question!`;
+    }
+    return `ACTIVE TARGET: Focus your ONE crisp Socratic question specifically on Core Fact #${targetFactIndex} without repeating or paraphrasing ANY prior examiner turn.`;
+  })();
+
+  const askedSummary = askedQuestions
+    .slice(-10)
+    .map((q, i) => `  ${i + 1}. ${q}`)
+    .join('\n');
+
   return [
     'ACTIVE PANEL STATE:',
     `- Panel Mode: ${panelMode.toUpperCase()} | Active Speaker: ${activeSpeaker.toUpperCase()} (${activeName})`,
     `- Handoff Event: ${handoffType}${handoffNote ? ` (${handoffNote})` : ''}`,
     `- Viva Phase: ${phase} (${phaseMeta.label})`,
     `- Adaptive Policy: ${adaptivePolicy}`,
+    `- Active Target Fact Index: ${targetFactIndex ?? 'none'} | Attempts On Target: ${sessionState.attemptsOnCurrentTarget ?? 0} | Directive: ${targetDirective}`,
     `- Live Standing: theta=${sessionState.thetaEstimate}/100 (${sessionState.borderlineStatus}), safety=${sessionState.competenciesLive?.clinicalSafety ?? 90}/100, deepStreak=${sessionState.deepStreak}`,
     `- Turn: ${sessionState.turnCount} of ${sessionState.maxTurns} | Difficulty: ${difficulty.toUpperCase()}`,
-    redFlagTriggered
-      ? `TRIGGERED RED FLAG (MUST CHALLENGE SOCRATICALLY — DO NOT REVEAL FIX): id=${redFlagTriggered.id} | "${redFlagTriggered.label}" | Suggested Socratic Counter: "${redFlagTriggered.counterQuestion}"`
-      : '',
+    targetInstruction,
     shouldConclude
       ? 'FINAL TURN INSTRUCTION: Station concluded. Set shouldConclude=true, move="summarize", and deliver a brief 1-2 sentence in-character closing remark without lecturing or revealing answers.'
-      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE sharp, slide-grounded Socratic question aligned with the Active Phase and Adaptive Policy.',
+      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE sharp, slide-grounded, NON-REPEATING Socratic question aligned with the Active Target and Adaptive Policy.',
+    '',
+    askedSummary ? `ALREADY ASKED QUESTIONS (STRICTLY FORBIDDEN TO REPEAT OR CLOSELY PARAPHRASE):\n${askedSummary}` : '',
     '',
     `SLIDE: ${slide.title} (${slide.sourceFile})`,
     slide.crossDisciplinaryPivot ? `SLIDE CROSS-DISCIPLINARY PIVOT: ${slide.crossDisciplinaryPivot}` : '',
@@ -1196,7 +2578,7 @@ export async function startVivaSession({
   let openingText = baseOpening;
   let engineMode = 'offline';
   let expression = diff === 'impossible' ? 'stern' : diff === 'hard' ? 'probing' : 'composed';
-  let exhibitHighlight = pickExhibitHighlight(slide, baseOpening, null, 0);
+  let aiPreferredHighlight = null;
 
   const openingFallbackQ =
     slide.socraticLadder?.clarifying?.[0] ||
@@ -1244,7 +2626,7 @@ export async function startVivaSession({
         if (VALID_EXPRESSIONS.has(aiRes.expression)) {
           expression = aiRes.expression;
         }
-        exhibitHighlight = pickExhibitHighlight(slide, openingText, aiRes.exhibitHighlight, 0);
+        aiPreferredHighlight = aiRes.exhibitHighlight || null;
         engineMode = 'gemini';
       }
     } catch {
@@ -1263,6 +2645,18 @@ export async function startVivaSession({
     });
     openingText = sanitized.text;
   }
+
+  // Case-accurate Exhibit Spotlight matched strictly against the ACTUAL spoken opening text!
+  const exhibitHighlight = resolveExhibitHighlight(slide, openingText, {
+    preferredLabel: engineMode === 'gemini' ? aiPreferredHighlight : null,
+  });
+
+  // Strict Question-to-Target Binding for Turn 0
+  const initialTargetFactIndex = inferTargetFactIndexForText(openingText, slide, {
+    exhibitLabel: exhibitHighlight,
+    fallbackIndex: 0,
+  });
+  const initialQuestionFocus = buildQuestionFocusLabel(initialTargetFactIndex, exhibitHighlight, 'opening');
 
   const now = new Date().toISOString();
   const initialTheta = getInitialTheta(diff);
@@ -1299,6 +2693,16 @@ export async function startVivaSession({
     responseTimesSec: [],
     concluded: false,
 
+    // Target-Binding & Zero-Repeat State
+    activeTargetFactIndex: initialTargetFactIndex,
+    attemptsOnCurrentTarget: 0,
+    parkedTargetFactIndices: [],
+    activeQuestionFocus: initialQuestionFocus,
+    askedQuestions: [openingText],
+    pivotCount: 0,
+    unrecoveredRedFlagPivotCount: 0,
+    panelDemeanor: initialDemeanor,
+
     // v2 Algorithmic State
     algorithmVersion: '2.0',
     panelMode: resolvedPanelMode,
@@ -1333,6 +2737,7 @@ export async function startVivaSession({
         moveLabel: MOVE_META.opening.label,
         expression,
         exhibitHighlight,
+        targetFactIndex: initialTargetFactIndex,
         timestamp: now,
         activeSpeaker: speakerMeta.activeSpeaker,
         speakerName: speakerMeta.speakerName,
@@ -1350,6 +2755,7 @@ export async function startVivaSession({
       expression,
       stressDelta: 0,
       exhibitHighlight,
+      targetFactIndex: initialTargetFactIndex,
       shouldConclude: false,
       activeSpeaker: speakerMeta.activeSpeaker,
       speakerName: speakerMeta.speakerName,
@@ -1376,6 +2782,9 @@ export async function startVivaSession({
       borderlineStatus: initialBorderline,
       activeSpeaker: speakerMeta.activeSpeaker,
       adaptivePolicy: 'standard_ladder',
+      activeTargetFactIndex: initialTargetFactIndex,
+      attemptsOnCurrentTarget: 0,
+      activeQuestionFocus: initialQuestionFocus,
       redFlagsCount: 0,
       competenciesLive: initialCompetencies,
     },
@@ -1442,6 +2851,31 @@ export async function processVivaResponse({
   const prevActiveSpeaker =
     sessionState?.activeSpeaker === 'external' && normalizedExternal ? 'external' : 'internal';
 
+  const existingTurns = Array.isArray(sessionState.turns) ? [...sessionState.turns] : [];
+  const priorExaminerTurn = [...existingTurns].reverse().find((t) => t?.role === 'examiner') || null;
+  const fallbackTargetIdx =
+    priorExaminerTurn?.text
+      ? inferTargetFactIndexForText(priorExaminerTurn.text, slide, {
+          exhibitLabel: priorExaminerTurn.exhibitHighlight || null,
+          fallbackIndex: 0,
+        })
+      : (slide.coreFacts?.length || 0) > 0
+        ? 0
+        : null;
+
+  const initialAskedQuestions = Array.isArray(sessionState.askedQuestions)
+    ? sessionState.askedQuestions.filter((q) => typeof q === 'string' && q.trim())
+    : existingTurns.filter((t) => t?.role === 'examiner' && t.text).map((t) => t.text);
+
+  const defaultDemeanor =
+    sessionState.panelDemeanor && typeof sessionState.panelDemeanor === 'object'
+      ? { ...sessionState.panelDemeanor }
+      : resolvedPanelMode === 'panel'
+        ? prevActiveSpeaker === 'external'
+          ? { internal: 'observing', external: 'taking_over' }
+          : { internal: 'chairing', external: 'observing' }
+        : getInitialPanelDemeanor(resolvedPanelMode);
+
   // Deep-clone session state so input is never mutated in place
   const nextState = {
     sessionId: sessionState.sessionId || `viva_${crypto.randomBytes(6).toString('hex')}`,
@@ -1469,6 +2903,26 @@ export async function processVivaResponse({
     beggedCount: Number(sessionState.beggedCount) || 0,
     responseTimesSec: Array.isArray(sessionState.responseTimesSec) ? [...sessionState.responseTimesSec] : [],
     concluded: Boolean(sessionState.concluded),
+
+    // Target-Binding & Zero-Repeat State
+    activeTargetFactIndex:
+      Number.isInteger(sessionState.activeTargetFactIndex) &&
+      sessionState.activeTargetFactIndex >= 0 &&
+      sessionState.activeTargetFactIndex < (slide.coreFacts?.length || 0)
+        ? sessionState.activeTargetFactIndex
+        : fallbackTargetIdx,
+    attemptsOnCurrentTarget: Math.max(0, Number(sessionState.attemptsOnCurrentTarget) || 0),
+    parkedTargetFactIndices: Array.isArray(sessionState.parkedTargetFactIndices)
+      ? sessionState.parkedTargetFactIndices.filter((n) => Number.isInteger(n))
+      : [],
+    activeQuestionFocus:
+      typeof sessionState.activeQuestionFocus === 'string' && sessionState.activeQuestionFocus
+        ? sessionState.activeQuestionFocus
+        : buildQuestionFocusLabel(fallbackTargetIdx, priorExaminerTurn?.exhibitHighlight || null, 'standard'),
+    askedQuestions: initialAskedQuestions,
+    pivotCount: Math.max(0, Number(sessionState.pivotCount) || 0),
+    unrecoveredRedFlagPivotCount: Math.max(0, Number(sessionState.unrecoveredRedFlagPivotCount) || 0),
+    panelDemeanor: defaultDemeanor,
 
     // v2 state
     algorithmVersion: '2.0',
@@ -1509,22 +2963,25 @@ export async function processVivaResponse({
     vivaArcTrajectory: Array.isArray(sessionState.vivaArcTrajectory)
       ? sessionState.vivaArcTrajectory.map((pt) => ({ ...pt }))
       : [],
-    turns: Array.isArray(sessionState.turns) ? [...sessionState.turns] : [],
+    turns: existingTurns,
   };
 
-  const pre = classifyStudentResponse(studentAnswer, slide, requestedAction);
+  const sanitizedRawAnswer = sanitizeStudentInput(
+    typeof studentAnswer === 'string' ? studentAnswer : String(studentAnswer || '')
+  );
+  const pre = classifyStudentResponse(sanitizedRawAnswer, slide, requestedAction);
   const isRepeat = pre.assessment === 'repeat';
   const isForceConclude = pre.assessment === 'conclude';
 
   const cleanStudentText = isRepeat
-    ? String(studentAnswer || 'Could you repeat the question, please?').trim()
-    : pre.assessment === 'dont_know' && !String(studentAnswer || '').trim()
+    ? sanitizedRawAnswer || 'Could you repeat the question, please?'
+    : pre.assessment === 'dont_know' && !sanitizedRawAnswer
       ? "I don't know."
-      : String(studentAnswer || '').trim();
+      : sanitizedRawAnswer;
 
   const now = new Date().toISOString();
 
-  // 1. Handle "Repeat Question" cleanly without advancing turn count
+  // 1. Handle "Repeat Question" cleanly WITHOUT advancing turnCount, phase, activeTargetFactIndex, or exhibitHighlight!
   if (isRepeat) {
     const speakerMeta = resolveActiveSpeakerMeta({
       activeSpeaker: prevActiveSpeaker,
@@ -1547,20 +3004,12 @@ export async function processVivaResponse({
       prevPhase,
       adaptivePolicy: nextState.adaptivePolicy,
       redFlagTriggered: null,
+      targetFactIndex: nextState.activeTargetFactIndex,
       panelMode: resolvedPanelMode,
     });
-    const stressDelta = cfg.stressDelta.repeat || 1;
-    nextState.stressIndex = Math.min(100, Math.max(8, nextState.stressIndex + stressDelta));
-    nextState.peakStressIndex = Math.max(nextState.peakStressIndex, nextState.stressIndex);
     const factCoveragePct = computeFactCoveragePct(nextState.coveredFactIndices, slide.coreFacts);
-    const expression = computeExpression('repeat', diff, false);
-
-    const repeatDemeanor =
-      resolvedPanelMode === 'panel'
-        ? prevActiveSpeaker === 'external'
-          ? { internal: 'observing', external: 'taking_over' }
-          : { internal: 'chairing', external: 'observing' }
-        : getInitialPanelDemeanor(resolvedPanelMode);
+    const expression = priorExaminerTurn?.expression || computeExpression('repeat', diff, false);
+    const repeatDemeanor = { ...nextState.panelDemeanor };
 
     return {
       sessionState: nextState,
@@ -1570,8 +3019,9 @@ export async function processVivaResponse({
         moveLabel: MOVE_META.repeat.label,
         assessment: 'repeat',
         expression,
-        stressDelta,
+        stressDelta: 0,
         exhibitHighlight: offline.exhibitHighlight,
+        targetFactIndex: nextState.activeTargetFactIndex,
         shouldConclude: false,
         activeSpeaker: speakerMeta.activeSpeaker,
         speakerName: speakerMeta.speakerName,
@@ -1598,6 +3048,9 @@ export async function processVivaResponse({
         borderlineStatus: nextState.borderlineStatus,
         activeSpeaker: speakerMeta.activeSpeaker,
         adaptivePolicy: nextState.adaptivePolicy,
+        activeTargetFactIndex: nextState.activeTargetFactIndex,
+        attemptsOnCurrentTarget: nextState.attemptsOnCurrentTarget,
+        activeQuestionFocus: nextState.activeQuestionFocus,
         redFlagsCount: nextState.redFlagsTriggered.length,
         competenciesLive: nextState.competenciesLive,
       },
@@ -1636,7 +3089,12 @@ export async function processVivaResponse({
       });
 
   // 4. Evaluate immediate recovery if awaiting recovery from previous turn's Red Flag (§5.3)
+  // Includes Red-Flag Non-Looping Guard: if candidate fails recovery (even by repeating the same unsafe act),
+  // mark that red flag unrecovered and pivot cleanly instead of repeating the same red-flag counter-question!
   let redFlagRecoveredThisTurn = false;
+  let redFlagJustFailedRecovery = null;
+  let suppressDuplicateRedFlagLoop = false;
+
   if (!isForceConclude && nextState.awaitingRedFlagRecovery) {
     const pendingIdx = [...nextState.redFlagsTriggered]
       .reverse()
@@ -1644,6 +3102,7 @@ export async function processVivaResponse({
     if (pendingIdx !== -1) {
       const actualIdx = nextState.redFlagsTriggered.length - 1 - pendingIdx;
       const pendingEvent = nextState.redFlagsTriggered[actualIdx];
+      const repeatedSameFlag = layer1RedFlag.triggered?.id === pendingEvent.id;
       const rec = evaluateRedFlagRecovery({
         studentAnswer: cleanStudentText,
         pendingFlagEvent: pendingEvent,
@@ -1658,14 +3117,20 @@ export async function processVivaResponse({
           recoveryTurnNumber: nextState.turnCount,
         };
         redFlagRecoveredThisTurn = rec.recovered;
+        if (!rec.recovered) {
+          redFlagJustFailedRecovery = nextState.redFlagsTriggered[actualIdx];
+          if (repeatedSameFlag) {
+            suppressDuplicateRedFlagLoop = true;
+          }
+        }
       }
     }
     nextState.awaitingRedFlagRecovery = null;
   }
 
-  // Record any newly triggered Layer 1 Red Flag
+  // Record any NEW (non-duplicate-loop) Layer 1 Red Flag
   let activeRedFlagTriggered = null;
-  if (layer1RedFlag.triggered) {
+  if (layer1RedFlag.triggered && !suppressDuplicateRedFlagLoop) {
     const rf = layer1RedFlag.triggered;
     const quote =
       cleanStudentText.length > 180 ? `${cleanStudentText.slice(0, 177)}...` : cleanStudentText;
@@ -1922,6 +3387,7 @@ export async function processVivaResponse({
   nextState.phase = nextPhase;
   nextState.phaseLabel = PHASE_META[nextPhase].label;
   nextState.adaptivePolicy = adaptivePolicy;
+  nextState.panelDemeanor = panelDemeanor;
 
   if (nextSpeaker === 'external') {
     nextState.externalTurnCount += 1;
@@ -1929,6 +3395,88 @@ export async function processVivaResponse({
       prevActiveSpeaker === 'external' ? nextState.externalConsecutiveTurns + 1 : 1;
   } else {
     nextState.externalConsecutiveTurns = 0;
+  }
+
+  // 9b. Strict Question-to-Target Binding State Machine
+  // Keeps spoken question and underlying tested target 100% synchronized across every failure/recovery/pivot!
+  let targetDirective = 'standard';
+  const prevTargetIdx = nextState.activeTargetFactIndex;
+
+  if (!shouldConclude) {
+    if (activeRedFlagTriggered) {
+      targetDirective = 'red_flag_challenge';
+      nextState.attemptsOnCurrentTarget = 0;
+    } else if (redFlagJustFailedRecovery) {
+      if (
+        Number.isInteger(prevTargetIdx) &&
+        !nextState.coveredFactIndices.includes(prevTargetIdx) &&
+        !nextState.parkedTargetFactIndices.includes(prevTargetIdx)
+      ) {
+        nextState.parkedTargetFactIndices.push(prevTargetIdx);
+      }
+      nextState.activeTargetFactIndex = pickNextTargetFactIndex(slide, {
+        currentTargetIndex: prevTargetIdx,
+        coveredFactIndices: nextState.coveredFactIndices,
+        parkedTargetFactIndices: nextState.parkedTargetFactIndices,
+        usedKeys: nextState.usedLadderKeys,
+        askedQuestions: nextState.askedQuestions,
+      });
+      nextState.attemptsOnCurrentTarget = 0;
+      nextState.unrecoveredRedFlagPivotCount += 1;
+      targetDirective = 'unrecovered_red_flag_pivot';
+    } else if (
+      preAssessment === 'wrong_direction' ||
+      preAssessment === 'dont_know' ||
+      preAssessment === 'begs_for_answer'
+    ) {
+      nextState.attemptsOnCurrentTarget += 1;
+      if (nextState.attemptsOnCurrentTarget >= 2) {
+        if (Number.isInteger(prevTargetIdx) && !nextState.parkedTargetFactIndices.includes(prevTargetIdx)) {
+          nextState.parkedTargetFactIndices.push(prevTargetIdx);
+        }
+        nextState.activeTargetFactIndex = pickNextTargetFactIndex(slide, {
+          currentTargetIndex: prevTargetIdx,
+          coveredFactIndices: nextState.coveredFactIndices,
+          parkedTargetFactIndices: nextState.parkedTargetFactIndices,
+          usedKeys: nextState.usedLadderKeys,
+          askedQuestions: nextState.askedQuestions,
+        });
+        nextState.attemptsOnCurrentTarget = 0;
+        nextState.pivotCount += 1;
+        targetDirective = 'pivot_new_target';
+      } else {
+        targetDirective =
+          preAssessment === 'wrong_direction' ? 'contradict_same_target' : 'scaffold_same_target';
+      }
+    } else if (preAssessment === 'partial' || preAssessment === 'correct_surface') {
+      const targetDefendedNow =
+        Number.isInteger(prevTargetIdx) && nextState.coveredFactIndices.includes(prevTargetIdx);
+      if (targetDefendedNow || nextState.attemptsOnCurrentTarget >= 1) {
+        nextState.activeTargetFactIndex = pickNextTargetFactIndex(slide, {
+          currentTargetIndex: prevTargetIdx,
+          coveredFactIndices: nextState.coveredFactIndices,
+          parkedTargetFactIndices: nextState.parkedTargetFactIndices,
+          usedKeys: nextState.usedLadderKeys,
+          askedQuestions: nextState.askedQuestions,
+        });
+        nextState.attemptsOnCurrentTarget = 0;
+        targetDirective = 'advance_new_target';
+      } else {
+        nextState.attemptsOnCurrentTarget += 1;
+        targetDirective = 'deepen_same_target';
+      }
+    } else {
+      // correct_deep -> cleanly advance to next uncovered target
+      nextState.activeTargetFactIndex = pickNextTargetFactIndex(slide, {
+        currentTargetIndex: prevTargetIdx,
+        coveredFactIndices: nextState.coveredFactIndices,
+        parkedTargetFactIndices: nextState.parkedTargetFactIndices,
+        usedKeys: nextState.usedLadderKeys,
+        askedQuestions: nextState.askedQuestions,
+      });
+      nextState.attemptsOnCurrentTarget = 0;
+      targetDirective = 'advance_new_target';
+    }
   }
 
   // 10. Prepare bulletproof Offline v2 fallback (used directly offline, or as guardrail for Gemini)
@@ -1947,12 +3495,23 @@ export async function processVivaResponse({
     prevPhase,
     adaptivePolicy,
     redFlagTriggered: activeRedFlagTriggered,
+    redFlagJustFailedRecovery,
+    targetDirective,
+    targetFactIndex: nextState.activeTargetFactIndex,
+    prevTargetFactIndex: prevTargetIdx,
     panelMode: resolvedPanelMode,
   });
 
   let finalAssessment = preAssessment;
   let finalMove = offlineFallback.move;
   let finalText = offlineFallback.text;
+  let finalTargetFactIndex = offlineFallback.targetFactIndex ?? nextState.activeTargetFactIndex;
+  let chosenUsedKey = offlineFallback.usedKey || null;
+  let chosenUsedExtProbeIdx = Number.isInteger(offlineFallback.usedExternalProbeIdx)
+    ? offlineFallback.usedExternalProbeIdx
+    : null;
+  let usedOfflinePrompt = true;
+  let aiPreferredHighlight = null;
   let finalExpression = computeExpression(finalAssessment, diff, shouldConclude, {
     redFlagTriggered: activeRedFlagTriggered,
     adaptivePolicy,
@@ -1960,7 +3519,7 @@ export async function processVivaResponse({
   let finalExhibitHighlight = offlineFallback.exhibitHighlight;
   let engineMode = 'offline';
 
-  // 11. Optional Gemini 2.5 Flash Live Socratic Engine (with Layer 2 Semantic Red-Flag Verification)
+  // 11. Optional Gemini 2.5 Flash Live Socratic Engine (with Layer 2 Semantic Red-Flag Verification & Zero-Repeat Guard)
   const effectiveKey = resolveApiKey(apiKey);
   if (effectiveKey && !isForceConclude) {
     try {
@@ -1987,6 +3546,9 @@ export async function processVivaResponse({
         phase: nextPhase,
         adaptivePolicy,
         redFlagTriggered: activeRedFlagTriggered,
+        redFlagJustFailedRecovery,
+        targetDirective,
+        targetFactIndex: nextState.activeTargetFactIndex,
         activeRules,
       });
 
@@ -2001,9 +3563,10 @@ export async function processVivaResponse({
       });
 
       if (aiRes && typeof aiRes.text === 'string' && aiRes.text.trim()) {
-        // Layer 2 Semantic Red-Flag Detection (if Layer 1 didn't already fire & candidate didn't safely negate)
+        // Layer 2 Semantic Red-Flag Detection (if Layer 1 didn't already fire, not suppressed loop, & candidate didn't safely negate)
         if (
           !activeRedFlagTriggered &&
+          !suppressDuplicateRedFlagLoop &&
           !layer1RedFlag.safetyAwarenessBonus &&
           aiRes.redFlagDetected &&
           typeof aiRes.redFlagDetected === 'object' &&
@@ -2109,7 +3672,49 @@ export async function processVivaResponse({
           shouldConclude,
           fallbackText: offlineFallback.text,
         });
-        finalText = sanitized.text;
+
+        // Ironclad Zero-Repeat Guard over Gemini output too!
+        if (!shouldConclude && isTooSimilarToAsked(sanitized.text, nextState.askedQuestions)) {
+          const guarded = ensureNonRepeatingPrompt({
+            candidateText: offlineFallback.text,
+            move: finalMove,
+            usedKey: offlineFallback.usedKey,
+            usedExternalProbeIdx: offlineFallback.usedExternalProbeIdx,
+            targetFactIndex: nextState.activeTargetFactIndex,
+            lockedOnTarget: ['scaffold_same_target', 'contradict_same_target', 'deepen_same_target'].includes(
+              targetDirective
+            ),
+            slide,
+            externalExaminer: normalizedExternal,
+            activeSpeaker: nextSpeaker,
+            phase: nextPhase,
+            usedKeys: nextState.usedLadderKeys,
+            usedExtProbes: nextState.usedExternalProbeIndices,
+            askedQuestions: nextState.askedQuestions,
+            turnIdx: nextState.turnCount,
+          });
+          finalText = sanitizeExaminerResponse(guarded.text, {
+            isOpening: false,
+            shouldConclude: false,
+            fallbackText: guarded.text,
+          }).text;
+          finalMove = guarded.move || finalMove;
+          finalTargetFactIndex = guarded.targetFactIndex ?? nextState.activeTargetFactIndex;
+          chosenUsedKey = guarded.usedKey || null;
+          chosenUsedExtProbeIdx = Number.isInteger(guarded.usedExternalProbeIdx)
+            ? guarded.usedExternalProbeIdx
+            : null;
+          usedOfflinePrompt = true;
+        } else {
+          finalText = sanitized.text;
+          aiPreferredHighlight = aiRes.exhibitHighlight || null;
+          usedOfflinePrompt = false;
+          if (!shouldConclude && !['scaffold_same_target', 'contradict_same_target', 'deepen_same_target'].includes(targetDirective)) {
+            finalTargetFactIndex = inferTargetFactIndexForText(finalText, slide, {
+              fallbackIndex: nextState.activeTargetFactIndex ?? 0,
+            });
+          }
+        }
 
         if (activeRedFlagTriggered) {
           finalExpression = 'stern';
@@ -2122,13 +3727,7 @@ export async function processVivaResponse({
           });
         }
 
-        finalExhibitHighlight = pickExhibitHighlight(
-          slide,
-          finalText,
-          aiRes.exhibitHighlight,
-          nextState.turnCount
-        );
-        engineMode = 'gemini';
+        engineMode = usedOfflinePrompt ? 'offline' : 'gemini';
       }
     } catch {
       const sanitized = sanitizeExaminerResponse(offlineFallback.text, {
@@ -2137,6 +3736,7 @@ export async function processVivaResponse({
         fallbackText: offlineFallback.text,
       });
       finalText = sanitized.text;
+      usedOfflinePrompt = true;
     }
   } else {
     const sanitized = sanitizeExaminerResponse(offlineFallback.text, {
@@ -2145,12 +3745,87 @@ export async function processVivaResponse({
       fallbackText: offlineFallback.text,
     });
     finalText = sanitized.text;
-    if (offlineFallback.usedKey) {
-      nextState.usedLadderKeys.push(offlineFallback.usedKey);
+    usedOfflinePrompt = true;
+  }
+
+  // Final post-sanitization Zero-Repeat safety check (catches edge case where sanitization clipped to a repeat)
+  if (!shouldConclude && isTooSimilarToAsked(finalText, nextState.askedQuestions)) {
+    const emergencyGuarded = ensureNonRepeatingPrompt({
+      candidateText: '',
+      move: finalMove,
+      targetFactIndex: nextState.activeTargetFactIndex,
+      lockedOnTarget: ['scaffold_same_target', 'contradict_same_target'].includes(targetDirective),
+      slide,
+      externalExaminer: normalizedExternal,
+      activeSpeaker: nextSpeaker,
+      phase: nextPhase,
+      usedKeys: nextState.usedLadderKeys,
+      usedExtProbes: nextState.usedExternalProbeIndices,
+      askedQuestions: nextState.askedQuestions,
+      turnIdx: nextState.turnCount,
+    });
+    finalText = sanitizeExaminerResponse(emergencyGuarded.text, {
+      isOpening: false,
+      shouldConclude: false,
+      fallbackText: emergencyGuarded.text,
+    }).text;
+    finalMove = emergencyGuarded.move || finalMove;
+    finalTargetFactIndex = emergencyGuarded.targetFactIndex ?? nextState.activeTargetFactIndex;
+    chosenUsedKey = emergencyGuarded.usedKey || chosenUsedKey;
+    chosenUsedExtProbeIdx = Number.isInteger(emergencyGuarded.usedExternalProbeIdx)
+      ? emergencyGuarded.usedExternalProbeIdx
+      : chosenUsedExtProbeIdx;
+    usedOfflinePrompt = true;
+  }
+
+  // Always persist consumed ladder keys & external probe indices even on Gemini timeout/fallback!
+  if (usedOfflinePrompt) {
+    if (chosenUsedKey && !nextState.usedLadderKeys.includes(chosenUsedKey)) {
+      nextState.usedLadderKeys.push(chosenUsedKey);
     }
-    if (Number.isInteger(offlineFallback.usedExternalProbeIdx)) {
-      nextState.usedExternalProbeIndices.push(offlineFallback.usedExternalProbeIdx);
+    if (
+      Number.isInteger(chosenUsedExtProbeIdx) &&
+      !nextState.usedExternalProbeIndices.includes(chosenUsedExtProbeIdx)
+    ) {
+      nextState.usedExternalProbeIndices.push(chosenUsedExtProbeIdx);
     }
+  }
+
+  // Always resolve Exhibit Spotlight directly from the ACTUAL spoken finalText!
+  finalExhibitHighlight = shouldConclude
+    ? null
+    : resolveExhibitHighlight(slide, finalText, {
+        preferredLabel: engineMode === 'gemini' ? aiPreferredHighlight : null,
+      });
+
+  // Keep activeTargetFactIndex & activeQuestionFocus 100% locked in sync with finalText
+  if (!shouldConclude) {
+    let resolvedFinalTarget = Number.isInteger(finalTargetFactIndex)
+      ? finalTargetFactIndex
+      : inferTargetFactIndexForText(finalText, slide, {
+          exhibitLabel: finalExhibitHighlight,
+          fallbackIndex: nextState.activeTargetFactIndex ?? 0,
+        });
+    // Final strict target/question alignment guard: if finalText strongly targets a different fact
+    // with 0 overlap on resolvedFinalTarget, synchronize to the actual tested fact!
+    if (isQuestionMisalignedWithTarget(finalText, slide, resolvedFinalTarget)) {
+      const alignedIdx = inferTargetFactIndexForText(finalText, slide, {
+        exhibitLabel: finalExhibitHighlight,
+        fallbackIndex: resolvedFinalTarget,
+      });
+      if (Number.isInteger(alignedIdx)) {
+        resolvedFinalTarget = alignedIdx;
+      }
+    }
+    nextState.activeTargetFactIndex = resolvedFinalTarget;
+    nextState.activeQuestionFocus = buildQuestionFocusLabel(
+      nextState.activeTargetFactIndex,
+      finalExhibitHighlight,
+      targetDirective
+    );
+    nextState.askedQuestions.push(finalText);
+  } else {
+    nextState.activeQuestionFocus = 'closure';
   }
 
   // 12. Update hesitation, stress, ladder, and trajectory telemetry
@@ -2222,6 +3897,7 @@ export async function processVivaResponse({
     assessment: finalAssessment,
     expression: finalExpression,
     exhibitHighlight: finalExhibitHighlight,
+    targetFactIndex: shouldConclude ? null : nextState.activeTargetFactIndex,
     timestamp: new Date().toISOString(),
     activeSpeaker: speakerMeta.activeSpeaker,
     speakerName: speakerMeta.speakerName,
@@ -2252,6 +3928,7 @@ export async function processVivaResponse({
       expression: finalExpression,
       stressDelta,
       exhibitHighlight: finalExhibitHighlight,
+      targetFactIndex: shouldConclude ? null : nextState.activeTargetFactIndex,
       shouldConclude,
       activeSpeaker: speakerMeta.activeSpeaker,
       speakerName: speakerMeta.speakerName,
@@ -2278,6 +3955,9 @@ export async function processVivaResponse({
       borderlineStatus: nextState.borderlineStatus,
       activeSpeaker: speakerMeta.activeSpeaker,
       adaptivePolicy: nextState.adaptivePolicy,
+      activeTargetFactIndex: shouldConclude ? null : nextState.activeTargetFactIndex,
+      attemptsOnCurrentTarget: nextState.attemptsOnCurrentTarget,
+      activeQuestionFocus: nextState.activeQuestionFocus,
       redFlagsCount: nextState.redFlagsTriggered.length,
       competenciesLive: nextState.competenciesLive,
     },

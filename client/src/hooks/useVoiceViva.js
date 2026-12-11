@@ -113,17 +113,22 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   const mediaRecorderSupported =
     typeof window !== 'undefined' && typeof window.MediaRecorder !== 'undefined';
 
+  // Lifecycle & token refs (prevent stale async/barge-in/unmount callbacks)
+  const mountedRef = useRef(true);
+  const speakTokenRef = useRef(0);
+  const listenTokenRef = useRef(0);
+
   // Internal audio & session refs
   const audioCtxRef = useRef(null);
   const ttsSourceRef = useRef(null);
   const ttsAnalyserRef = useRef(null);
+  const activeUtteranceRef = useRef(null);
   const micAnalyserRef = useRef(null);
   const micStreamRef = useRef(null);
   const recognitionRef = useRef(null);
   const mediaRecorderRef = useRef(null);
   const recordedChunksRef = useRef([]);
 
-  const speakTokenRef = useRef(0);
   const lastSpokenRef = useRef(null);
   const primaryBrowserVoiceURIRef = useRef('');
   const browserSpeakingRef = useRef(false);
@@ -133,11 +138,13 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   const listenStartRef = useRef(0);
   const silenceTimerRef = useRef(null);
   const recordingIntervalRef = useRef(null);
+  const transcribeTimeoutRef = useRef(null);
   const accumulatedFinalRef = useRef('');
   const latestInterimRef = useRef('');
   const onCommitRef = useRef(null);
   const medicalContextRef = useRef('');
   const listenActiveRef = useRef(false);
+  const listenStartingRef = useRef(false);
   const usingMediaRecorderRef = useRef(false);
 
   // Pre-allocated waveform scratch buffer (zero GC per frame)
@@ -150,6 +157,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return undefined;
     const updateVoices = () => {
+      if (!mountedRef.current) return;
       const list = window.speechSynthesis.getVoices() || [];
       setAvailableVoices(list);
     };
@@ -164,7 +172,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
     if (typeof window === 'undefined') return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
-    if (!audioCtxRef.current) {
+    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
       audioCtxRef.current = new AudioCtx();
     }
     if (audioCtxRef.current.state === 'suspended') {
@@ -179,7 +187,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         try {
           t.stop();
         } catch {
-          // Ignore
+          // Ignore track stop errors
         }
       });
       micStreamRef.current = null;
@@ -196,9 +204,49 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       clearInterval(recordingIntervalRef.current);
       recordingIntervalRef.current = null;
     }
+    if (transcribeTimeoutRef.current) {
+      clearTimeout(transcribeTimeoutRef.current);
+      transcribeTimeoutRef.current = null;
+    }
+  }, []);
+
+  const detachAndStopRecognition = useCallback(() => {
+    const rec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (!rec) return;
+    try {
+      rec.onend = null;
+      rec.onerror = null;
+      rec.onresult = null;
+      rec.stop();
+    } catch {
+      try {
+        rec.abort?.();
+      } catch {
+        // Ignore
+      }
+    }
+  }, []);
+
+  const detachAndStopRecorder = useCallback(() => {
+    const recorder = mediaRecorderRef.current;
+    mediaRecorderRef.current = null;
+    usingMediaRecorderRef.current = false;
+    if (!recorder) return;
+    try {
+      recorder.onstop = null;
+      recorder.onerror = null;
+      recorder.ondataavailable = null;
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+    } catch {
+      // Ignore
+    }
   }, []);
 
   const stopSpeaking = useCallback(() => {
+    // Invalidate token FIRST so any cancelled utterance/source callbacks are ignored
     speakTokenRef.current += 1;
     browserSpeakingRef.current = false;
     browserEnergyRef.current = 0;
@@ -208,14 +256,27 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       speechWatchdogRef.current = null;
     }
 
-    if (ttsSourceRef.current) {
+    if (activeUtteranceRef.current) {
       try {
-        ttsSourceRef.current.onended = null;
-        ttsSourceRef.current.stop();
+        activeUtteranceRef.current.onend = null;
+        activeUtteranceRef.current.onerror = null;
+        activeUtteranceRef.current.onboundary = null;
       } catch {
         // Ignore
       }
+      activeUtteranceRef.current = null;
+    }
+
+    if (ttsSourceRef.current) {
+      const source = ttsSourceRef.current;
       ttsSourceRef.current = null;
+      try {
+        source.onended = null;
+        source.stop();
+        source.disconnect();
+      } catch {
+        // Ignore
+      }
     }
     ttsAnalyserRef.current = null;
 
@@ -227,14 +288,20 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       }
     }
 
-    setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+    if (mountedRef.current) {
+      setVoiceState((prev) => (prev === 'speaking' ? 'idle' : prev));
+    }
   }, []);
 
   const speakWithBrowser = useCallback(
     ({ text, lecturer, voiceProfileOverride, speakerRole, onEnd, token }) => {
+      if (!mountedRef.current || speakTokenRef.current !== token) return;
+
       if (typeof window === 'undefined' || !window.speechSynthesis || !text) {
-        setVoiceState('idle');
-        onEnd?.();
+        if (mountedRef.current && speakTokenRef.current === token) {
+          setVoiceState('idle');
+          onEnd?.();
+        }
         return;
       }
 
@@ -291,6 +358,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       utter.pitch = Math.min(1.4, Math.max(0.65, basePitch));
       utter.rate = Math.min(1.5, Math.max(0.7, baseRate * userRate));
 
+      activeUtteranceRef.current = utter;
       setActiveTtsEngine('browser');
       setVoiceState('speaking');
       browserSpeakingRef.current = true;
@@ -300,19 +368,24 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       const finish = () => {
         if (finished) return;
         finished = true;
+        // Strict token & mount guard: NEVER mutate newer speech state or fire onEnd after barge-in/unmount
+        if (!mountedRef.current || speakTokenRef.current !== token) return;
+
         if (speechWatchdogRef.current) {
           clearTimeout(speechWatchdogRef.current);
           speechWatchdogRef.current = null;
         }
+        if (activeUtteranceRef.current === utter) {
+          activeUtteranceRef.current = null;
+        }
         browserSpeakingRef.current = false;
         browserEnergyRef.current = 0;
-        if (speakTokenRef.current === token) {
-          setVoiceState('idle');
-          onEnd?.();
-        }
+        setVoiceState('idle');
+        onEnd?.();
       };
 
       utter.onboundary = () => {
+        if (!mountedRef.current || speakTokenRef.current !== token) return;
         browserEnergyRef.current = 0.52 + Math.random() * 0.45;
       };
       utter.onend = finish;
@@ -322,7 +395,11 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       const estDurationMs = Math.max(4500, Math.min(45000, text.length * 92));
       speechWatchdogRef.current = setTimeout(finish, estDurationMs);
 
-      window.speechSynthesis.speak(utter);
+      try {
+        window.speechSynthesis.speak(utter);
+      } catch {
+        finish();
+      }
     },
     [availableVoices, prefs?.browserVoiceURI, prefs?.speechRate]
   );
@@ -355,6 +432,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       const shouldTryGemini = prefs?.voiceEngine !== 'browser' && hasAnyGeminiKey;
 
       if (shouldTryGemini) {
+        if (!mountedRef.current || speakTokenRef.current !== token) return;
         setVoiceState('speaking');
         setActiveTtsEngine('gemini');
         browserSpeakingRef.current = true;
@@ -369,15 +447,15 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             difficulty,
           });
 
-          // Aborted / barged-in while fetching
-          if (speakTokenRef.current !== token) return;
+          // Aborted / barged-in / unmounted while fetching
+          if (!mountedRef.current || speakTokenRef.current !== token) return;
 
           if (res?.audioBase64 && !res?.fallbackToBrowserTTS) {
             const ctx = ensureAudioContext();
             if (ctx) {
               const arrayBuf = base64ToArrayBuffer(res.audioBase64);
               const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
-              if (speakTokenRef.current !== token) return;
+              if (!mountedRef.current || speakTokenRef.current !== token) return;
 
               const source = ctx.createBufferSource();
               source.buffer = decoded;
@@ -395,7 +473,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
               browserSpeakingRef.current = false;
 
               source.onended = () => {
-                if (speakTokenRef.current !== token) return;
+                if (!mountedRef.current || speakTokenRef.current !== token) return;
                 ttsSourceRef.current = null;
                 ttsAnalyserRef.current = null;
                 setVoiceState('idle');
@@ -407,11 +485,11 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             }
           }
         } catch {
-          if (speakTokenRef.current !== token) return;
+          if (!mountedRef.current || speakTokenRef.current !== token) return;
         }
       }
 
-      if (speakTokenRef.current !== token) return;
+      if (!mountedRef.current || speakTokenRef.current !== token) return;
       speakWithBrowser({
         text,
         lecturer,
@@ -421,7 +499,14 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         token,
       });
     },
-    [stopSpeaking, prefs?.voiceEngine, prefs?.speechRate, hasAnyGeminiKey, ensureAudioContext, speakWithBrowser]
+    [
+      stopSpeaking,
+      prefs?.voiceEngine,
+      prefs?.speechRate,
+      hasAnyGeminiKey,
+      ensureAudioContext,
+      speakWithBrowser,
+    ]
   );
 
   const replayLast = useCallback(
@@ -434,8 +519,31 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
   const stopListening = useCallback(
     ({ commit = false } = {}) => {
+      if (!commit) {
+        // Unconditional cancel: invalidates pending getUserMedia, active capture, AND in-flight transcription
+        listenTokenRef.current += 1;
+        listenActiveRef.current = false;
+        listenStartingRef.current = false;
+        clearListenTimers();
+        detachAndStopRecorder();
+        detachAndStopRecognition();
+        recordedChunksRef.current = [];
+        accumulatedFinalRef.current = '';
+        latestInterimRef.current = '';
+        cleanupMicStream();
+        if (mountedRef.current) {
+          setInterimTranscript('');
+          setVoiceState((prev) =>
+            prev === 'listening' || prev === 'transcribing' ? 'idle' : prev
+          );
+        }
+        return;
+      }
+
       if (!listenActiveRef.current) return;
+      const activeToken = listenTokenRef.current;
       listenActiveRef.current = false;
+      listenStartingRef.current = false;
       clearListenTimers();
 
       const elapsedSec = Math.max(1, Math.round((Date.now() - listenStartRef.current) / 1000));
@@ -445,21 +553,21 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         mediaRecorderRef.current = null;
         usingMediaRecorderRef.current = false;
 
-        if (!commit) {
-          try {
-            recorder.onstop = null;
-            if (recorder.state !== 'inactive') recorder.stop();
-          } catch {
-            // Ignore
-          }
-          recordedChunksRef.current = [];
-          cleanupMicStream();
-          setVoiceState('idle');
-          return;
+        playMicCue(false, prefs?.soundEnabled);
+        if (mountedRef.current) {
+          setVoiceState('transcribing');
         }
 
-        playMicCue(false, prefs?.soundEnabled);
-        setVoiceState('transcribing');
+        // Watchdog guarantees we can never hang in 'transcribing'
+        transcribeTimeoutRef.current = setTimeout(() => {
+          if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
+          listenTokenRef.current += 1;
+          cleanupMicStream();
+          setVoiceState('idle');
+          setMicError(
+            'Audio transcription timed out. Speak again or click Switch to Type below.'
+          );
+        }, 26000);
 
         recorder.onstop = async () => {
           const chunks = recordedChunksRef.current;
@@ -467,7 +575,19 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           const mimeType = recorder.mimeType || 'audio/webm';
           cleanupMicStream();
 
+          if (!mountedRef.current || listenTokenRef.current !== activeToken) {
+            if (transcribeTimeoutRef.current) {
+              clearTimeout(transcribeTimeoutRef.current);
+              transcribeTimeoutRef.current = null;
+            }
+            return;
+          }
+
           if (!chunks.length) {
+            if (transcribeTimeoutRef.current) {
+              clearTimeout(transcribeTimeoutRef.current);
+              transcribeTimeoutRef.current = null;
+            }
             setVoiceState('idle');
             return;
           }
@@ -475,75 +595,101 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           try {
             const blob = new Blob(chunks, { type: mimeType });
             const audioBase64 = await blobToBase64(blob);
+            if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
+
             const data = await transcribeVoice({
               audioBase64,
               mimeType,
               medicalContext: medicalContextRef.current,
             });
+            if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
+
             const text = (data?.transcript || '').trim();
             setVoiceState('idle');
             if (text) {
               setFinalTranscript(text);
               onCommitRef.current?.(text, elapsedSec);
             } else {
-              setMicError('No clear speech detected. Speak closer to the microphone or type your response.');
+              setMicError(
+                'No clear speech detected. Speak closer to the microphone or switch to Type.'
+              );
             }
           } catch (err) {
+            if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
             setVoiceState('idle');
             setMicError(
               err?.message ||
-                'Audio transcription unavailable. Add a Gemini API key in Calibration or use Chrome/Edge Web Speech.'
+                'Audio transcription unavailable. Add a Gemini API key in Calibration or switch to Type.'
             );
+          } finally {
+            if (transcribeTimeoutRef.current) {
+              clearTimeout(transcribeTimeoutRef.current);
+              transcribeTimeoutRef.current = null;
+            }
           }
         };
 
         try {
-          if (recorder.state !== 'inactive') recorder.stop();
+          if (recorder.state !== 'inactive') {
+            recorder.stop();
+          } else {
+            clearListenTimers();
+            cleanupMicStream();
+            if (mountedRef.current) setVoiceState('idle');
+          }
         } catch {
+          clearListenTimers();
           cleanupMicStream();
-          setVoiceState('idle');
+          if (mountedRef.current) setVoiceState('idle');
         }
         return;
       }
 
       // Web Speech Recognition path
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.onend = null;
-          recognitionRef.current.onerror = null;
-          recognitionRef.current.onresult = null;
-          recognitionRef.current.stop();
-        } catch {
-          // Ignore
-        }
-        recognitionRef.current = null;
-      }
-
+      detachAndStopRecognition();
       cleanupMicStream();
 
       const combined = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
         .replace(/\s+/g, ' ')
         .trim();
 
-      setInterimTranscript('');
-      setVoiceState('idle');
+      accumulatedFinalRef.current = '';
+      latestInterimRef.current = '';
 
-      if (commit) {
-        playMicCue(false, prefs?.soundEnabled);
-        if (combined) {
-          setFinalTranscript(combined);
-          onCommitRef.current?.(combined, elapsedSec);
-        }
+      if (mountedRef.current) {
+        setInterimTranscript('');
+        setVoiceState('idle');
+      }
+
+      playMicCue(false, prefs?.soundEnabled);
+      if (combined && mountedRef.current && listenTokenRef.current === activeToken) {
+        setFinalTranscript(combined);
+        onCommitRef.current?.(combined, elapsedSec);
       }
     },
-    [clearListenTimers, cleanupMicStream, prefs?.soundEnabled]
+    [
+      clearListenTimers,
+      cleanupMicStream,
+      detachAndStopRecorder,
+      detachAndStopRecognition,
+      prefs?.soundEnabled,
+    ]
   );
 
   const startListening = useCallback(
     async ({ onCommit, medicalContext = '', autoCommitOnSilence = true } = {}) => {
-      if (listenActiveRef.current) return;
+      if (listenActiveRef.current || listenStartingRef.current) return;
 
+      // Ensure any stray prior input engine is torn down cleanly first
+      clearListenTimers();
+      detachAndStopRecorder();
+      detachAndStopRecognition();
+      cleanupMicStream();
       stopSpeaking();
+
+      listenStartingRef.current = true;
+      const listenToken = ++listenTokenRef.current;
+
       setMicError('');
       setInterimTranscript('');
       setFinalTranscript('');
@@ -555,8 +701,9 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       medicalContextRef.current = medicalContext;
       listenStartRef.current = Date.now();
 
-      // Acquire live microphone stream for real-time oscilloscope visualizer + MediaRecorder fallback
+      // Acquire live microphone stream for oscilloscope visualizer + MediaRecorder STT
       let stream = null;
+      let gumError = null;
       try {
         if (navigator.mediaDevices?.getUserMedia) {
           stream = await navigator.mediaDevices.getUserMedia({
@@ -566,44 +713,90 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
               autoGainControl: true,
             },
           });
+
+          // Guard if stopListening/stopAll/unmount fired while awaiting permission dialog
+          if (!mountedRef.current || listenTokenRef.current !== listenToken) {
+            stream.getTracks().forEach((t) => {
+              try {
+                t.stop();
+              } catch {
+                // Ignore
+              }
+            });
+            listenStartingRef.current = false;
+            return;
+          }
+
           micStreamRef.current = stream;
 
-          const ctx = ensureAudioContext();
-          if (ctx) {
-            const source = ctx.createMediaStreamSource(stream);
-            const analyser = ctx.createAnalyser();
-            analyser.fftSize = 256;
-            analyser.smoothingTimeConstant = 0.72;
-            source.connect(analyser);
-            micAnalyserRef.current = analyser;
+          try {
+            const ctx = ensureAudioContext();
+            if (ctx) {
+              const source = ctx.createMediaStreamSource(stream);
+              const analyser = ctx.createAnalyser();
+              analyser.fftSize = 256;
+              analyser.smoothingTimeConstant = 0.72;
+              source.connect(analyser);
+              micAnalyserRef.current = analyser;
+            }
+          } catch {
+            // Non-fatal: continue listening without analyser waveform
+            micAnalyserRef.current = null;
           }
         }
       } catch (err) {
-        setMicError(
-          err?.name === 'NotAllowedError'
-            ? 'Microphone permission was denied. Enable mic access in your browser bar or use the Type toggle below.'
-            : 'No active microphone detected. You can type your defence using the Type button below.'
-        );
+        if (!mountedRef.current || listenTokenRef.current !== listenToken) {
+          listenStartingRef.current = false;
+          return;
+        }
+        gumError = err;
+        stream = null;
+      }
+
+      if (!mountedRef.current || listenTokenRef.current !== listenToken) {
+        listenStartingRef.current = false;
+        cleanupMicStream();
         return;
       }
 
       const preferGeminiSTT =
-        (prefs?.sttMode === 'gemini' && hasAnyGeminiKey && mediaRecorderSupported) ||
-        (!SpeechRecognitionCtor && mediaRecorderSupported && hasAnyGeminiKey);
+        Boolean(stream) &&
+        ((prefs?.sttMode === 'gemini' && hasAnyGeminiKey && mediaRecorderSupported) ||
+          (!SpeechRecognitionCtor && mediaRecorderSupported && hasAnyGeminiKey));
 
-      if (!SpeechRecognitionCtor && !preferGeminiSTT) {
+      // If getUserMedia failed AND we cannot gracefully fall back to Web Speech Recognition
+      const isExplicitMicDeny =
+        gumError?.name === 'NotAllowedError' || gumError?.name === 'PermissionDeniedError';
+
+      if (gumError && (!SpeechRecognitionCtor || prefs?.sttMode === 'gemini')) {
+        listenStartingRef.current = false;
         cleanupMicStream();
+        setVoiceState('idle');
         setMicError(
-          'Live browser speech recognition is unavailable here. Add a Gemini API key in Calibration for medical audio transcription, or use the Type button.'
+          isExplicitMicDeny
+            ? 'Microphone permission was denied. Enable mic access in your browser bar or click Switch to Type below.'
+            : 'No active microphone detected. You can type your defence using Switch to Type below.'
         );
         return;
       }
 
+      if (!SpeechRecognitionCtor && !preferGeminiSTT) {
+        listenStartingRef.current = false;
+        cleanupMicStream();
+        setVoiceState('idle');
+        setMicError(
+          'Live browser speech recognition is unavailable here. Add a Gemini API key in Calibration for medical audio transcription, or click Switch to Type.'
+        );
+        return;
+      }
+
+      listenStartingRef.current = false;
       listenActiveRef.current = true;
       setVoiceState('listening');
       playMicCue(true, prefs?.soundEnabled);
 
       recordingIntervalRef.current = setInterval(() => {
+        if (!mountedRef.current || listenTokenRef.current !== listenToken) return;
         setRecordingSeconds(Math.floor((Date.now() - listenStartRef.current) / 1000));
       }, 400);
 
@@ -624,9 +817,15 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
           recordedChunksRef.current = [];
           recorder.ondataavailable = (ev) => {
+            if (listenTokenRef.current !== listenToken) return;
             if (ev.data && ev.data.size > 0) {
               recordedChunksRef.current.push(ev.data);
             }
+          };
+          recorder.onerror = () => {
+            if (!mountedRef.current || listenTokenRef.current !== listenToken) return;
+            stopListening({ commit: false });
+            setMicError('Audio recording encountered an error. Click Switch to Type below.');
           };
 
           usingMediaRecorderRef.current = true;
@@ -635,11 +834,17 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           return;
         } catch {
           usingMediaRecorderRef.current = false;
-          // Fall through to Web Speech if available
+          mediaRecorderRef.current = null;
+          if (!SpeechRecognitionCtor) {
+            stopListening({ commit: false });
+            setMicError('Audio recorder could not start. Click Switch to Type below.');
+            return;
+          }
+          // Fall through to Web Speech Recognition
         }
       }
 
-      // Mode B: Native Web Speech Recognition
+      // Mode B: Native Web Speech Recognition (works even without mic analyser fallback)
       try {
         const rec = new SpeechRecognitionCtor();
         rec.continuous = true;
@@ -647,21 +852,37 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         rec.maxAlternatives = 1;
         rec.lang = 'en-GB';
 
+        let noSpeechRestarts = 0;
+
         const armSilenceCommit = () => {
           if (!autoCommitOnSilence) return;
           if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
           const delay = Math.max(1200, Math.min(4500, prefs?.silenceTimeoutMs ?? 2200));
           silenceTimerRef.current = setTimeout(() => {
+            if (
+              !mountedRef.current ||
+              listenTokenRef.current !== listenToken ||
+              !listenActiveRef.current
+            ) {
+              return;
+            }
             const text = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
               .replace(/\s+/g, ' ')
               .trim();
-            if (listenActiveRef.current && text.length > 0) {
+            if (text.length > 0) {
               stopListening({ commit: true });
             }
           }, delay);
         };
 
         rec.onresult = (event) => {
+          if (
+            !mountedRef.current ||
+            listenTokenRef.current !== listenToken ||
+            !listenActiveRef.current
+          ) {
+            return;
+          }
           let interim = '';
           let newlyFinal = '';
           for (let i = event.resultIndex; i < event.results.length; i += 1) {
@@ -687,47 +908,91 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           setInterimTranscript(liveCombined);
 
           if (liveCombined.length > 0) {
+            noSpeechRestarts = 0;
             armSilenceCommit();
           }
         };
 
         rec.onerror = (event) => {
-          if (!listenActiveRef.current) return;
+          if (
+            !mountedRef.current ||
+            listenTokenRef.current !== listenToken ||
+            !listenActiveRef.current
+          ) {
+            return;
+          }
           if (event.error === 'no-speech') return;
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-            setMicError('Microphone speech permission was blocked. Use the Type toggle below.');
             stopListening({ commit: false });
+            setMicError(
+              'Microphone permission was denied. Enable mic access in your browser bar or click Switch to Type below.'
+            );
+            return;
           }
+          if (event.error === 'audio-capture') {
+            stopListening({ commit: false });
+            setMicError(
+              'No working microphone detected. Click Switch to Type to continue your viva.'
+            );
+            return;
+          }
+          if (event.error === 'network') {
+            stopListening({ commit: false });
+            setMicError(
+              'Speech recognition network service was interrupted. Retry speaking or click Switch to Type.'
+            );
+            return;
+          }
+          // Any other terminal speech error: never leave stuck in listening
+          stopListening({ commit: false });
+          setMicError(
+            'Live speech capture stopped unexpectedly. Retry speaking or click Switch to Type.'
+          );
         };
 
         rec.onend = () => {
-          if (!listenActiveRef.current) return;
+          if (
+            !mountedRef.current ||
+            listenTokenRef.current !== listenToken ||
+            !listenActiveRef.current
+          ) {
+            return;
+          }
           const text = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
             .replace(/\s+/g, ' ')
             .trim();
           if (text.length > 0 && autoCommitOnSilence) {
             stopListening({ commit: true });
-          } else {
-            // Restart recognition seamlessly if browser timed out before user spoke
+            return;
+          }
+          if (noSpeechRestarts < 2) {
+            noSpeechRestarts += 1;
             try {
               rec.start();
+              return;
             } catch {
-              stopListening({ commit: text.length > 0 });
+              // Fall through to clean stop
             }
           }
+          stopListening({ commit: text.length > 0 });
         };
 
         recognitionRef.current = rec;
         rec.start();
       } catch {
-        listenActiveRef.current = false;
-        clearListenTimers();
-        cleanupMicStream();
-        setVoiceState('idle');
-        setMicError('Could not initialize live speech recognition. Try using the Type button.');
+        stopListening({ commit: false });
+        setMicError(
+          isExplicitMicDeny
+            ? 'Microphone permission was denied. Enable mic access or click Switch to Type below.'
+            : 'Could not initialize live speech recognition. Click Switch to Type below.'
+        );
       }
     },
     [
+      clearListenTimers,
+      detachAndStopRecorder,
+      detachAndStopRecognition,
+      cleanupMicStream,
       stopSpeaking,
       ensureAudioContext,
       prefs?.sttMode,
@@ -736,8 +1001,6 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       hasAnyGeminiKey,
       mediaRecorderSupported,
       SpeechRecognitionCtor,
-      cleanupMicStream,
-      clearListenTimers,
       stopListening,
     ]
   );
@@ -747,8 +1010,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
     const out = sampleBufferRef.current;
     const raw = rawByteBufRef.current;
 
-    const activeAnalyser =
-      micAnalyserRef.current || ttsAnalyserRef.current || null;
+    const activeAnalyser = micAnalyserRef.current || ttsAnalyserRef.current || null;
 
     if (activeAnalyser) {
       activeAnalyser.getByteTimeDomainData(raw);
@@ -806,44 +1068,69 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
     stopListening({ commit: false });
   }, [stopSpeaking, stopListening]);
 
-  // Clean unmount teardown
+  const clearMicError = useCallback(() => setMicError(''), []);
+
+  // Clean mount/unmount teardown (React 18 StrictMode safe)
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       speakTokenRef.current += 1;
-      if (speechWatchdogRef.current) clearTimeout(speechWatchdogRef.current);
-      clearListenTimers();
-      try {
-        ttsSourceRef.current?.stop();
-      } catch {
-        // Ignore
+      listenTokenRef.current += 1;
+      listenActiveRef.current = false;
+      listenStartingRef.current = false;
+
+      if (speechWatchdogRef.current) {
+        clearTimeout(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
       }
+      clearListenTimers();
+
+      if (activeUtteranceRef.current) {
+        try {
+          activeUtteranceRef.current.onend = null;
+          activeUtteranceRef.current.onerror = null;
+          activeUtteranceRef.current.onboundary = null;
+        } catch {
+          // Ignore
+        }
+        activeUtteranceRef.current = null;
+      }
+
+      if (ttsSourceRef.current) {
+        try {
+          ttsSourceRef.current.onended = null;
+          ttsSourceRef.current.stop();
+          ttsSourceRef.current.disconnect();
+        } catch {
+          // Ignore
+        }
+        ttsSourceRef.current = null;
+      }
+
       try {
         window.speechSynthesis?.cancel();
       } catch {
         // Ignore
       }
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // Ignore
-      }
-      try {
-        if (mediaRecorderRef.current?.state !== 'inactive') {
-          mediaRecorderRef.current?.stop();
-        }
-      } catch {
-        // Ignore
-      }
+
+      detachAndStopRecognition();
+      detachAndStopRecorder();
       cleanupMicStream();
+
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
     };
-  }, [clearListenTimers, cleanupMicStream]);
+  }, [clearListenTimers, cleanupMicStream, detachAndStopRecognition, detachAndStopRecorder]);
 
   return {
     voiceState,
     interimTranscript,
     finalTranscript,
     micError,
-    clearMicError: () => setMicError(''),
+    clearMicError,
     activeTtsEngine,
     availableVoices,
     recordingSeconds,
