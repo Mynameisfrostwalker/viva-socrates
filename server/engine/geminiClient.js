@@ -413,9 +413,9 @@ export async function transcribeMedicalAudio({
   const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
 
   const prompt = [
-    'You are an exact medical speech-to-text transcriber for a University of Ibadan MBBS II oral examination.',
+    'You are an exact medical speech-to-text transcriber for a University of Ibadan (UCH) MBBS Part II oral examination spoken in Nigerian English / West African English.',
     'Transcribe the candidate audio verbatim into clean medical English.',
-    'Preserve exact medical, pharmacological, haematological, microbiological, and chemical pathology spelling (for example: Schistosoma haematobium, G6PD, Auer rods, Propranolol, Methyldopa, Winter\'s formula, FENa, Reed-Sternberg, t(15;17), t(9;22), anion gap, nephrotic, glomerulonephritis).',
+    'Accurately recognise Nigerian English pronunciation of medical, pharmacological, haematological, microbiological, histopathology, and chemical pathology terms (for example: bilirubin, haemophilia, propranolol, metformin, ototoxicity, nephrotoxicity, cirrhosis, megaloblastic, diazepam, HAART, NSAIDs, GABA-A, G6PD, APTT, HbA1c, HbSS, warfarin, furosemide, cyclophosphamide, rifampicin, isoniazid, ethambutol, phenytoin, vancomycin, gentamicin, salbutamol, ketoconazole, spironolactone, omeprazole, Schistosoma haematobium, Klebsiella, Auer rods, Reed-Sternberg, Ziehl-Neelsen, MacConkey, Winter\'s formula, FENa, t(9;22), t(15;17), anion gap).',
     'Do NOT answer the question, do NOT correct medical mistakes made by the speaker, and do NOT invent words if the audio is silent.',
     medicalContext ? `Examination topic context (use ONLY for spelling disambiguation): ${String(medicalContext).slice(0, 600)}` : '',
     'Return strict JSON: { "transcript": "<verbatim transcript or empty string>", "confidence": <number between 0.0 and 1.0> }',

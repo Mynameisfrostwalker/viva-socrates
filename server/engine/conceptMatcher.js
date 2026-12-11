@@ -98,6 +98,117 @@ const POLARITY_PROTECTED_PREFIXES = [
   'inhibit', 'activat', 'intravas', 'extravas', 'stimula', 'suppres',
 ];
 
+// Server-side Medical Phonetic Normalizer (fixes 75+ common Web Speech API mishearings!)
+export const MEDICAL_PHONETIC_RULES = [
+  [/\b(?:billy\s+robin|billy\s+rubin|belly\s+rubin|bili\s+rubin)\b/gi, 'bilirubin'],
+  [/\b(?:hemo\s+philia|haemo\s+philia|him\s+a\s+feel\s+ya|hemo\s+filia)\b/gi, 'haemophilia'],
+  [/\b(?:proper\s+no\s+lol|pro\s+pranolol|propanolol|pro\s+panel\s+all|proper\s+know\s+lol)\b/gi, 'propranolol'],
+  [/\b(?:meta\s+forming|met\s+for\s+men|met\s+form\s+in|met\s+forming|meta\s+formin)\b/gi, 'metformin'],
+  [/\b(?:auto\s+toxicity|otto\s+toxicity|oto\s+toxicity)\b/gi, 'ototoxicity'],
+  [/\b(?:auto\s+toxic|otto\s+toxic|oto\s+toxic)\b/gi, 'ototoxic'],
+  [/\b(?:nefro\s*toxicity|nephro\s+toxicity|nephew\s+toxicity)\b/gi, 'nephrotoxicity'],
+  [/\b(?:nefro\s*toxic|nephro\s+toxic|nephew\s+toxic)\b/gi, 'nephrotoxic'],
+  [/\b(?:hepato\s+toxicity|hepatotoxicity)\b/gi, 'hepatotoxicity'],
+  [/\b(?:hepato\s+toxic|hepatotoxic)\b/gi, 'hepatotoxic'],
+  [/\b(?:cardio\s+toxicity|cardio\s+toxic)\b/gi, 'cardiotoxicity'],
+  [/\b(?:bronco\s*spasm|broncho\s+spasm|bronco\s+constriction)\b/gi, 'bronchospasm'],
+  [/\b(?:see\s+roses|sir\s+roses|zero\s+sis|sear\s+osis)\b/gi, 'cirrhosis'],
+  [/\b(?:a\s+plastic)\b/gi, 'aplastic'],
+  [/\b(?:mega\s+low\s+plastic|mega\s+low\s+blastic|megalo\s+blastic|mega\s+lo\s+blastic)\b/gi, 'megaloblastic'],
+  [/\b(?:die\s+as\s+a\s+pam|diaz\s+a\s+pam|die\s+aza\s+pam|dia\s+zepam)\b/gi, 'diazepam'],
+  [/\b(?:heart\s+therapy|hart\s+therapy|h\s+a\s+a\s+r\s+t)\b/gi, 'HAART'],
+  [/\b(?:n\s+saids?|en\s+saids?|end\s+saids?|n\s+s\s+a\s+i\s+ds?)\b/gi, 'NSAIDs'],
+  [/\b(?:gabba\s+a|gaba\s+a)\b/gi, 'GABA-A'],
+  [/\b(?:gabba)\b/gi, 'GABA'],
+  [/\b(?:better\s+2|better\s+two|beta\s+two)\b/gi, 'beta-2'],
+  [/\b(?:better\s+1|better\s+one|beta\s+one)\b/gi, 'beta-1'],
+  [/\b(?:better\s+blockers?)\b/gi, 'beta blockers'],
+  [/\b(?:g\s+six\s+p\s+d|g\s+6\s+p\s+d|g6\s+pd|g\s+six\s+pd)\b/gi, 'G6PD'],
+  [/\b(?:a\s+p\s+t\s+t|a\s+p\s+tt|ap\s+tt)\b/gi, 'APTT'],
+  [/\b(?:h\s+b\s+a\s+one\s+c|h\s+b\s+a\s+1\s+c|hb\s+a1c|hba\s+1c|hb\s+a\s+one\s+c)\b/gi, 'HbA1c'],
+  [/\b(?:h\s+b\s+s\s+s|hb\s+ss|hb\s+double\s+s)\b/gi, 'HbSS'],
+  [/\b(?:war\s+far\s+in|war\s+fair\s+in|warf\s+arin)\b/gi, 'warfarin'],
+  [/\b(?:hepa\s+rin|hep\s+arin|hepparin)\b/gi, 'heparin'],
+  [/\b(?:furo\s+semide|few\s+row\s+semide|frusemide|furo\s+semi)\b/gi, 'furosemide'],
+  [/\b(?:cyclo\s+phosphamide|cycle\s+of\s+phosphamide|cyclo\s+phospha\s+mide)\b/gi, 'cyclophosphamide'],
+  [/\b(?:rifam\s+picin|rifampin|ree\s+fam\s+picin)\b/gi, 'rifampicin'],
+  [/\b(?:iso\s+niazid|i\s+so\s+niazid|ice\s+o\s+niazid)\b/gi, 'isoniazid'],
+  [/\b(?:etham\s+butol|ethan\s+butol|eat\s+ham\s+butol)\b/gi, 'ethambutol'],
+  [/\b(?:pyra\s+zinamide|pira\s+zinamide)\b/gi, 'pyrazinamide'],
+  [/\b(?:pheny\s+toin|fanny\s+toin|feni\s+toin)\b/gi, 'phenytoin'],
+  [/\b(?:van\s+co\s+mycin|van\s+comycin|bank\s+o\s+mycin)\b/gi, 'vancomycin'],
+  [/\b(?:genta\s+mycin|gentle\s+mycin|gen\s+ta\s+mycin)\b/gi, 'gentamicin'],
+  [/\b(?:sal\s+but\s+a\s+mole|salbuta\s+mole|sal\s+butamol)\b/gi, 'salbutamol'],
+  [/\b(?:keto\s+conazole|keto\s+cona\s+zole|cheeto\s+conazole)\b/gi, 'ketoconazole'],
+  [/\b(?:spiro\s+no\s+lactone|spiral\s+no\s+lactone|spiro\s+lactone)\b/gi, 'spironolactone'],
+  [/\b(?:om\s+eprazole|oh\s+meprazole|o\s+meprazole)\b/gi, 'omeprazole'],
+  [/\b(?:strep\s+to\s+coccus|strep\s+to\s+caucus|strepto\s+coccus)\b/gi, 'streptococcus'],
+  [/\b(?:staph\s+aureus|staff\s+aureus|staph\s+a\s+aureus)\b/gi, 'staphylococcus aureus'],
+  [/\b(?:staphy\s+lococcus|staph)\b/gi, 'staphylococcus'],
+  [/\b(?:shisto\s+soma|schisto\s+soma|shisto)\b/gi, 'schistosoma'],
+  [/\b(?:kleb\s+siella|club\s+siella|klebsi\s+ella)\b/gi, 'klebsiella'],
+  [/\b(?:e\s+co\s+lie|e\s+coli)\b/gi, 'E. coli'],
+  [/\b(?:h\s+pie\s+lorry|h\s+pylori)\b/gi, 'H. pylori'],
+  [/\b(?:c\s+diff|c\.\s*diff|see\s+diff)\b/gi, 'C. difficile'],
+  [/\b(?:c\s+m\s+l)\b/gi, 'CML'],
+  [/\b(?:c\s+l\s+l)\b/gi, 'CLL'],
+  [/\b(?:a\s+m\s+l)\b/gi, 'AML'],
+  [/\b(?:a\s+l\s+l)\b/gi, 'ALL'],
+  [/\b(?:d\s+k\s+a)\b/gi, 'DKA'],
+  [/\b(?:s\s+i\s+a\s+d\s+h)\b/gi, 'SIADH'],
+  [/\b(?:p\s+u\s+d)\b/gi, 'PUD'],
+  [/\b(?:u\s+t\s+i)\b/gi, 'UTI'],
+  [/\b(?:l\s+f\s+ts?)\b/gi, 'LFT'],
+  [/\b(?:a\s+c\s+t)\b/gi, 'ACT'],
+  [/\b(?:m\s+c\s+v)\b/gi, 'MCV'],
+  [/\b(?:i\s+d\s+a)\b/gi, 'IDA'],
+  [/\b(?:s\s+c\s+d)\b/gi, 'SCD'],
+  [/\b(?:e\s+d\s+t\s+a)\b/gi, 'EDTA'],
+  [/\b(?:b\s+c\s+r\s+a\s+b\s+l|bcr\s+abl)\b/gi, 'BCR-ABL'],
+  [/\b(?:f\s+e\s+n\s+a)\b/gi, 'FENa'],
+  [/\b(?:glue\s+co\s+neogenesis|gluco\s+neogenesis)\b/gi, 'gluconeogenesis'],
+  [/\b(?:rabdo\s+myolysis|rhabdo\s+myolysis)\b/gi, 'rhabdomyolysis'],
+  [/\b(?:zeal\s+nielsen|zeal\s+nelson|ziehl\s+nelson)\b/gi, 'Ziehl-Neelsen'],
+  [/\b(?:mac\s+conkey|mc\s+conkey|mac\s+conky)\b/gi, 'MacConkey'],
+  [/\b(?:reed\s+stern\s+berg|read\s+sternberg)\b/gi, 'Reed-Sternberg'],
+  [/\b(?:our\s+rods|hour\s+rods|ower\s+rods)\b/gi, 'Auer rods'],
+  [/\b(?:heinz\s+bodies|hines\s+bodies)\b/gi, 'Heinz bodies'],
+  [/\b(?:carba\s+mazepine|carba\s+maze\s+pine)\b/gi, 'carbamazepine'],
+  [/\b(?:amio\s+darone|am\s+yo\s+darone)\b/gi, 'amiodarone'],
+  [/\b(?:digo\s+xin|die\s+goxin)\b/gi, 'digoxin'],
+  [/\b(?:methyl\s+dopa|metal\s+dopa)\b/gi, 'methyldopa'],
+  [/\b(?:hydra\s+lazine|high\s+dra\s+lazine)\b/gi, 'hydralazine'],
+  [/\b(?:atorva\s+statin|simva\s+statin|prava\s+statin)\b/gi, (m) => m.replace(/\s+/g, '')],
+  [/\b(?:suxa\s+methonium|succinyl\s+choline)\b/gi, 'suxamethonium'],
+  [/\b(?:neo\s+stigmine)\b/gi, 'neostigmine'],
+  [/\b(?:onion\s+gap)\b/gi, 'anion gap'],
+  [/\b(?:beta\s+hydroxy\s+butyrate)\b/gi, 'beta-hydroxybutyrate'],
+  [/\b(?:hemo\s+lysis|haemo\s+lysis)\b/gi, 'haemolysis'],
+  [/\b(?:hemo\s+lytic|haemo\s+lytic)\b/gi, 'haemolytic'],
+  [/\b(?:hyper\s+kalemia|high\s+per\s+kalemia)\b/gi, 'hyperkalaemia'],
+  [/\b(?:hypo\s+kalemia|high\s+po\s+kalemia)\b/gi, 'hypokalaemia'],
+];
+
+const SPOKEN_FILLER_RX =
+  /\b(?:um+|uh+|er+|erm+|hmm+|ah+|okay|ok|basically|sir|ma|prof|professor|well|so|like|you\s+know|i\s+mean)\b/gi;
+
+export function applyMedicalPhoneticNormalizer(text) {
+  if (!text) return '';
+  let out = String(text);
+  for (const [rx, rep] of MEDICAL_PHONETIC_RULES) {
+    out = out.replace(rx, rep);
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+export function stripSpokenFillers(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(SPOKEN_FILLER_RX, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // Curated MB II Medical Canonicalizer (§6.2 Step 1)
 const CANONICAL_SYNONYMS = [
   [/\b(?:hbss|sickle\s+cell\s+anemi[ac]?|sickle\s+cell\s+disease)\b/gi, ' sickle_cell_disease '],
@@ -125,6 +236,7 @@ const CANONICAL_SYNONYMS = [
   [/\b(?:all[- ]?trans\s+retinoic\s+acid|atra)\b/gi, ' atra '],
   [/\b(?:reference\s+intervals?|ris?)\b/gi, ' reference_interval '],
   [/\b(?:clinical\s+decision\s+limits?|cdls?)\b/gi, ' clinical_decision_limit '],
+  [/\b(?:broncho(?:spasm|constriction))\b/gi, ' bronchospasm '],
 ];
 
 const INSPECTION_DESCRIPTORS = [
@@ -140,7 +252,7 @@ const MAX_CACHE_ENTRIES = 256;
 
 export function normalizeMedicalText(text) {
   if (!text) return '';
-  return String(text)
+  return applyMedicalPhoneticNormalizer(String(text))
     .toLowerCase()
     .replace(/α/g, 'alpha')
     .replace(/β/g, 'beta')
@@ -337,6 +449,7 @@ const SAFE_SUFFIX_GROUPS = [
   ['toxicity', 'toxic'],
   ['lysis', 'lytic'],
   ['ation', 'ate'],
+  ['ation', 'ated'],
   ['emic', 'emia'],
   ['uric', 'uria'],
   ['pathy', 'pathic'],
@@ -346,14 +459,76 @@ const SAFE_SUFFIX_GROUPS = [
   ['plasia', 'plastic'],
 ];
 
+const FUZZY_CONFLICT_PREFIX_PAIRS = [
+  ['hyper', 'hypo'],
+  ['micro', 'macro'],
+  ['intra', 'extra'],
+  ['endo', 'exo'],
+  ['pre', 'post'],
+  ['auto', 'allo'],
+];
+
+export function boundedLevenshtein(a, b, maxDist) {
+  if (a === b) return 0;
+  const la = a.length;
+  const lb = b.length;
+  if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+  if (la === 0) return lb;
+  if (lb === 0) return la;
+
+  let prev = new Int32Array(lb + 1);
+  let curr = new Int32Array(lb + 1);
+  for (let j = 0; j <= lb; j += 1) prev[j] = j;
+
+  for (let i = 1; i <= la; i += 1) {
+    curr[0] = i;
+    let rowMin = curr[0];
+    const ca = a.charCodeAt(i - 1);
+    for (let j = 1; j <= lb; j += 1) {
+      const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+      const val = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      curr[j] = val;
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > maxDist) return maxDist + 1;
+    const tmp = prev;
+    prev = curr;
+    curr = tmp;
+  }
+  return prev[lb];
+}
+
+function areSafeFuzzyMedicalMatch(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  if (a.includes('_') || b.includes('_')) return false;
+  // NEVER fuzzy-match short 2-4 letter acronyms or numeric/code tokens!
+  if (a.length < 5 || b.length < 5) return false;
+  if (/\d/.test(a) || /\d/.test(b)) return false;
+  if (isPolarityProtected(a) || isPolarityProtected(b)) return false;
+
+  for (const [p1, p2] of FUZZY_CONFLICT_PREFIX_PAIRS) {
+    if ((a.startsWith(p1) && b.startsWith(p2)) || (a.startsWith(p2) && b.startsWith(p1))) {
+      return false;
+    }
+  }
+
+  // First letter must match for 5-7 letter words to prevent unrelated word collisions
+  const minLen = Math.min(a.length, b.length);
+  const maxDist = minLen >= 8 ? 2 : 1;
+  if (minLen < 8 && a[0] !== b[0]) return false;
+
+  return boundedLevenshtein(a, b, maxDist) <= maxDist;
+}
+
 function areSafeMorphologicalEquivalents(a, b) {
   if (a === b) return true;
   if (!a || !b) return false;
   if (a.includes('_') || b.includes('_')) return false;
-  if (a.length < 7 || b.length < 7) return false;
+  if (a.length < 5 || b.length < 5) return false;
   if (isPolarityProtected(a) || isPolarityProtected(b)) return false;
 
-  // Check explicit safe morphological suffix pairs sharing >= 6-char root
+  // Check explicit safe morphological suffix pairs sharing >= 5-char root
   for (const [s1, s2] of SAFE_SUFFIX_GROUPS) {
     if (a.endsWith(s1) && b.endsWith(s2)) {
       const r1 = a.slice(0, -s1.length);
@@ -374,12 +549,12 @@ function areSafeMorphologicalEquivalents(a, b) {
     return true;
   }
 
-  return false;
+  return areSafeFuzzyMedicalMatch(a, b);
 }
 
 function conceptMatchesAnswerSet(conceptId, answerBaseSet) {
   if (answerBaseSet.has(conceptId)) return true;
-  if (conceptId.length < 7 || isPolarityProtected(conceptId)) return false;
+  if (conceptId.length < 5 || isPolarityProtected(conceptId) || /\d/.test(conceptId)) return false;
   for (const ansTok of answerBaseSet) {
     if (areSafeMorphologicalEquivalents(conceptId, ansTok)) {
       return true;
@@ -615,23 +790,23 @@ function evaluateIndexedFact(indexedFact, ansStruct, hasMechanism) {
   const weightedScore = Math.min(1, Math.round((matchedWeight / indexedFact.totalBaseWeight) * 1000) / 1000);
 
   const factHasPolarityError =
-    (uniqueDiscriminativeMatched >= 2 || (uniqueDiscriminativeMatched >= 1 && weightedScore >= 0.18))
+    uniqueDiscriminativeMatched >= 1
       ? detectFactLevelPolarityContradiction(ansStruct.norm, indexedFact.normText, sharedAnyCount)
       : false;
 
-  // Strict Dual-Gate Mastery Rule (§6.2 Step 5)
+  // Calibrated Dual-Gate Mastery Rule (fair to natural spoken answers while blocking pure buzzwords & polarity errors)
   let status = 'untouched';
   if (
     !factHasPolarityError &&
     uniqueDiscriminativeMatched >= 2 &&
-    weightedScore >= 0.42 &&
-    (hasMechanism || matchedNumericOrCode >= 1 || uniqueDiscriminativeMatched >= 3)
+    ((weightedScore >= 0.30 && (hasMechanism || matchedNumericOrCode >= 1 || uniqueDiscriminativeMatched >= 3)) ||
+      weightedScore >= 0.36)
   ) {
     status = 'defended';
   } else if (
     !factHasPolarityError &&
-    ((weightedScore >= 0.22 && uniqueDiscriminativeMatched >= 1) ||
-      (weightedScore >= 0.35 && totalUniqueMatched >= 2))
+    ((weightedScore >= 0.16 && uniqueDiscriminativeMatched >= 1) ||
+      (weightedScore >= 0.28 && totalUniqueMatched >= 2))
   ) {
     status = 'mentioned';
   }
@@ -746,11 +921,12 @@ export function matchAnswerAgainstSlide(studentAnswer, slide) {
     .replace(/<\/?[a-z][a-z0-9:-]*(?:\s[^>]*)?>/gi, ' ')
     .slice(0, 2000)
     .trim();
-  const text = safeText;
+  const normalizedSpoken = applyMedicalPhoneticNormalizer(stripSpokenFillers(safeText)) || safeText;
+  const text = normalizedSpoken;
   const wordCount = text ? text.split(/\s+/).filter(Boolean).length : 0;
-  const hasMechanism = MECHANISM_CUES.some((rx) => rx.test(text));
+  const hasMechanism = MECHANISM_CUES.some((rx) => rx.test(safeText)) || MECHANISM_CUES.some((rx) => rx.test(text));
   const hasStructuredInspection = detectStructuredInspection(text, slide);
-  const hasClassificationStructure = detectClassificationStructure(text);
+  const hasClassificationStructure = detectClassificationStructure(safeText);
 
   if (!text) {
     return {

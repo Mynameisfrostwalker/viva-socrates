@@ -235,3 +235,11 @@ export function transcribeVoice({ audioBase64, mimeType, medicalContext }) {
     timeoutMs: 22000,
   });
 }
+
+export function transcribeVivaAudio({ audioBase64, mimeType, topicHint }) {
+  return requestJson('/api/viva/transcribe', {
+    method: 'POST',
+    body: { audioBase64, mimeType, topicHint },
+    timeoutMs: 22000,
+  });
+}

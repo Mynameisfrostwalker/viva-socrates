@@ -444,6 +444,56 @@ app.post('/api/voice/transcribe', requireAccessPhrase, async (req, res) => {
   }
 });
 
+// 8b. POST /api/viva/transcribe (gracefully returns { transcript: '' } if no Gemini key!)
+app.post('/api/viva/transcribe', requireAccessPhrase, async (req, res) => {
+  try {
+    const {
+      audioBase64,
+      mimeType = 'audio/webm',
+      apiKey: bodyApiKey = '',
+      topicHint = '',
+      medicalContext = '',
+    } = req.body || {};
+    const apiKey = resolveApiKey(bodyApiKey) || getEffectiveGeminiKey(req);
+
+    if (!apiKey) {
+      return res.status(200).json({
+        transcript: '',
+        confidence: 0,
+        fallback: true,
+      });
+    }
+
+    if (!audioBase64 || typeof audioBase64 !== 'string') {
+      return res.status(400).json({
+        transcript: '',
+        error: 'Missing audioBase64 payload.',
+        code: 'INVALID_AUDIO',
+      });
+    }
+
+    const result = await transcribeMedicalAudio({
+      apiKey,
+      audioBase64,
+      mimeType,
+      medicalContext: topicHint || medicalContext || '',
+    });
+
+    return res.json({
+      transcript: result.transcript || '',
+      confidence: result.confidence ?? 0,
+    });
+  } catch (err) {
+    console.warn('[viva-socrates transcribe fallback]', err?.message || err);
+    return res.status(200).json({
+      transcript: '',
+      confidence: 0,
+      fallback: true,
+      reason: err?.code || 'TRANSCRIBE_FALLBACK',
+    });
+  }
+});
+
 // 404 for unknown API routes
 app.use('/api', (req, res) => {
   res.status(404).json({

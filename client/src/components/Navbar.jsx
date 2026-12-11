@@ -1,19 +1,17 @@
 import React from 'react';
-import { Volume2, VolumeX, Download, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 export default function Navbar({
   screen,
   onNavigate,
-  soundEnabled,
-  onToggleSound,
   onOpenCalibration,
   onLockHall,
-  canInstallPWA,
-  onInstallPWA,
+  geminiConnected = false,
   activeDifficulty,
 }) {
   const inChamber = screen === 'chamber';
   const isImpossible = inChamber && activeDifficulty === 'impossible';
+  const showTopicsLink = screen === 'chamber' || screen === 'autopsy';
 
   return (
     <header
@@ -25,83 +23,51 @@ export default function Navbar({
           : 'border-b border-ink/15 bg-paper text-ink'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-2 px-4 sm:px-8 lg:px-12">
-        {/* Left: Minimal Swiss Editorial Wordmark */}
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
+        {/* Left: Minimal Wordmark */}
         <button
           type="button"
           onClick={() => onNavigate('foyer')}
-          className="group flex shrink-0 items-baseline gap-3 whitespace-nowrap text-left focus:outline-none"
+          className="shrink-0 whitespace-nowrap text-left font-display text-xl tracking-[-0.015em] focus:outline-none sm:text-2xl"
         >
-          <span className="font-display text-xl tracking-[-0.015em] sm:text-2xl">
-            Viva Socrates
-          </span>
-          <span
-            className={`hidden font-mono text-[10px] tracking-[0.16em] uppercase sm:inline ${
-              inChamber ? 'text-paper/45' : 'text-ink-faint'
-            }`}
-          >
-            UI · MB II
-          </span>
+          Viva Socrates
         </button>
 
-        {/* Right: Clean Editorial Links + Sound Toggle + Single Primary Action */}
-        <nav aria-label="Primary navigation" className="flex shrink-0 items-center gap-3.5 sm:gap-7">
-          {!inChamber && (
+        {/* Right: Minimalist 3-item Nav (Topics when in viva/report · Settings · Lock) */}
+        <nav aria-label="Primary navigation" className="flex shrink-0 items-center gap-5 sm:gap-7">
+          {showTopicsLink && (
             <button
               type="button"
-              onClick={() => onNavigate('foyer')}
-              className={`hidden whitespace-nowrap py-1 text-sm transition-colors sm:inline-block ${
-                screen === 'foyer'
-                  ? 'border-b border-ink font-medium text-ink'
+              onClick={() => onNavigate('board')}
+              className={`whitespace-nowrap py-1 text-sm transition-colors ${
+                inChamber
+                  ? 'text-paper/70 hover:text-paper'
                   : 'text-ink-muted hover:text-ink'
               }`}
             >
-              Overview
+              Topics
             </button>
           )}
 
           <button
             type="button"
-            onClick={() => onNavigate('board')}
-            className={`${screen === 'foyer' ? 'hidden sm:inline-block' : 'inline-block'} whitespace-nowrap py-1 text-sm transition-colors ${
-              screen === 'board'
-                ? 'border-b border-ink font-medium text-ink'
-                : inChamber
-                ? 'text-paper/65 hover:text-paper'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            Examiners
-          </button>
-
-          <button
-            type="button"
             onClick={onOpenCalibration}
-            aria-label="Open Voice and API settings"
-            className={`whitespace-nowrap py-1 text-xs transition-colors sm:text-sm ${
+            aria-label="Open Settings"
+            className={`inline-flex items-center gap-2 whitespace-nowrap py-1 text-sm transition-colors ${
               inChamber
-                ? 'text-paper/65 hover:text-paper'
+                ? 'text-paper/70 hover:text-paper'
                 : 'text-ink-muted hover:text-ink'
             }`}
           >
-            Voice &amp; API
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleSound}
-            aria-label={soundEnabled ? 'Mute examination acoustics' : 'Enable examination acoustics'}
-            title={soundEnabled ? 'Acoustics on' : 'Acoustics muted'}
-            className={`p-1.5 transition-colors ${
-              inChamber
-                ? 'text-paper/65 hover:text-paper'
-                : 'text-ink-muted hover:text-ink'
-            }`}
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-4 w-4" />
-            ) : (
-              <VolumeX className="h-4 w-4 opacity-50" />
+            <span>Settings</span>
+            {geminiConnected && (
+              <span
+                aria-label="Gemini connected"
+                title="Gemini connected"
+                className={`inline-block h-1.5 w-1.5 rounded-full ${
+                  inChamber ? 'bg-sage-bright' : 'bg-sage'
+                }`}
+              />
             )}
           </button>
 
@@ -109,11 +75,9 @@ export default function Navbar({
             <button
               type="button"
               onClick={onLockHall}
-              aria-label="Lock Examination Hall"
-              title="Lock Examination Hall"
-              className={`${
-                screen === 'foyer' ? 'hidden sm:inline-flex' : 'inline-flex'
-              } items-center justify-center p-1.5 transition-colors ${
+              aria-label="Lock app"
+              title="Lock app"
+              className={`inline-flex items-center justify-center p-1.5 transition-colors ${
                 inChamber
                   ? 'text-paper/65 hover:text-paper'
                   : 'text-ink-muted hover:text-ink'
@@ -122,25 +86,6 @@ export default function Navbar({
               <Lock className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
-
-          {screen === 'foyer' ? (
-            <button
-              type="button"
-              onClick={() => onNavigate('board')}
-              className="whitespace-nowrap bg-ink px-3.5 py-2 text-xs font-medium tracking-[0.04em] text-paper transition-colors hover:bg-vermilion sm:px-4"
-            >
-              Start Viva
-            </button>
-          ) : !inChamber && canInstallPWA ? (
-            <button
-              type="button"
-              onClick={onInstallPWA}
-              className="hidden items-center gap-1.5 bg-ink px-3.5 py-2 text-xs font-medium text-paper transition-colors hover:bg-vermilion sm:inline-flex"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Install App
-            </button>
-          ) : null}
         </nav>
       </div>
     </header>

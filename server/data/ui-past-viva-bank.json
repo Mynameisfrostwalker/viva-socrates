@@ -8,7 +8,18 @@
         "code": "Q1",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Neuromuscular Blocking Agents: Classes, Examples & Adverse Effects",
-        "topicKeywords": ["neuromuscular", "nmb", "cholinergic", "succinylcholine", "suxamethonium", "rocuronium", "atracurium", "vecuronium", "tubocurarine", "nmj"],
+        "topicKeywords": [
+          "neuromuscular",
+          "nmb",
+          "cholinergic",
+          "succinylcholine",
+          "suxamethonium",
+          "rocuronium",
+          "atracurium",
+          "vecuronium",
+          "tubocurarine",
+          "nmj"
+        ],
         "openerPrompt": "Classify neuromuscular blocking drugs with examples in each class, and state three clinically important adverse effects specific to them.",
         "coreFacts": [
           "Two main classes: Depolarising NMBs (suxamethonium/succinylcholine) and Non-depolarising competitive NMBs (benzylisoquinolines: atracurium, cisatracurium, mivacurium, d-tubocurarine; aminosteroids: rocuronium, vecuronium, pancuronium).",
@@ -36,7 +47,16 @@
         "code": "Q2",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Five Pharmacological Actions of Morphine",
-        "topicKeywords": ["morphine", "opioid", "analgesia", "pain", "miosis", "respiratory depression", "naloxone", "pethidine"],
+        "topicKeywords": [
+          "morphine",
+          "opioid",
+          "analgesia",
+          "pain",
+          "miosis",
+          "respiratory depression",
+          "naloxone",
+          "pethidine"
+        ],
         "openerPrompt": "State five distinct pharmacological actions of morphine and explain the receptor mechanism behind its most lethal acute effect.",
         "coreFacts": [
           "Analgesia via mu-opioid receptor (Gi/o-coupled) inhibition of presynaptic voltage-gated Ca2+ channels and opening of postsynaptic GIRK K+ channels at spinal dorsal horn and supraspinal periaqueductal grey.",
@@ -64,7 +84,16 @@
         "code": "Q3",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Four Ion Channels as Drug Targets",
-        "topicKeywords": ["ion channel", "pharmacodynamics", "receptor", "sodium channel", "calcium channel", "potassium channel", "chloride channel", "gaba"],
+        "topicKeywords": [
+          "ion channel",
+          "pharmacodynamics",
+          "receptor",
+          "sodium channel",
+          "calcium channel",
+          "potassium channel",
+          "chloride channel",
+          "gaba"
+        ],
         "openerPrompt": "Name four distinct ion channels that serve as major drug targets, giving one prototype drug and its clinical effect for each.",
         "coreFacts": [
           "Voltage-gated Na+ channels: blocked by local anaesthetics (lidocaine, bupivacaine), Class I antiarrhythmics (lidocaine, flecainide), and anticonvulsants (phenytoin, carbamazepine) to halt action potential propagation.",
@@ -91,7 +120,17 @@
         "code": "Q4",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Anticancer Drugs & Cell-Cycle Phase Specificity",
-        "topicKeywords": ["anticancer", "chemotherapy", "etoposide", "vincristine", "bleomycin", "5-fu", "fluorouracil", "cyclophosphamide", "cell cycle"],
+        "topicKeywords": [
+          "anticancer",
+          "chemotherapy",
+          "etoposide",
+          "vincristine",
+          "bleomycin",
+          "5-fu",
+          "fluorouracil",
+          "cyclophosphamide",
+          "cell cycle"
+        ],
         "openerPrompt": "Assign Etoposide, Vincristine, Bleomycin, 5-Fluorouracil, and Cyclophosphamide to their exact cell-cycle phases and state the peculiar dose-limiting toxicity of each.",
         "coreFacts": [
           "5-Fluorouracil (5-FU): S-phase specific antimetabolite; converted to FdUMP which irreversibly inhibits thymidylate synthase (blocking dUMP -> dTMP); peculiar toxicities include myelosuppression, mucositis, hand-foot syndrome, and coronary vasospasm.",
@@ -119,7 +158,16 @@
         "code": "Q5",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Beta-Lactam Antibiotics: Mechanism of Action & Selective Toxicity",
-        "topicKeywords": ["beta-lactam", "penicillin", "cephalosporin", "carbapenem", "aztreonam", "peptidoglycan", "pbp", "selective toxicity"],
+        "topicKeywords": [
+          "beta-lactam",
+          "penicillin",
+          "cephalosporin",
+          "carbapenem",
+          "aztreonam",
+          "peptidoglycan",
+          "pbp",
+          "selective toxicity"
+        ],
         "openerPrompt": "Explain the mechanism of action of beta-lactam antibiotics and account for their remarkable selective toxicity for bacteria over human cells.",
         "coreFacts": [
           "Beta-lactams (penicillins, cephalosporins, carbapenems, monobactams) are structural analogues of the D-Ala-D-Ala terminus of peptidoglycan pentapeptide precursors.",
@@ -147,7 +195,16 @@
         "code": "Q6",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Azathioprine in Crohn's Disease: Pre-Treatment Screening Tests",
-        "topicKeywords": ["azathioprine", "crohn", "ibd", "tpmt", "thiopurine", "6-mercaptopurine", "allopurinol", "gastrointestinal"],
+        "topicKeywords": [
+          "azathioprine",
+          "crohn",
+          "ibd",
+          "tpmt",
+          "thiopurine",
+          "6-mercaptopurine",
+          "allopurinol",
+          "gastrointestinal"
+        ],
         "openerPrompt": "A patient with Crohn's disease is being started on azathioprine. Name two essential pre-treatment laboratory tests and explain the pharmacological rationale for each.",
         "coreFacts": [
           "Azathioprine is a prodrug cleaved to 6-mercaptopurine (6-MP), which is converted to active cytotoxic 6-thioguanine nucleotides (6-TGN) that inhibit de novo purine synthesis in proliferating lymphocytes.",
@@ -174,7 +231,19 @@
         "code": "Q7",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "62yo HTN/T2DM on Clarithromycin with Dyslipidaemia (CYP3A4 Statin Trap)",
-        "topicKeywords": ["statin", "lipid", "dyslipidaemia", "clarithromycin", "cyp3a4", "pravastatin", "rosuvastatin", "simvastatin", "atorvastatin", "rhabdomyolysis", "fibrate"],
+        "topicKeywords": [
+          "statin",
+          "lipid",
+          "dyslipidaemia",
+          "clarithromycin",
+          "cyp3a4",
+          "pravastatin",
+          "rosuvastatin",
+          "simvastatin",
+          "atorvastatin",
+          "rhabdomyolysis",
+          "fibrate"
+        ],
         "openerPrompt": "A 62-year-old man with hypertension and T2DM on oral clarithromycin has TC 260, LDL 180, HDL 35, and TG 125 mg/dL. Classify antihyperlipidaemic drugs, name first-line class with MOA, and defend which specific statin you would choose here.",
         "coreFacts": [
           "Dyslipidaemia drug classes: HMG-CoA reductase inhibitors (statins), cholesterol absorption inhibitors (ezetimibe), bile acid sequestrants (cholestyramine, colesevelam), fibrates (fenofibrate, gemfibrozil), PCSK9 inhibitors (evolocumab, alirocumab), and niacin.",
@@ -202,7 +271,17 @@
         "code": "Q8",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Severe Antibiotic Cutaneous ADR (SJS/TEN): Manage, Document & Report",
-        "topicKeywords": ["adr", "pharmacovigilance", "sjs", "ten", "stevens-johnson", "nafdac", "yellow form", "allergy", "hypersensitivity"],
+        "topicKeywords": [
+          "adr",
+          "pharmacovigilance",
+          "sjs",
+          "ten",
+          "stevens-johnson",
+          "nafdac",
+          "yellow form",
+          "allergy",
+          "hypersensitivity"
+        ],
         "openerPrompt": "A patient develops widespread painful skin blistering and mucosal erosions after starting an antibiotic. How do you manage this immediately, document it, and report it under Nigerian pharmacovigilance?",
         "coreFacts": [
           "Diagnosis: Severe cutaneous adverse drug reaction — Stevens-Johnson Syndrome (SJS, <10% BSA detachment) or Toxic Epidermal Necrolysis (TEN, >30% BSA detachment), a Type IV (T-cell mediated) severe Type B (bizarre/idiosyncratic) ADR.",
@@ -230,7 +309,17 @@
         "code": "Q9",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Insulin Classification by Duration & Clinical Pharmacology",
-        "topicKeywords": ["insulin", "diabetes", "pancreatic", "hypoglycaemia", "dka", "glargine", "lispro", "nph", "beta-blocker"],
+        "topicKeywords": [
+          "insulin",
+          "diabetes",
+          "pancreatic",
+          "hypoglycaemia",
+          "dka",
+          "glargine",
+          "lispro",
+          "nph",
+          "beta-blocker"
+        ],
         "openerPrompt": "Classify insulin preparations by duration of action with two examples per class, and discuss insulin's clinical pharmacology including its key interaction with beta-blockers.",
         "coreFacts": [
           "Rapid-acting (onset 5-15 min, duration 3-5 h): Insulin lispro, aspart, glulisine (monomeric analogues; given with meals).",
@@ -259,7 +348,19 @@
         "code": "Q10",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Antiretroviral Drug Classes, Mechanisms & Prototypes",
-        "topicKeywords": ["antiretroviral", "arv", "hiv", "nrti", "nnrti", "insti", "dolutegravir", "tenofovir", "zidovudine", "efavirenz", "protease inhibitor"],
+        "topicKeywords": [
+          "antiretroviral",
+          "arv",
+          "hiv",
+          "nrti",
+          "nnrti",
+          "insti",
+          "dolutegravir",
+          "tenofovir",
+          "zidovudine",
+          "efavirenz",
+          "protease inhibitor"
+        ],
         "openerPrompt": "Classify antiretroviral drugs with their mechanisms of action, two examples per class, and the peculiar toxicities of the major first-line agents.",
         "coreFacts": [
           "NRTIs (Nucleoside/Nucleotide Reverse Transcriptase Inhibitors): tenofovir (TDF/TAF), lamivudine (3TC), emtricitabine (FTC), zidovudine (AZT), abacavir — phosphorylated to triphosphates lacking 3'-OH, causing competitive RT inhibition and DNA chain termination.",
@@ -288,7 +389,17 @@
         "code": "Q11",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "19yo Autoimmune Addison's Disease: Hydrocortisone & Fludrocortisone Pharmacology",
-        "topicKeywords": ["addison", "adrenal", "hydrocortisone", "fludrocortisone", "corticosteroid", "glucocorticoid", "mineralocorticoid", "acth", "hormone"],
+        "topicKeywords": [
+          "addison",
+          "adrenal",
+          "hydrocortisone",
+          "fludrocortisone",
+          "corticosteroid",
+          "glucocorticoid",
+          "mineralocorticoid",
+          "acth",
+          "hormone"
+        ],
         "openerPrompt": "A 19-year-old woman with vitiligo presents with postural hypotension, hyponatraemia, hyperkalaemia, metabolic acidosis, and a failed Synacthen (ACTH 1-24) stimulation test. Name the diagnosis, drugs of choice, and discuss their MOA, ADRs, and contraindications.",
         "coreFacts": [
           "Diagnosis: Primary adrenal insufficiency (Autoimmune Addison's disease — supported by vitiligo, hyperkalaemia/hyponatraemia from aldosterone loss, and failed ACTH 1-24 Synacthen test).",
@@ -316,7 +427,15 @@
         "code": "Q12",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Antiprotozoals: Emetine, Diloxanide Furoate & Melarsoprol",
-        "topicKeywords": ["emetine", "diloxanide", "melarsoprol", "antiprotozoal", "amoebiasis", "trypanosomiasis", "sleeping sickness"],
+        "topicKeywords": [
+          "emetine",
+          "diloxanide",
+          "melarsoprol",
+          "antiprotozoal",
+          "amoebiasis",
+          "trypanosomiasis",
+          "sleeping sickness"
+        ],
         "openerPrompt": "Contrast Emetine, Diloxanide furoate, and Melarsoprol with respect to pharmacokinetics, clinical indications, peculiar toxicities, and contraindications.",
         "coreFacts": [
           "Diloxanide furoate: Luminal amoebicide (ester prodrug hydrolysed in gut lumen with minimal systemic absorption — >90% acts locally in colon); indicated for asymptomatic Entamoeba histolytica cyst passers and after metronidazole for invasive amoebiasis to eradicate cysts. Mild ADRs (flatulence); contraindicated in pregnancy and children <2 years.",
@@ -343,7 +462,17 @@
         "code": "Q13",
         "paper": "Pharmacology Essay Paper (Nov 9, 2026)",
         "title": "Anticonvulsant Classes (10 Classes) & Clinical Pharmacology of Phenytoin",
-        "topicKeywords": ["anticonvulsant", "antiseizure", "epilepsy", "phenytoin", "carbamazepine", "valproate", "ethosuximide", "levetiracetam", "zero-order"],
+        "topicKeywords": [
+          "anticonvulsant",
+          "antiseizure",
+          "epilepsy",
+          "phenytoin",
+          "carbamazepine",
+          "valproate",
+          "ethosuximide",
+          "levetiracetam",
+          "zero-order"
+        ],
         "openerPrompt": "Outline major anticonvulsant drug classes with examples, and defend the clinical pharmacology of Phenytoin including its saturation kinetics and peculiar toxicities.",
         "coreFacts": [
           "Major anticonvulsant classes (with examples): (1) Hydantoins (phenytoin, fosphenytoin); (2) Iminostilbenes/Carboxamides (carbamazepine, oxcarbazepine); (3) Barbiturates (phenobarbital, primidone); (4) Benzodiazepines (diazepam, lorazepam, clonazepam); (5) Succinimides (ethosuximide, methsuximide); (6) Valproates/Branched fatty acids (sodium valproate, divalproex); (7) Phenyltriazines (lamotrigine); (8) Pyrrolidines/SV2A binders (levetiracetam, brivaracetam); (9) Gabapentinoids (gabapentin, pregabalin); (10) Sulfamates/Carbonic anhydrase inhibitors (topiramate, zonisamide, acetazolamide).",
@@ -373,7 +502,16 @@
         "code": "Q1a",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Tuberculoid vs Lepromatous Leprosy",
-        "topicKeywords": ["leprosy", "hansen", "mycobacterium leprae", "tuberculoid", "lepromatous", "granuloma", "th1", "th2"],
+        "topicKeywords": [
+          "leprosy",
+          "hansen",
+          "mycobacterium leprae",
+          "tuberculoid",
+          "lepromatous",
+          "granuloma",
+          "th1",
+          "th2"
+        ],
         "openerPrompt": "Contrast Tuberculoid (TT) and Lepromatous (LL) leprosy across cell-mediated immunity, histological morphology, bacillary load, and clinical nerve involvement.",
         "coreFacts": [
           "Tuberculoid leprosy (paucibacillary): Strong Th1 cell-mediated immunity (IL-2, IFN-gamma, IL-12), positive lepromin (Mitsuda) skin test.",
@@ -401,7 +539,16 @@
         "code": "Q1b",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Cellular Events in Acute Inflammation",
-        "topicKeywords": ["acute inflammation", "neutrophil", "margination", "rolling", "adhesion", "diapedesis", "chemotaxis", "phagocytosis"],
+        "topicKeywords": [
+          "acute inflammation",
+          "neutrophil",
+          "margination",
+          "rolling",
+          "adhesion",
+          "diapedesis",
+          "chemotaxis",
+          "phagocytosis"
+        ],
         "openerPrompt": "Walk the panel sequentially through the cellular events of acute inflammation, naming the key adhesion molecules and mediators at each stage.",
         "coreFacts": [
           "1. Margination & Rolling: Stasis pushes leukocytes to vessel periphery; P-selectin (Weibel-Palade bodies) and E-selectin on endothelium bind sialyl-Lewis X on neutrophils, causing low-affinity rolling.",
@@ -428,7 +575,17 @@
         "code": "Q1c",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Five Viral Oncogenes & Their Linked Human Neoplasms",
-        "topicKeywords": ["viral oncogene", "neoplasia", "hpv", "ebv", "hbv", "htlv", "hhv-8", "oncogenesis", "cancer"],
+        "topicKeywords": [
+          "viral oncogene",
+          "neoplasia",
+          "hpv",
+          "ebv",
+          "hbv",
+          "htlv",
+          "hhv-8",
+          "oncogenesis",
+          "cancer"
+        ],
         "openerPrompt": "Name five oncogenic viruses, their specific viral oncogene or transforming mechanism, and the human malignancy linked to each.",
         "coreFacts": [
           "High-risk HPV (types 16, 18): Viral oncoproteins E6 (binds and promotes ubiquitin degradation of p53) and E7 (binds and inactivates pRb, releasing E2F) -> squamous cell carcinoma of the cervix, anogenital tract, and oropharynx.",
@@ -455,7 +612,17 @@
         "code": "Q1d",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Prognostic Factors in Breast Carcinoma",
-        "topicKeywords": ["breast", "carcinoma", "prognostic", "axillary", "nottingham", "er", "pr", "her2", "triple negative"],
+        "topicKeywords": [
+          "breast",
+          "carcinoma",
+          "prognostic",
+          "axillary",
+          "nottingham",
+          "er",
+          "pr",
+          "her2",
+          "triple negative"
+        ],
         "openerPrompt": "Outline the major morphological and molecular prognostic factors in invasive breast carcinoma, starting with the single most important determinant in the absence of distant metastases.",
         "coreFacts": [
           "Axillary lymph node status is the single most important prognostic factor in the absence of distant metastasis (0 nodes ~70-80% 10-yr survival; >=4 positive nodes sharply lowers survival).",
@@ -483,7 +650,16 @@
         "code": "Q5b",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "36yo Pyogenic Meningitis Autopsy: Pathogenesis & Organ Morphology",
-        "topicKeywords": ["meningitis", "pyogenic", "autopsy", "brain", "subarachnoid", "waterhouse-friderichsen", "herniation", "leptomeninges"],
+        "topicKeywords": [
+          "meningitis",
+          "pyogenic",
+          "autopsy",
+          "brain",
+          "subarachnoid",
+          "waterhouse-friderichsen",
+          "herniation",
+          "leptomeninges"
+        ],
         "openerPrompt": "A 36-year-old man dies from fulminant acute pyogenic meningitis. Explain the pathogenesis and describe the gross and microscopic autopsy morphology of the brain and extra-cranial organs.",
         "coreFacts": [
           "Pathogenesis: Nasopharyngeal colonisation -> haematogenous bacteraemia (or direct spread from sinusitis/otitis media/skull fracture) -> crossing choroid plexus/blood-brain barrier -> bacterial replication in complement-poor CSF -> TNF/IL-1 cytokine storm -> blood-brain barrier breakdown, vasogenic & cytotoxic cerebral oedema, raised ICP, and microvascular thrombosis.",
@@ -512,7 +688,17 @@
         "code": "Q2a",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Sickle Cell Disease Pathophysiology & Sickle Cell Crises",
-        "topicKeywords": ["sickle", "scd", "hbss", "crisis", "vaso-occlusive", "aplastic", "parvovirus", "sequestration", "haemolytic"],
+        "topicKeywords": [
+          "sickle",
+          "scd",
+          "hbss",
+          "crisis",
+          "vaso-occlusive",
+          "aplastic",
+          "parvovirus",
+          "sequestration",
+          "haemolytic"
+        ],
         "openerPrompt": "Explain the molecular pathophysiology of Sickle Cell Disease and classify the four acute sickle cell crises with their distinguishing haematological features.",
         "coreFacts": [
           "Molecular defect: Autosomal recessive point mutation in beta-globin gene (chromosome 11, GAG -> GTG) substituting hydrophobic Valine for hydrophilic Glutamic acid at position 6 (beta-6 Glu -> Val), creating HbS.",
@@ -541,7 +727,17 @@
         "code": "Q2b",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Classification of Alpha and Beta Thalassaemias",
-        "topicKeywords": ["thalassaemia", "thalassemia", "alpha", "beta", "hbh", "hb barts", "cooley", "microcytic", "mentzer"],
+        "topicKeywords": [
+          "thalassaemia",
+          "thalassemia",
+          "alpha",
+          "beta",
+          "hbh",
+          "hb barts",
+          "cooley",
+          "microcytic",
+          "mentzer"
+        ],
         "openerPrompt": "Classify alpha- and beta-thalassaemias by genetic defect, haemoglobin electrophoresis pattern, and clinical severity.",
         "coreFacts": [
           "Alpha-thalassaemia (4 alpha-globin genes on chromosome 16 — usually gene DELETIONS): 1 gene deleted = Silent carrier (normal Hb/MCV); 2 genes deleted = Alpha-thalassaemia trait (mild microcytosis, cis --/aa in Asians vs trans -a/-a in Africans); 3 genes deleted = HbH disease (excess beta-4 tetramers, Heinz-like HbH golf-ball inclusions, moderate haemolytic anaemia); 4 genes deleted = Hydrops fetalis (Hb Barts gamma-4 tetramers, incompatible with life).",
@@ -567,7 +763,17 @@
         "code": "Q2c",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Philadelphia Chromosome t(9;22) BCR-ABL & Clinical Significance",
-        "topicKeywords": ["philadelphia", "cml", "bcr-abl", "imatinib", "t(9;22)", "leukaemia", "leukemia", "myeloid", "lap"],
+        "topicKeywords": [
+          "philadelphia",
+          "cml",
+          "bcr-abl",
+          "imatinib",
+          "t(9;22)",
+          "leukaemia",
+          "leukemia",
+          "myeloid",
+          "lap"
+        ],
         "openerPrompt": "Explain the cytogenetic origin of the Philadelphia chromosome, its fusion proteins, diagnostic utility, and targeted therapeutic significance.",
         "coreFacts": [
           "Origin: Reciprocal translocation t(9;22)(q34;q11) fusing the BCR gene on chromosome 22 with the ABL1 tyrosine kinase proto-oncogene on chromosome 9; the shortened derivative chromosome 22q- is the Philadelphia chromosome.",
@@ -594,7 +800,15 @@
         "code": "Q2d",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Haemophilia A: Definition, Inheritance & Five Features",
-        "topicKeywords": ["haemophilia", "hemophilia", "factor viii", "aptt", "haemarthrosis", "coagulation", "bleeding"],
+        "topicKeywords": [
+          "haemophilia",
+          "hemophilia",
+          "factor viii",
+          "aptt",
+          "haemarthrosis",
+          "coagulation",
+          "bleeding"
+        ],
         "openerPrompt": "Define Haemophilia A and state five key clinical and laboratory features that distinguish it from platelet or von Willebrand disorders.",
         "coreFacts": [
           "Definition: X-linked recessive hereditary coagulation disorder caused by quantitative or qualitative deficiency of clotting Factor VIII (anti-haemophilic factor); ~30% arise from de novo mutations.",
@@ -622,7 +836,17 @@
         "code": "Q2e",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Seven Complications of Blood Transfusion",
-        "topicKeywords": ["transfusion", "blood", "ahtr", "trali", "taco", "fnhtr", "coombs", "cpda", "iron overload"],
+        "topicKeywords": [
+          "transfusion",
+          "blood",
+          "ahtr",
+          "trali",
+          "taco",
+          "fnhtr",
+          "coombs",
+          "cpda",
+          "iron overload"
+        ],
         "openerPrompt": "Enumerate seven complications of blood transfusion, classifying them into acute versus delayed and immune versus non-immune, and state your immediate ward action if acute haemolysis occurs.",
         "coreFacts": [
           "1. Acute Haemolytic Transfusion Reaction (AHTR): ABO incompatibility (IgM complement-mediated intravascular haemolysis) — fever, flank/chest pain, hypotension, haemoglobinuria, DIC; STOP transfusion immediately, keep IV line open with 0.9% NaCl, check labels, send repeat crossmatch + Direct Antiglobulin Test (DAT/Coombs).",
@@ -654,7 +878,16 @@
         "code": "Q3a",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Biochemical Markers of Acute Coronary Syndrome & Acute Heart Failure",
-        "topicKeywords": ["troponin", "ck-mb", "bnp", "nt-probnp", "acs", "myocardial infarction", "heart failure", "cardiac marker"],
+        "topicKeywords": [
+          "troponin",
+          "ck-mb",
+          "bnp",
+          "nt-probnp",
+          "acs",
+          "myocardial infarction",
+          "heart failure",
+          "cardiac marker"
+        ],
         "openerPrompt": "Name two biochemical markers each for Acute Coronary Syndrome and Acute Heart Failure, explaining their kinetics, diagnostic cutoffs, and clinical utility.",
         "coreFacts": [
           "ACS Marker 1 — Cardiac Troponin I & T (cTnI, cTnT; high-sensitivity hs-cTn): Gold standard for myocardial necrosis (99th percentile URL + dynamic rise/fall); rises within 2-4 hours, peaks 12-24 hours, remains elevated 7-14 days (cTnI ~7-10d, cTnT ~10-14d).",
@@ -682,7 +915,17 @@
         "code": "Q3b",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Five Clinical Conditions Using hCG for Diagnosis or Monitoring",
-        "topicKeywords": ["hcg", "beta-hcg", "pregnancy", "ectopic", "choriocarcinoma", "mole", "gtd", "testicular", "down syndrome"],
+        "topicKeywords": [
+          "hcg",
+          "beta-hcg",
+          "pregnancy",
+          "ectopic",
+          "choriocarcinoma",
+          "mole",
+          "gtd",
+          "testicular",
+          "down syndrome"
+        ],
         "openerPrompt": "State five distinct clinical conditions in which serum or urine beta-hCG is used for diagnosis or monitoring, and explain the exact interpretation in each.",
         "coreFacts": [
           "1. Normal intrauterine pregnancy: Syncytiotrophoblast secretes beta-hCG detectable ~8-10 days post-conception; doubles roughly every 48 hours in early normal gestation.",
@@ -710,7 +953,17 @@
         "code": "Q3c",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Tumour Markers: Three Clinical Uses & Two Reasons Unsuitable for Screening",
-        "topicKeywords": ["tumour marker", "tumor marker", "psa", "cea", "afp", "ca-125", "screening", "sensitivity", "specificity"],
+        "topicKeywords": [
+          "tumour marker",
+          "tumor marker",
+          "psa",
+          "cea",
+          "afp",
+          "ca-125",
+          "screening",
+          "sensitivity",
+          "specificity"
+        ],
         "openerPrompt": "State three valid clinical uses of biochemical tumour markers and give two rigorous epidemiological or biochemical reasons why most tumour markers are unsuitable for population screening.",
         "coreFacts": [
           "Use 1 — Monitoring response to therapy: Serial decline (respecting marker half-life, e.g. CEA, CA-125, AFP, beta-hCG) confirms effective surgical resection or chemotherapy.",
@@ -740,7 +993,16 @@
         "code": "Q4a",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Urinary Schistosomiasis (Schistosoma haematobium)",
-        "topicKeywords": ["schistosomiasis", "schistosoma", "haematobium", "bulinus", "haematuria", "bladder", "praziquantel", "trematode"],
+        "topicKeywords": [
+          "schistosomiasis",
+          "schistosoma",
+          "haematobium",
+          "bulinus",
+          "haematuria",
+          "bladder",
+          "praziquantel",
+          "trematode"
+        ],
         "openerPrompt": "Discuss urinary schistosomiasis covering its causative agent, intermediate host, transmission, pathogenesis, laboratory diagnosis, complication, and treatment.",
         "coreFacts": [
           "Causative agent & intermediate host: Schistosoma haematobium (blood fluke/trematode living in vesical venous plexus); freshwater snail intermediate host is Bulinus spp. (contrast Biomphalaria for S. mansoni).",
@@ -768,7 +1030,15 @@
         "code": "Q4b",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Infective Endocarditis: Aetiology & Pathogenesis",
-        "topicKeywords": ["endocarditis", "staphylococcus", "viridans", "vegetations", "duke", "blood culture", "streptococcus"],
+        "topicKeywords": [
+          "endocarditis",
+          "staphylococcus",
+          "viridans",
+          "vegetations",
+          "duke",
+          "blood culture",
+          "streptococcus"
+        ],
         "openerPrompt": "Outline the microbial aetiology and step-by-step pathogenesis of infective endocarditis, distinguishing acute from subacute disease.",
         "coreFacts": [
           "Aetiology: Acute IE (normal native valves, rapid destruction) — Staphylococcus aureus (most common overall, especially IV drug users affecting tricuspid valve); Subacute IE (previously damaged/rheumatic valves) — Viridans streptococci (S. mutans, S. sanguinis, S. mitis after dental procedures), Enterococcus faecalis (GU/GI), S. gallolyticus/bovis (associated with colonic carcinoma); Prosthetic valve IE — S. epidermidis (early <1 yr); Culture-negative IE — HACEK group, Coxiella burnetii, Bartonella, or prior antibiotics.",
@@ -795,7 +1065,17 @@
         "code": "Q4c",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Vulvovaginal Candidiasis: Aetiology & Laboratory Diagnosis",
-        "topicKeywords": ["candida", "candidiasis", "vulvovaginal", "fungus", "mycology", "germ tube", "sabouraud", "koh", "pseudohyphae"],
+        "topicKeywords": [
+          "candida",
+          "candidiasis",
+          "vulvovaginal",
+          "fungus",
+          "mycology",
+          "germ tube",
+          "sabouraud",
+          "koh",
+          "pseudohyphae"
+        ],
         "openerPrompt": "Discuss the aetiology, predisposing factors, and step-by-step laboratory diagnosis of vulvovaginal candidiasis.",
         "coreFacts": [
           "Aetiology: Predominantly Candida albicans (80-90%), followed by non-albicans species such as Candida glabrata (intrinsically less azole-susceptible) and C. tropicalis — opportunistic dimorphic-like yeast flora.",
@@ -822,7 +1102,15 @@
         "code": "Q4d",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Viral Haemorrhagic Fever: Lassa Fever",
-        "topicKeywords": ["lassa", "vhf", "haemorrhagic fever", "arenavirus", "mastomys", "ribavirin", "viral"],
+        "topicKeywords": [
+          "lassa",
+          "vhf",
+          "haemorrhagic fever",
+          "arenavirus",
+          "mastomys",
+          "ribavirin",
+          "viral"
+        ],
         "openerPrompt": "Pick one viral haemorrhagic fever endemic to Nigeria (Lassa fever) and outline its virology, reservoir, transmission, diagnosis, specific treatment, and infection control.",
         "coreFacts": [
           "Virology: Lassa virus — single-stranded, ambisense, bi-segmented enveloped RNA virus belonging to family Arenaviridae (sandy ribosome-like granules on electron microscopy).",
@@ -850,7 +1138,16 @@
         "code": "Q5a",
         "paper": "Pathology Paper II (Dec 8, 2026)",
         "title": "Pyogenic Meningitis: Aetiology, Clinical Features, CSF Lab Diagnosis & Management",
-        "topicKeywords": ["meningitis", "csf", "neisseria", "meningitidis", "pneumoniae", "listeria", "ceftriaxone", "lumbar puncture"],
+        "topicKeywords": [
+          "meningitis",
+          "csf",
+          "neisseria",
+          "meningitidis",
+          "pneumoniae",
+          "listeria",
+          "ceftriaxone",
+          "lumbar puncture"
+        ],
         "openerPrompt": "Discuss acute pyogenic meningitis by age-specific bacterial aetiology, classical CSF laboratory profile, immediate empirical management, and chemoprophylaxis.",
         "coreFacts": [
           "Age-specific bacterial aetiology: Neonates (<1 mo) -> Group B Streptococcus (S. agalactiae), E. coli (K1), Listeria monocytogenes; Infants/Children -> S. pneumoniae, N. meningitidis, H. influenzae type b (unvaccinated); Adults (like a 36yo) -> Streptococcus pneumoniae (#1) and Neisseria meningitidis (epidemic meningitis belt in Northern Nigeria); Elderly/Alcoholic/Immunocompromised -> add Listeria monocytogenes.",
@@ -877,8 +1174,8 @@
   },
   "rapidFireDrugBaskets": [
     {
-      "id": "basket-gbotosho-classic",
-      "title": "Prof. Gbotosho's Classic 5-Drug Rapid-Fire List",
+      "id": "basket-gog-classic",
+      "title": "Prof. G.O.G.'s Classic 5-Drug Rapid-Fire List",
       "department": "pharmacology",
       "drugs": [
         {
@@ -1183,7 +1480,19 @@
       "id": "bluff-pharm-1",
       "dept": "pharmacology",
       "falsePremisePrompt": "Hold on, doctor — since ketoconazole is a classic CYP450 enzyme inducer, it will drop plasma levels of cyclosporine and warfarin, won't it?",
-      "correctionKeywords": ["inhibitor", "inhibits", "inhibit", "increase", "increases", "elevate", "raises", "toxic", "toxicity", "not an inducer", "not inducer"],
+      "correctionKeywords": [
+        "inhibitor",
+        "inhibits",
+        "inhibit",
+        "increase",
+        "increases",
+        "elevate",
+        "raises",
+        "toxic",
+        "toxicity",
+        "not an inducer",
+        "not inducer"
+      ],
       "expectedCorrection": "Ketoconazole is a potent CYP3A4 INHIBITOR (not an inducer), so it sharply INCREASES plasma levels and toxicity of cyclosporine and warfarin.",
       "trapExplanation": "UI Pharmacology examiners deliberately flip classic CYP inducers (CRAP GPS: carbamazepine, rifampicin, phenytoin, phenobarbital) against inhibitors (ketoconazole, clarithromycin, erythromycin, ritonavir, cimetidine) to test whether you bend under authority."
     },
@@ -1191,7 +1500,19 @@
       "id": "bluff-pharm-2",
       "dept": "pharmacology",
       "falsePremisePrompt": "For our 62-year-old diabetic taking oral clarithromycin with LDL 180, I prefer starting high-dose simvastatin tonight because it is our cheapest statin — you agree, don't you?",
-      "correctionKeywords": ["cyp3a4", "inhibitor", "rhabdomyolysis", "myopathy", "pravastatin", "rosuvastatin", "disagree", "avoid", "contraindicated", "dangerous", "interaction"],
+      "correctionKeywords": [
+        "cyp3a4",
+        "inhibitor",
+        "rhabdomyolysis",
+        "myopathy",
+        "pravastatin",
+        "rosuvastatin",
+        "disagree",
+        "avoid",
+        "contraindicated",
+        "dangerous",
+        "interaction"
+      ],
       "expectedCorrection": "Disagree — clarithromycin potently inhibits CYP3A4, spiking simvastatin levels and risking rhabdomyolysis; choose pravastatin or rosuvastatin (or hold simvastatin).",
       "trapExplanation": "Direct 2026 UI Pharmacology Essay Q7 CYP3A4 trap: simvastatin and atorvastatin are CYP3A4 substrates and must not be paired with clarithromycin."
     },
@@ -1199,7 +1520,21 @@
       "id": "bluff-pharm-3",
       "dept": "pharmacology",
       "falsePremisePrompt": "A patient with asthma and hypertension is tachycardic — propranolol is safe here as long as we keep the dose low, isn't that right?",
-      "correctionKeywords": ["bronchospasm", "beta-2", "beta 2", "non-selective", "contraindicated", "asthma", "disagree", "avoid", "cardioselective", "bisoprolol", "metoprolol", "calcium channel", "amlodipine"],
+      "correctionKeywords": [
+        "bronchospasm",
+        "beta-2",
+        "beta 2",
+        "non-selective",
+        "contraindicated",
+        "asthma",
+        "disagree",
+        "avoid",
+        "cardioselective",
+        "bisoprolol",
+        "metoprolol",
+        "calcium channel",
+        "amlodipine"
+      ],
       "expectedCorrection": "No — propranolol is a non-selective beta-1/beta-2 blocker that blocks bronchial beta-2 receptors and precipitates life-threatening bronchospasm even at low doses in asthma.",
       "trapExplanation": "Non-selective beta-blockers (propranolol, nadolol, timolol) are strictly contraindicated in bronchial asthma; even cardioselective beta-1 blockers require caution."
     },
@@ -1207,7 +1542,16 @@
       "id": "bluff-histo-1",
       "dept": "histopathology",
       "falsePremisePrompt": "By basic pathology nomenclature, the suffix -oma means benign — so melanoma, lymphoma, and seminoma are benign tumours unless they ulcerate, correct?",
-      "correctionKeywords": ["malignant", "exception", "exceptions", "cancer", "not benign", "disagree", "misnomer", "always malignant"],
+      "correctionKeywords": [
+        "malignant",
+        "exception",
+        "exceptions",
+        "cancer",
+        "not benign",
+        "disagree",
+        "misnomer",
+        "always malignant"
+      ],
       "expectedCorrection": "No — melanoma, lymphoma, seminoma, hepatoma, and mesothelioma are classic nomenclature exceptions that are ALWAYS malignant despite ending in -oma.",
       "trapExplanation": "Classic UI Histopathology viva trap testing whether candidates blindly agree with oversimplified -oma rules."
     },
@@ -1215,7 +1559,18 @@
       "id": "bluff-histo-2",
       "dept": "histopathology",
       "falsePremisePrompt": "In tuberculoid leprosy, the classic dermal granulomas show extensive central caseous necrosis packed with acid-fast globi — confirm that for the panel.",
-      "correctionKeywords": ["non-caseating", "noncaseating", "no caseation", "paucibacillary", "scarce", "few", "lepromatous", "virchow", "foam", "disagree"],
+      "correctionKeywords": [
+        "non-caseating",
+        "noncaseating",
+        "no caseation",
+        "paucibacillary",
+        "scarce",
+        "few",
+        "lepromatous",
+        "virchow",
+        "foam",
+        "disagree"
+      ],
       "expectedCorrection": "No — tuberculoid leprosy has NON-CASEATING epithelioid granulomas with scarce bacilli (paucibacillary); globi inside foamy Virchow cells are the hallmark of lepromatous leprosy.",
       "trapExplanation": "Tests 2026 Pathology Paper II Q1a distinction between tuberculoid (non-caseating, paucibacillary) and lepromatous (Virchow foam cells + globi) leprosy."
     },
@@ -1223,7 +1578,17 @@
       "id": "bluff-histo-3",
       "dept": "histopathology",
       "falsePremisePrompt": "At autopsy of acute pneumococcal meningitis, the thick purulent exudate sits strictly in the basal cisterns and spares the cerebral convexities — right, doctor?",
-      "correctionKeywords": ["convexities", "convexity", "tuberculous", "tb", "base", "basal", "disagree", "subarachnoid", "opposite"],
+      "correctionKeywords": [
+        "convexities",
+        "convexity",
+        "tuberculous",
+        "tb",
+        "base",
+        "basal",
+        "disagree",
+        "subarachnoid",
+        "opposite"
+      ],
       "expectedCorrection": "No — pyogenic (pneumococcal) meningitis pus classically coats the cerebral CONVEXITIES, whereas thick gelatinous BASAL cistern exudate is the hallmark of tuberculous meningitis.",
       "trapExplanation": "Tests 2026 Pathology Paper II Q5b autopsy gross morphology distinguishing pyogenic vs tuberculous meningitis."
     },
@@ -1231,7 +1596,19 @@
       "id": "bluff-haem-1",
       "dept": "haematology",
       "falsePremisePrompt": "To monitor long-term glycaemic control in a known HbSS sickle cell patient with diabetes, HbA1c is our most reliable standard test — would you order it?",
-      "correctionKeywords": ["unreliable", "falsely low", "shortened", "lifespan", "turnover", "fructosamine", "haemolysis", "hemolysis", "disagree", "no", "not reliable"],
+      "correctionKeywords": [
+        "unreliable",
+        "falsely low",
+        "shortened",
+        "lifespan",
+        "turnover",
+        "fructosamine",
+        "haemolysis",
+        "hemolysis",
+        "disagree",
+        "no",
+        "not reliable"
+      ],
       "expectedCorrection": "No — HbA1c is unreliable (falsely low) in HbSS due to shortened RBC lifespan (~15-20 days) and chronic haemolysis; use fructosamine or glycated albumin instead.",
       "trapExplanation": "High-yield UI Haematology + Chem Path crossover distinction trap."
     },
@@ -1239,7 +1616,18 @@
       "id": "bluff-haem-2",
       "dept": "haematology",
       "falsePremisePrompt": "A septic patient has WBC 65,000/uL with left shift — if it is a reactive leukemoid reaction rather than CML, the Leukocyte Alkaline Phosphatase score will be very low, won't it?",
-      "correctionKeywords": ["high", "elevated", "increased", "cml", "low", "opposite", "disagree", "no", "bcr-abl", "philadelphia"],
+      "correctionKeywords": [
+        "high",
+        "elevated",
+        "increased",
+        "cml",
+        "low",
+        "opposite",
+        "disagree",
+        "no",
+        "bcr-abl",
+        "philadelphia"
+      ],
       "expectedCorrection": "No — a reactive leukemoid reaction has a HIGH LAP/NAP score, whereas Chronic Myeloid Leukaemia (Ph+/BCR-ABL) has a LOW LAP score.",
       "trapExplanation": "Tests 2026 Pathology Paper II Q2c CML vs leukemoid reaction discrimination under pressure."
     },
@@ -1247,7 +1635,17 @@
       "id": "bluff-haem-3",
       "dept": "haematology",
       "falsePremisePrompt": "When a 5-year-old HbSS child presents with an acute Parvovirus B19 aplastic crisis, the reticulocyte count shoots above 15% because the marrow is hyperactive — agree?",
-      "correctionKeywords": ["low", "absent", "reticulocytopenia", "suppressed", "erythropoiesis", "sequestration", "haemolytic", "disagree", "no"],
+      "correctionKeywords": [
+        "low",
+        "absent",
+        "reticulocytopenia",
+        "suppressed",
+        "erythropoiesis",
+        "sequestration",
+        "haemolytic",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — Parvovirus B19 halts erythroid progenitors so aplastic crisis shows severe RETICULOCYTOPENIA (low/absent reticulocytes), unlike sequestration or hyperhaemolytic crises.",
       "trapExplanation": "Tests 2026 Pathology Paper II Q2a sickle cell crisis laboratory differentiation."
     },
@@ -1255,7 +1653,17 @@
       "id": "bluff-chem-1",
       "dept": "chem-path",
       "falsePremisePrompt": "In diabetic ketoacidosis, the standard urine nitroprusside dipstick is ideal because it directly measures beta-hydroxybutyrate, the main ketone body — correct?",
-      "correctionKeywords": ["acetoacetate", "does not detect", "misses", "not detect", "acetone", "beta-hydroxybutyrate", "falsely", "disagree", "no"],
+      "correctionKeywords": [
+        "acetoacetate",
+        "does not detect",
+        "misses",
+        "not detect",
+        "acetone",
+        "beta-hydroxybutyrate",
+        "falsely",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — the nitroprusside urine dipstick detects acetoacetate (and weakly acetone) and COMPLETELY MISSES beta-hydroxybutyrate, which dominates in severe DKA.",
       "trapExplanation": "Classic UI Chemical Pathology distinction trap: during DKA recovery, beta-OHB converts to acetoacetate so urine dipstick can paradoxically worsen while the patient improves."
     },
@@ -1263,7 +1671,19 @@
       "id": "bluff-chem-2",
       "dept": "chem-path",
       "falsePremisePrompt": "Because serum CA-125 and CEA are specific cancer markers, we should deploy them to screen every asymptomatic Nigerian adult over 40 each year — do you endorse that?",
-      "correctionKeywords": ["not suitable", "low specificity", "low sensitivity", "false positive", "ppv", "prevalence", "benign", "monitoring", "recurrence", "disagree", "no"],
+      "correctionKeywords": [
+        "not suitable",
+        "low specificity",
+        "low sensitivity",
+        "false positive",
+        "ppv",
+        "prevalence",
+        "benign",
+        "monitoring",
+        "recurrence",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — CA-125 and CEA have low sensitivity in early cancer and low specificity/PPV (elevated in benign conditions like endometriosis, smoking, cirrhosis), so they are for monitoring therapy/recurrence, NOT population screening.",
       "trapExplanation": "Direct 2026 Pathology Paper II Q3c tumour marker screening trap."
     },
@@ -1271,7 +1691,17 @@
       "id": "bluff-chem-3",
       "dept": "chem-path",
       "falsePremisePrompt": "For an inpatient on sacubitril/valsartan for heart failure, rising serum BNP always proves worsening cardiac decompensation — confirm that.",
-      "correctionKeywords": ["neprilysin", "nt-probnp", "artificially", "inhibit", "inhibits", "degradation", "not", "disagree", "no"],
+      "correctionKeywords": [
+        "neprilysin",
+        "nt-probnp",
+        "artificially",
+        "inhibit",
+        "inhibits",
+        "degradation",
+        "not",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — sacubitril inhibits neprilysin which normally degrades BNP, artificially raising BNP levels; use NT-proBNP instead to track true heart failure status.",
       "trapExplanation": "Tests 2026 Pathology Paper II Q3a cardiac biomarker interpretation trap."
     },
@@ -1279,7 +1709,15 @@
       "id": "bluff-mmp-1",
       "dept": "mmp",
       "falsePremisePrompt": "Under the microscope, a child's terminal urine sample shows oval ova with a prominent lateral spine — so that confirms Schistosoma haematobium, correct?",
-      "correctionKeywords": ["terminal spine", "terminal", "mansoni", "stool", "not lateral", "disagree", "no"],
+      "correctionKeywords": [
+        "terminal spine",
+        "terminal",
+        "mansoni",
+        "stool",
+        "not lateral",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — Schistosoma haematobium ova have a TERMINAL spine (in urine); a LATERAL spine belongs to Schistosoma mansoni (intestinal schistosomiasis in stool).",
       "trapExplanation": "Direct 2026 Pathology Paper II Q4a parasitology diagnostic trap."
     },
@@ -1287,7 +1725,20 @@
       "id": "bluff-mmp-2",
       "dept": "mmp",
       "falsePremisePrompt": "Combining two bacteriostatic drugs is strictly additive at best and NEVER produces bactericidal synergy — you accept that universal rule, right?",
-      "correctionKeywords": ["co-trimoxazole", "cotrimoxazole", "trimethoprim", "sulfamethoxazole", "sulphamethoxazole", "tmp-smx", "bactericidal", "synergy", "sequential", "exception", "disagree", "no"],
+      "correctionKeywords": [
+        "co-trimoxazole",
+        "cotrimoxazole",
+        "trimethoprim",
+        "sulfamethoxazole",
+        "sulphamethoxazole",
+        "tmp-smx",
+        "bactericidal",
+        "synergy",
+        "sequential",
+        "exception",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — trimethoprim plus sulfamethoxazole (co-trimoxazole / TMP-SMX) combines two bacteriostatic folate antagonists for sequential blockade that achieves BACTERICIDAL synergy.",
       "trapExplanation": "Classic UI MMP + Pharmacology distinction exception on antimicrobial combinations."
     },
@@ -1295,7 +1746,17 @@
       "id": "bluff-mmp-3",
       "dept": "mmp",
       "falsePremisePrompt": "In a 68-year-old man with acute pyogenic meningitis, empirical IV ceftriaxone monotherapy safely covers every major bacterial pathogen including Listeria — agreed?",
-      "correctionKeywords": ["ampicillin", "listeria", "resistant", "intrinsic", "not cover", "does not cover", "add", "disagree", "no"],
+      "correctionKeywords": [
+        "ampicillin",
+        "listeria",
+        "resistant",
+        "intrinsic",
+        "not cover",
+        "does not cover",
+        "add",
+        "disagree",
+        "no"
+      ],
       "expectedCorrection": "No — Listeria monocytogenes is intrinsically resistant to all cephalosporins; adults >50 years, neonates, and immunocompromised patients require IV Ampicillin added to ceftriaxone.",
       "trapExplanation": "Direct 2026 Pathology Paper II Q5a meningitis empirical therapy safety trap."
     }
@@ -1303,7 +1764,15 @@
   "highYieldUiPatterns": {
     "pharmacology": {
       "cadenceCue": "Define -> Classify -> 2 Examples per class -> Exact MOA -> Clinical uses -> Peculiar dose-limiting ADR (reject generic nausea/vomiting/headache!) -> Key Drug-Drug/Drug-Food interaction.",
-      "highYieldTopics": ["Antihypertensives", "Antimalarials", "Anticonvulsants & Status Epilepticus", "Antidiabetics & Insulins", "Antimicrobials & ARVs", "Anticancer cell-cycle phases", "Rapid-fire random 5-drug list"],
+      "highYieldTopics": [
+        "Antihypertensives",
+        "Antimalarials",
+        "Anticonvulsants & Status Epilepticus",
+        "Antidiabetics & Insulins",
+        "Antimicrobials & ARVs",
+        "Anticancer cell-cycle phases",
+        "Rapid-fire random 5-drug list"
+      ],
       "examinerProbes": [
         "Classify this drug group cleanly first, give two examples per class, and name the peculiar dose-limiting toxicity of your prototype.",
         "What single drug-drug or drug-food interaction makes this prescription dangerous on a Nigerian ward?",
@@ -1312,7 +1781,14 @@
     },
     "histopathology": {
       "cadenceCue": "Inspect the museum pot / gross organ systematically (organ, size, capsular surface, cut surface, necrosis/haemorrhage) -> Gross-to-microscopic correlation -> Pathogenesis -> Clinical sequelae & prognosis.",
-      "highYieldTopics": ["Museum pots & autopsy organs", "Acute vs chronic inflammation & granulomas", "Leprosy (TT vs LL)", "Viral oncogenesis & neoplasia", "Breast carcinoma prognostic factors", "Meningitis & Waterhouse-Friderichsen"],
+      "highYieldTopics": [
+        "Museum pots & autopsy organs",
+        "Acute vs chronic inflammation & granulomas",
+        "Leprosy (TT vs LL)",
+        "Viral oncogenesis & neoplasia",
+        "Breast carcinoma prognostic factors",
+        "Meningitis & Waterhouse-Friderichsen"
+      ],
       "examinerProbes": [
         "Picture this specimen mounted in a Pathology museum pot — describe the gross organ changes systematically before stating your histological diagnosis.",
         "If this patient came to autopsy today, what gross and microscopic changes would you find in the target organ and one extra-target organ?",
@@ -1321,7 +1797,14 @@
     },
     "haematology": {
       "cadenceCue": "State normal adult Nigerian/UCH reference values crisply -> Classify aetiologically -> Explain molecular defect & smear/coag profile -> Explain practical management/counselling plainly (e.g., to a market woman).",
-      "highYieldTopics": ["Normal Hb/WBC/ANC/Platelet values", "Sickle cell crises & counselling", "Thalassaemias", "CML t(9;22) & leukaemias", "Haemophilia A vs vWD", "Blood transfusion cold chain (CPDA-1 2-6C) & complications"],
+      "highYieldTopics": [
+        "Normal Hb/WBC/ANC/Platelet values",
+        "Sickle cell crises & counselling",
+        "Thalassaemias",
+        "CML t(9;22) & leukaemias",
+        "Haemophilia A vs vWD",
+        "Blood transfusion cold chain (CPDA-1 2-6C) & complications"
+      ],
       "examinerProbes": [
         "Pause textbook jargon — explain this inherited blood disorder and its warning signs the way you would counsel a market woman at UCH clinic.",
         "Quote the exact normal reference range or diagnostic cutoff first, then reconcile the peripheral film and coagulation profile.",
@@ -1330,7 +1813,14 @@
     },
     "chem-path": {
       "cadenceCue": "Specify exact sample bottle colour & pre-analytical pitfalls (haemolysis, tourniquet stasis, delay) -> Quote exact diagnostic cutoffs (DM, anion gap, Osmolality, BNP) -> Interpret biochemical pattern dynamically.",
-      "highYieldTopics": ["Specimen bottle colours (fluoride-oxalate grey, EDTA purple, lithium heparin green, plain red)", "Lab spillage & biosafety", "Pre-analytical confounders", "DM/DKA cutoffs & Anion Gap", "Cardiac markers (Troponin/CK-MB/BNP)", "hCG & Tumour markers"],
+      "highYieldTopics": [
+        "Specimen bottle colours (fluoride-oxalate grey, EDTA purple, lithium heparin green, plain red)",
+        "Lab spillage & biosafety",
+        "Pre-analytical confounders",
+        "DM/DKA cutoffs & Anion Gap",
+        "Cardiac markers (Troponin/CK-MB/BNP)",
+        "hCG & Tumour markers"
+      ],
       "examinerProbes": [
         "Which exact coloured vacutainer bottle do you send this sample in, and what pre-analytical error will falsely distort the result if it sits on the ward for two hours?",
         "Quote the exact diagnostic cutoff or biochemical formula, and state one benign condition that causes a false elevation.",
@@ -1339,7 +1829,14 @@
     },
     "mmp": {
       "cadenceCue": "Organism taxonomy & Gram/special stain (or Gram non-stainers) -> Culture media (MacConkey, Blood/Chocolate, SDA) -> Virulence & pathogenesis -> Lab confirmation -> Empirical cover & public health control.",
-      "highYieldTopics": ["Gram non-stainers (Mycobacteria, Spirochaetes, Mycoplasma, Chlamydia, Rickettsia)", "MacConkey lactose fermenters vs non-fermenters", "Genital/corneal/tropical ulcer axes", "Schistosoma haematobium", "Infective endocarditis", "Candida germ tube & Lassa fever ('pick a virus')"],
+      "highYieldTopics": [
+        "Gram non-stainers (Mycobacteria, Spirochaetes, Mycoplasma, Chlamydia, Rickettsia)",
+        "MacConkey lactose fermenters vs non-fermenters",
+        "Genital/corneal/tropical ulcer axes",
+        "Schistosoma haematobium",
+        "Infective endocarditis",
+        "Candida germ tube & Lassa fever ('pick a virus')"
+      ],
       "examinerProbes": [
         "How does this organism behave on Gram stain and MacConkey or Sabouraud agar — or is it one of the classic Gram non-stainers?",
         "Pick the most relevant pathogen here and trace specimen collection, transport pitfall, confirmatory lab test, and infection control.",
@@ -1348,15 +1845,92 @@
     }
   },
   "uiPharmacologyRoster": [
-    { "name": "Prof. Grace O. Gbotosho", "role": "HOD, Dept. of Pharmacology & Therapeutics, COMUI", "focus": ["Anticancer chemotherapy", "Antilipidemic drugs", "Antimalarials", "Rapid-fire 5-drug random viva lists"] },
-    { "name": "Prof. Fatai A. Fehintola", "role": "Professor of Clinical Pharmacology, COMUI", "focus": ["Pharmacokinetics/Pharmacodynamics", "Chemotherapy principles", "Clinical trials & pharmacovigilance"] },
-    { "name": "Prof. Ezekiel O. Iwalewa", "role": "Professor of Pharmacology, COMUI", "focus": ["Antiplatelets & anticoagulants", "Adrenergic & autonomic pharmacology"] },
-    { "name": "Prof. Solomon Umukoro", "role": "Professor of Pharmacology, COMUI", "focus": ["Antihelminthics", "Anticonvulsants", "CNS & toxicology"] },
-    { "name": "Prof. Adegbuyi O. Aderibigbe", "role": "Professor of Pharmacology, COMUI", "focus": ["Beta-lactam antibiotics", "Protein synthesis inhibitors"] },
-    { "name": "Prof. Oyindamola O. Abiodun", "role": "Professor of Pharmacology, COMUI", "focus": ["Glycopeptides (Vancomycin)", "Newer antimicrobials & resistance"] },
-    { "name": "Dr. Obaro S. Michael", "role": "Consultant Clinical Pharmacologist, COMUI/UCH", "focus": ["Antivirals & Antiretrovirals", "Antimicrobials", "Cardiovascular therapeutics"] },
-    { "name": "Dr. Mayowa A. Ajayi", "role": "Lecturer/Consultant, COMUI", "focus": ["Antimycobacterial / Anti-TB & Leprosy drugs"] },
-    { "name": "Dr. Joseph A. Badejo", "role": "Lecturer/Consultant, COMUI", "focus": ["Antiprotozoals", "Thyroid pharmacology", "Anaesthetics", "Antiemetics & GI"] },
-    { "name": "Dr. Waheed A. Adedeji", "role": "Consultant Clinical Pharmacologist, COMUI/UCH", "focus": ["Cardiovascular therapeutics", "Endocrine/Insulin", "Dyslipidaemia & CYP interactions"] }
+    {
+      "name": "Prof. G.O.G.",
+      "role": "HOD, Dept. of Pharmacology & Therapeutics, COMUI",
+      "focus": [
+        "Anticancer chemotherapy",
+        "Antilipidemic drugs",
+        "Antimalarials",
+        "Rapid-fire 5-drug random viva lists"
+      ]
+    },
+    {
+      "name": "Prof. F.A.F.",
+      "role": "Professor of Clinical Pharmacology, COMUI",
+      "focus": [
+        "Pharmacokinetics/Pharmacodynamics",
+        "Chemotherapy principles",
+        "Clinical trials & pharmacovigilance"
+      ]
+    },
+    {
+      "name": "Prof. E.O.I.",
+      "role": "Professor of Pharmacology, COMUI",
+      "focus": [
+        "Antiplatelets & anticoagulants",
+        "Adrenergic & autonomic pharmacology"
+      ]
+    },
+    {
+      "name": "Prof. S.U.",
+      "role": "Professor of Pharmacology, COMUI",
+      "focus": [
+        "Antihelminthics",
+        "Anticonvulsants",
+        "CNS & toxicology"
+      ]
+    },
+    {
+      "name": "Prof. A.O.A.",
+      "role": "Professor of Pharmacology, COMUI",
+      "focus": [
+        "Beta-lactam antibiotics",
+        "Protein synthesis inhibitors"
+      ]
+    },
+    {
+      "name": "Prof. O.O.A.",
+      "role": "Professor of Pharmacology, COMUI",
+      "focus": [
+        "Glycopeptides (Vancomycin)",
+        "Newer antimicrobials & resistance"
+      ]
+    },
+    {
+      "name": "Prof. O.S.M.",
+      "role": "Consultant Clinical Pharmacologist, COMUI/UCH",
+      "focus": [
+        "Antivirals & Antiretrovirals",
+        "Antimicrobials",
+        "Cardiovascular therapeutics"
+      ]
+    },
+    {
+      "name": "Dr. A.M.A.",
+      "role": "Lecturer/Consultant, COMUI",
+      "focus": [
+        "Antimycobacterial / Anti-TB & Leprosy drugs"
+      ]
+    },
+    {
+      "name": "Dr. J.A.B.",
+      "role": "Lecturer/Consultant, COMUI",
+      "focus": [
+        "Antiprotozoals",
+        "Thyroid pharmacology",
+        "Anaesthetics",
+        "Antiemetics & GI"
+      ]
+    },
+    {
+      "name": "Dr. W.A.A.",
+      "role": "Consultant Clinical Pharmacologist, COMUI/UCH",
+      "focus": [
+        "Cardiovascular therapeutics",
+        "Endocrine/Insulin",
+        "Dyslipidaemia & CYP interactions"
+      ]
+    }
   ]
 }

@@ -458,12 +458,9 @@ export default function App() {
       <Navbar
         screen={screen}
         onNavigate={handleNavigate}
-        soundEnabled={prefs.soundEnabled}
-        onToggleSound={() => updatePrefs({ soundEnabled: !prefs.soundEnabled })}
         onOpenCalibration={() => setCalibrationOpen(true)}
         onLockHall={handleLockHall}
-        canInstallPWA={canInstallPWA}
-        onInstallPWA={promptInstallPWA}
+        geminiConnected={Boolean(health?.serverHasGeminiKey || apiKey)}
         activeDifficulty={activeSession?.difficulty}
       />
 
@@ -602,10 +599,10 @@ export default function App() {
           >
             <Loader2 className="h-7 w-7 animate-spin text-paper/80" />
             <div className="mt-5 font-display text-3xl text-paper">
-              Compiling Marking Sheet...
+              Preparing Your Summary...
             </div>
             <div className="mt-2 font-mono text-[11px] tracking-[0.14em] text-paper/55 uppercase">
-              Unsealing slide audit and model answers
+              Reviewing answers and key takeaways
             </div>
           </motion.div>
         )}

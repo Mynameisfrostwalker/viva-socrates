@@ -14,47 +14,28 @@ import { playExamBell } from '../utils/soundscape.js';
 
 const DEPARTMENTS = [
   { id: 'all', label: 'All' },
-  { id: 'chem-path', label: 'Chemical Pathology & Immunology' },
+  { id: 'chem-path', label: 'Chem Path' },
   { id: 'haematology', label: 'Haematology' },
   { id: 'histopathology', label: 'Histopathology' },
-  { id: 'mmp', label: 'Medical Microbiology & Parasitology' },
+  { id: 'mmp', label: 'Microbiology' },
   { id: 'pharmacology', label: 'Pharmacology' },
 ];
-
-const BLOCKS = [
-  { id: 'all', label: 'All Blocks' },
-  { id: 'block1', label: 'Block 1' },
-  { id: 'block2', label: 'Block 2' },
-  { id: 'block3', label: 'Block 3' },
-];
-
-function slideMatchesBlock(slide, activeBlock) {
-  if (activeBlock === 'all') return true;
-  const raw = (slide?.block || '').toLowerCase();
-  if (activeBlock === 'block1') return /block\s*1\b/.test(raw);
-  if (activeBlock === 'block2') return /block\s*2\b/.test(raw);
-  if (activeBlock === 'block3') return /block\s*3\b/.test(raw);
-  return true;
-}
 
 const DIFFICULTIES = [
   {
     id: 'normal',
     label: 'Normal',
-    turns: '6 turns',
-    cue: 'Pass Table — foundational mechanisms with structured follow-ups.',
+    cue: 'Core definitions, classifications, and causes (6 turns).',
   },
   {
     id: 'hard',
     label: 'Hard',
-    turns: '8 turns',
-    cue: 'Panel Viva — clinical vignettes and lab discrepancies.',
+    cue: 'Mechanisms, lab diagnosis, and clinical comparisons (8 turns).',
   },
   {
     id: 'impossible',
-    label: 'Impossible',
-    turns: '9 turns',
-    cue: 'No Mercy — distinction traps and relentless counter-premises.',
+    label: 'IMPOSSIBLE',
+    cue: 'Distinction grilling: drug interactions, cutoffs, and traps (9 turns).',
   },
 ];
 
@@ -97,7 +78,6 @@ export default function ExaminationBoard({
   history = [],
 }) {
   const [activeDept, setActiveDept] = useState(initialDepartment || 'all');
-  const [activeBlock, setActiveBlock] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [difficulty, setDifficulty] = useState(initialDifficulty || 'normal');
   const [panelMode, setPanelMode] = useState(() =>
@@ -110,7 +90,7 @@ export default function ExaminationBoard({
   const [selectedLecturerId, setSelectedLecturerId] = useState(null);
   const [selectedSlideId, setSelectedSlideId] = useState(null);
   const [expandedLecturerId, setExpandedLecturerId] = useState(null);
-  const [showPanelOptions, setShowPanelOptions] = useState(false);
+  const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [essayDefense, setEssayDefense] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -147,39 +127,35 @@ export default function ExaminationBoard({
   const deptCounts = useMemo(() => {
     const counts = { all: 0 };
     lecturers.forEach((l) => {
-      const hasMatchingBlock =
-        activeBlock === 'all' ||
-        (l.slides || []).some((s) => slideMatchesBlock(s, activeBlock));
-      if (!hasMatchingBlock) return;
+      const slideCount = (l.slides || []).length;
+      if (!slideCount) return;
       counts.all += 1;
       counts[l.department] = (counts[l.department] || 0) + 1;
     });
     return counts;
-  }, [lecturers, activeBlock]);
+  }, [lecturers]);
 
   const filteredLecturers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const out = [];
     for (const lec of lecturers) {
       if (activeDept !== 'all' && lec.department !== activeDept) continue;
-      const blockSlides = (lec.slides || []).filter((s) =>
-        slideMatchesBlock(s, activeBlock)
-      );
-      if (blockSlides.length === 0) continue;
+      const slides = lec.slides || [];
+      if (slides.length === 0) continue;
 
       if (!q) {
-        out.push({ ...lec, visibleSlides: blockSlides });
+        out.push({ ...lec, visibleSlides: slides });
         continue;
       }
 
-      const lecHay = [lec.name, lec.title, lec.departmentLabel, lec.hallRoom]
+      const lecHay = [lec.name, lec.title, lec.departmentLabel]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       const lecMatches = lecHay.includes(q);
 
-      const matchingSlides = blockSlides.filter((s) =>
-        [s.title, s.sourceFile, s.highYieldTag, s.block, s.summary]
+      const matchingSlides = slides.filter((s) =>
+        [s.title, s.sourceFile, s.highYieldTag, s.summary]
           .filter(Boolean)
           .join(' ')
           .toLowerCase()
@@ -189,13 +165,13 @@ export default function ExaminationBoard({
       if (matchingSlides.length > 0) {
         out.push({ ...lec, visibleSlides: matchingSlides });
       } else if (lecMatches) {
-        out.push({ ...lec, visibleSlides: blockSlides });
+        out.push({ ...lec, visibleSlides: slides });
       }
     }
     return out;
-  }, [lecturers, activeDept, activeBlock, searchQuery]);
+  }, [lecturers, activeDept, searchQuery]);
 
-  // Auto-select first matching lecturer & slide when catalog arrives or filters switch
+  // Auto-select first matching lecturer & topic when catalog loads or filters change
   useEffect(() => {
     if (!filteredLecturers.length) return;
     const matchedLec = filteredLecturers.find((l) => l.id === selectedLecturerId);
@@ -265,11 +241,11 @@ export default function ExaminationBoard({
     }));
   };
 
-  const isAutoExpandedFilter = Boolean(searchQuery.trim()) || activeBlock !== 'all';
+  const isSearching = Boolean(searchQuery.trim());
 
   const handleToggleLecturer = (lec) => {
     const visibleSlides = lec.visibleSlides || lec.slides || [];
-    if (isAutoExpandedFilter) {
+    if (isSearching) {
       setSelectedLecturerId(lec.id);
       if (visibleSlides.length > 0 && !visibleSlides.some((s) => s.id === selectedSlideId)) {
         setSelectedSlideId(visibleSlides[0].id);
@@ -345,42 +321,21 @@ export default function ExaminationBoard({
 
   const isImpossible = difficulty === 'impossible';
   const externalParts = formatExternalParts(selectedExternal);
-
-  const panelSummaryLine = useMemo(() => {
-    const modeLabel =
-      panelMode === 'panel'
-        ? 'UI + External'
-        : panelMode === 'external'
-        ? 'External'
-        : 'Solo UI';
-    const parts = [modeLabel];
-    if ((panelMode === 'panel' || panelMode === 'external') && externalParts.displayName) {
-      parts.push(externalParts.displayName);
-    }
-    if (essayDefense) {
-      parts.push('2026 Essay Defense');
-    }
-    if (studentName && studentName.trim()) {
-      parts.push(studentName.trim());
-    }
-    return parts.join(' · ');
-  }, [panelMode, externalParts.displayName, essayDefense, studentName]);
-
   const activeDiffObj = DIFFICULTIES.find((d) => d.id === difficulty) || DIFFICULTIES[0];
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-paper text-ink">
-      <div className="mx-auto max-w-[1360px] px-5 pt-7 pb-28 sm:px-8 lg:px-12 lg:pt-9 lg:pb-20">
-        {/* Compact Page Title */}
-        <h1 className="font-display text-3xl tracking-[-0.025em] text-ink sm:text-[2.6rem]">
-          Examiners &amp; Lecture Slides
+    <div className="min-h-[calc(100vh-3.5rem)] bg-paper text-ink">
+      <div className="mx-auto max-w-[1280px] px-5 pt-7 pb-28 sm:px-8 lg:px-12 lg:pt-9 lg:pb-20">
+        {/* Clean Page Heading */}
+        <h1 className="font-display text-3xl tracking-[-0.025em] text-ink sm:text-[2.4rem]">
+          Choose a Topic
         </h1>
 
-        {/* Row 1: Bottom-Border Department Tabs */}
+        {/* Department Tabs */}
         <div
           role="tablist"
-          aria-label="Filter by MB II department"
-          className="mt-5 flex flex-wrap items-center gap-x-7 gap-y-2 border-b border-ink/15"
+          aria-label="Filter by department"
+          className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-ink/15"
         >
           {DEPARTMENTS.map((dept) => {
             const active = activeDept === dept.id;
@@ -392,7 +347,7 @@ export default function ExaminationBoard({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveDept(dept.id)}
-                className={`-mb-px border-b-2 pb-3 text-sm transition-colors ${
+                className={`-mb-px border-b-2 pb-2.5 text-sm transition-colors ${
                   active
                     ? 'border-ink font-medium text-ink'
                     : 'border-transparent text-ink-muted hover:text-ink'
@@ -407,7 +362,7 @@ export default function ExaminationBoard({
           })}
         </div>
 
-        {/* Row 2: Single Calm Toolbar (Search + Block Select + Quiet Random Viva) */}
+        {/* Minimal Search + Random Viva Row */}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
           <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
             <Search className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" />
@@ -415,8 +370,8 @@ export default function ExaminationBoard({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search examiner or topic..."
-              aria-label="Search examiners and slides"
+              placeholder="Search topic or lecturer..."
+              aria-label="Search topics and lecturers"
               className="w-full border-b border-ink/25 bg-transparent py-2 pl-6 pr-6 text-sm text-ink placeholder-ink-faint focus:border-ink focus:outline-none"
             />
             {searchQuery && (
@@ -431,30 +386,15 @@ export default function ExaminationBoard({
             )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <select
-              aria-label="Filter by MB II block"
-              value={activeBlock}
-              onChange={(e) => setActiveBlock(e.target.value)}
-              className="border-b border-ink/25 bg-transparent py-2 pr-2 font-mono text-xs text-ink focus:border-ink focus:outline-none"
-            >
-              {BLOCKS.map((blk) => (
-                <option key={blk.id} value={blk.id} className="bg-paper text-ink">
-                  {blk.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              disabled={loading || !lecturers.length || startingViva}
-              onClick={handleRandomViva}
-              className="inline-flex items-center gap-2 border border-ink/25 px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion disabled:opacity-40"
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              <span>Random Viva</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={loading || !lecturers.length || startingViva}
+            onClick={handleRandomViva}
+            className="inline-flex items-center gap-2 border border-ink/25 px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:border-vermilion hover:text-vermilion disabled:opacity-40"
+          >
+            <Shuffle className="h-3.5 w-3.5" />
+            <span>Random Viva</span>
+          </button>
         </div>
 
         {/* Loading State */}
@@ -462,7 +402,7 @@ export default function ExaminationBoard({
           <div className="mt-10 divide-y divide-ink/15">
             {[1, 2, 3, 4, 5].map((n) => (
               <div key={n} className="py-5">
-                <div className="h-6 w-56 bg-paper-alt" />
+                <div className="h-5 w-48 bg-paper-alt" />
               </div>
             ))}
           </div>
@@ -475,7 +415,7 @@ export default function ExaminationBoard({
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-vermilion" />
               <div>
                 <p className="font-display text-2xl text-ink">
-                  Unable to load the examiner index
+                  Unable to load topics
                 </p>
                 <p className="mt-1 text-sm text-ink-muted">{error}</p>
                 <button
@@ -490,28 +430,25 @@ export default function ExaminationBoard({
           </div>
         )}
 
-        {/* Main 12-Col Swiss Split: Progressive Accordion Directory + 4-Chunk Sticky Slip */}
+        {/* Main 2-Column Split: Minimalist Accordions + 3-Part Sticky Start Card */}
         {!loading && !error && (
-          <div className="mt-8 grid grid-cols-1 gap-12 lg:grid-cols-12">
-            {/* Left Column (7–8 cols): Progressive Accordion Examiner List */}
+          <div className="mt-7 grid grid-cols-1 gap-10 lg:grid-cols-12">
+            {/* Left Column: Minimalist Lecturer Accordions (ONLY acronym + topic count) */}
             <div className="lg:col-span-7 xl:col-span-8">
               {filteredLecturers.length === 0 ? (
                 <div className="border-t border-ink/15 py-16 text-center">
-                  <p className="font-display text-3xl text-ink">
-                    {searchQuery.trim()
-                      ? <>No examiners match &ldquo;{searchQuery}&rdquo;</>
-                      : 'No lecture slides in this block filter'}
+                  <p className="font-display text-2xl text-ink">
+                    No topics match &ldquo;{searchQuery}&rdquo;
                   </p>
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
                       setActiveDept('all');
-                      setActiveBlock('all');
                     }}
                     className="mt-4 border-b border-ink pb-0.5 text-sm font-medium text-ink hover:border-vermilion hover:text-vermilion"
                   >
-                    Clear filters
+                    Clear search
                   </button>
                 </div>
               ) : (
@@ -519,43 +456,30 @@ export default function ExaminationBoard({
                   {filteredLecturers.map((lec) => {
                     const isLecSelected = selectedLecturer?.id === lec.id;
                     const visibleSlides = lec.visibleSlides || lec.slides || [];
-                    const isExpanded =
-                      isAutoExpandedFilter || expandedLecturerId === lec.id;
-                    const subtitle =
-                      activeDept === 'all' ? lec.departmentLabel : lec.title;
+                    const isExpanded = isSearching || expandedLecturerId === lec.id;
 
                     return (
                       <section key={lec.id}>
-                        {/* Crisp Single-Line Accordion Trigger */}
                         <button
                           type="button"
                           aria-expanded={isExpanded}
                           onClick={() => handleToggleLecturer(lec)}
-                          className={`flex w-full items-baseline justify-between gap-4 py-4 text-left transition-colors ${
-                            isExpanded
-                              ? 'text-ink'
-                              : 'text-ink hover:bg-paper-alt/45'
+                          className={`flex w-full items-center justify-between gap-4 py-3.5 text-left transition-colors ${
+                            isExpanded ? 'text-ink' : 'text-ink hover:bg-paper-alt/45'
                           }`}
                         >
-                          <div className="flex min-w-0 flex-1 items-baseline gap-3">
-                            <h2
-                              className={`shrink-0 font-display text-[1.45rem] leading-tight tracking-[-0.015em] sm:text-[1.6rem] ${
-                                isLecSelected ? 'text-ink' : 'text-ink/90'
-                              }`}
-                            >
-                              {lec.name}
-                            </h2>
-                            {subtitle && (
-                              <span className="hidden truncate text-xs text-ink-muted sm:inline">
-                                {subtitle}
-                              </span>
-                            )}
-                          </div>
+                          <h2
+                            className={`font-display text-xl leading-tight tracking-[-0.01em] sm:text-[1.4rem] ${
+                              isLecSelected ? 'text-ink' : 'text-ink/85'
+                            }`}
+                          >
+                            {lec.name}
+                          </h2>
 
                           <div className="flex shrink-0 items-center gap-2 font-mono text-[11px] tabular-nums text-ink-faint">
                             <span>
                               {visibleSlides.length}{' '}
-                              {visibleSlides.length === 1 ? 'slide' : 'slides'}
+                              {visibleSlides.length === 1 ? 'topic' : 'topics'}
                             </span>
                             {isExpanded ? (
                               <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
@@ -565,22 +489,18 @@ export default function ExaminationBoard({
                           </div>
                         </button>
 
-                        {/* Expanded Scannable Slide List (Max 1 metadata line per slide) */}
                         {isExpanded && (
-                          <div className="divide-y divide-ink/10 border-t border-ink/10 pb-3">
+                          <div className="divide-y divide-ink/10 border-t border-ink/10 pb-2">
                             {visibleSlides.map((slide) => {
                               const activeSlide =
                                 isLecSelected && selectedSlide?.id === slide.id;
-                              const metaLine = [slide.block, slide.highYieldTag]
-                                .filter(Boolean)
-                                .join(' · ');
 
                               return (
                                 <button
                                   key={slide.id}
                                   type="button"
                                   onClick={() => handleSelectSlide(lec, slide)}
-                                  className={`flex w-full items-start justify-between gap-4 border-l-2 py-3.5 pl-4 pr-3 text-left transition-colors ${
+                                  className={`flex w-full items-center justify-between gap-4 border-l-2 py-3 pl-4 pr-3 text-left transition-colors ${
                                     activeSlide
                                       ? isImpossible
                                         ? 'border-vermilion bg-paper-alt'
@@ -588,20 +508,13 @@ export default function ExaminationBoard({
                                       : 'border-transparent hover:border-ink/25 hover:bg-paper-alt/55'
                                   }`}
                                 >
-                                  <div className="min-w-0">
-                                    <div className="text-[15px] font-medium leading-snug text-ink">
-                                      {slide.title}
-                                    </div>
-                                    {metaLine && (
-                                      <div className="mt-1 truncate font-mono text-[11px] text-ink-faint">
-                                        {metaLine}
-                                      </div>
-                                    )}
-                                  </div>
+                                  <span className="text-sm font-medium leading-snug text-ink">
+                                    {slide.title}
+                                  </span>
 
                                   {activeSlide && (
                                     <span
-                                      className={`shrink-0 pt-0.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase ${
+                                      className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.1em] uppercase ${
                                         isImpossible ? 'text-vermilion' : 'text-ink'
                                       }`}
                                     >
@@ -620,28 +533,23 @@ export default function ExaminationBoard({
               )}
             </div>
 
-            {/* Right Column (4–5 cols): Uncluttered 4-Chunk Sticky Examination Slip */}
+            {/* Right Column: Simple 3-Thing Sticky Panel (Topic · 3 Modes · Start Viva) */}
             <aside className="lg:col-span-5 xl:col-span-4">
               <div className="sticky top-20 space-y-4">
                 <div className="border border-ink/20 bg-paper-bright p-5 shadow-sheet sm:p-6">
                   {selectedLecturer && selectedSlide ? (
                     <div className="space-y-5">
-                      {/* Chunk 1: Selected Examiner & Slide */}
+                      {/* 1. Selected Topic */}
                       <div>
-                        <div className="font-display text-[1.65rem] leading-tight tracking-[-0.015em] text-ink">
+                        <div className="font-mono text-[11px] tracking-[0.08em] text-ink-faint uppercase">
                           {selectedLecturer.name}
                         </div>
-                        <div className="mt-1.5 font-editorial text-[1.05rem] font-medium leading-snug text-ink">
+                        <div className="mt-1 font-display text-2xl leading-snug tracking-[-0.015em] text-ink">
                           {selectedSlide.title}
                         </div>
-                        {selectedSlide.summary && (
-                          <p className="mt-1 line-clamp-1 text-xs text-ink-muted">
-                            {selectedSlide.summary}
-                          </p>
-                        )}
                       </div>
 
-                      {/* Chunk 2: Clean 3-Segment Difficulty Bar */}
+                      {/* 2. 3 Mode Buttons */}
                       <div className="border-t border-ink/15 pt-4">
                         <div className="grid grid-cols-3 divide-x divide-ink/20 border border-ink/20">
                           {DIFFICULTIES.map((d) => {
@@ -653,7 +561,7 @@ export default function ExaminationBoard({
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => handleSelectDifficulty(d.id)}
-                                className={`px-2 py-2 text-center transition-colors ${
+                                className={`px-2 py-2.5 text-center font-mono text-[11px] font-medium tracking-[0.06em] transition-colors ${
                                   active
                                     ? imp
                                       ? 'bg-vermilion text-paper'
@@ -661,12 +569,7 @@ export default function ExaminationBoard({
                                     : 'bg-transparent text-ink-muted hover:bg-paper-alt hover:text-ink'
                                 }`}
                               >
-                                <div className="font-mono text-[10px] font-medium tracking-[0.06em] uppercase">
-                                  {d.label}
-                                </div>
-                                <div className="mt-0.5 font-mono text-[9px] opacity-75">
-                                  {d.turns}
-                                </div>
+                                {d.label}
                               </button>
                             );
                           })}
@@ -676,35 +579,52 @@ export default function ExaminationBoard({
                         </p>
                       </div>
 
-                      {/* Chunk 3: Collapsible Panel & Candidate Options (Collapsed by default) */}
-                      <div className="border-t border-ink/15 pt-4">
+                      {/* 3. Big Start Viva Button */}
+                      <div>
+                        {startError && (
+                          <div className="mb-3 border-l-2 border-vermilion bg-vermilion-soft px-3 py-2 text-xs text-vermilion">
+                            {startError}
+                          </div>
+                        )}
                         <button
                           type="button"
-                          aria-expanded={showPanelOptions}
-                          onClick={() => setShowPanelOptions((open) => !open)}
-                          className="flex w-full items-center justify-between gap-3 text-left"
+                          disabled={startingViva}
+                          onClick={handleBeginClick}
+                          className={`flex w-full items-center justify-center gap-2.5 px-5 py-3.5 text-sm font-medium text-paper transition-colors disabled:opacity-50 ${
+                            isImpossible
+                              ? 'bg-vermilion hover:bg-vermilion-dark'
+                              : 'bg-ink hover:bg-vermilion'
+                          }`}
                         >
-                          <div className="min-w-0">
-                            <div className="font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase">
-                              Panel &amp; Candidate Options
-                            </div>
-                            <div className="mt-0.5 truncate text-xs font-medium text-ink">
-                              {panelSummaryLine}
-                            </div>
-                          </div>
-                          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] tracking-[0.08em] text-ink-muted uppercase hover:text-ink">
-                            <span>{showPanelOptions ? 'Hide' : 'Change'}</span>
-                            {showPanelOptions ? (
-                              <ChevronUp className="h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronRight className="h-3.5 w-3.5" />
-                            )}
-                          </span>
+                          {startingViva ? (
+                            <>
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                              <span>Starting...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Start Viva</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+
+                      {/* Collapsed More Options Link */}
+                      <div className="border-t border-ink/10 pt-3">
+                        <button
+                          type="button"
+                          aria-expanded={showMoreOptions}
+                          onClick={() => setShowMoreOptions((open) => !open)}
+                          className="inline-flex items-center gap-1 text-xs text-ink-muted transition-colors hover:text-ink"
+                        >
+                          <span>More options</span>
+                          <span aria-hidden="true">{showMoreOptions ? '▾' : '▸'}</span>
                         </button>
 
-                        {showPanelOptions && (
+                        {showMoreOptions && (
                           <div className="mt-4 space-y-4 border-t border-ink/10 pt-4">
-                            {/* 3-Segment Panel Format */}
+                            {/* Panel Format */}
                             <div>
                               <div className="mb-1.5 font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase">
                                 Panel Format
@@ -718,7 +638,7 @@ export default function ExaminationBoard({
                                       type="button"
                                       aria-pressed={active}
                                       onClick={() => handleSelectPanelMode(pm.id)}
-                                      className={`px-1.5 py-1.5 text-center font-mono text-[10px] font-medium tracking-[0.03em] transition-colors ${
+                                      className={`px-1.5 py-1.5 text-center font-mono text-[10px] font-medium transition-colors ${
                                         active
                                           ? 'bg-ink text-paper'
                                           : 'bg-transparent text-ink-muted hover:bg-paper-alt hover:text-ink'
@@ -765,7 +685,7 @@ export default function ExaminationBoard({
                                     2026 Essay Paper Defense
                                   </div>
                                   <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">
-                                    Opens with UI Nov/Dec 2026 written essay questions before bench probes
+                                    Start from UI 2026 written essay questions
                                   </p>
                                 </div>
                                 <input
@@ -778,13 +698,13 @@ export default function ExaminationBoard({
                               </label>
                             </div>
 
-                            {/* Optional Candidate Name */}
+                            {/* Candidate Name */}
                             <div>
                               <label
                                 htmlFor="candidate-name-input"
                                 className="block font-mono text-[10px] tracking-[0.1em] text-ink-faint uppercase"
                               >
-                                Candidate Name (Optional)
+                                Your Name (Optional)
                               </label>
                               <input
                                 id="candidate-name-input"
@@ -798,43 +718,10 @@ export default function ExaminationBoard({
                           </div>
                         )}
                       </div>
-
-                      {/* Chunk 4: ONE Bold Primary CTA */}
-                      <div>
-                        {startError && (
-                          <div className="mb-3 border-l-2 border-vermilion bg-vermilion-soft px-3 py-2 text-xs text-vermilion">
-                            {startError}
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          disabled={startingViva}
-                          onClick={handleBeginClick}
-                          className={`flex w-full items-center justify-center gap-2.5 px-5 py-3 text-sm font-medium text-paper transition-colors disabled:opacity-50 ${
-                            isImpossible
-                              ? 'bg-vermilion hover:bg-vermilion-dark'
-                              : 'bg-ink hover:bg-vermilion'
-                          }`}
-                        >
-                          {startingViva ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                              <span>Preparing Desk...</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>
-                                {isImpossible ? 'Begin Impossible Viva' : 'Begin Viva'}
-                              </span>
-                              <ArrowRight className="h-4 w-4" />
-                            </>
-                          )}
-                        </button>
-                      </div>
                     </div>
                   ) : (
                     <p className="py-10 text-center text-sm text-ink-muted">
-                      Select any lecture slide to prepare your examination slip.
+                      Pick any topic on the left to start.
                     </p>
                   )}
                 </div>
@@ -890,9 +777,9 @@ export default function ExaminationBoard({
         )}
       </div>
 
-      {/* Sleek Single-Row Mobile Sticky Quick-Launch Bar */}
+      {/* Mobile Sticky Quick-Launch Bar */}
       {!loading && !error && selectedLecturer && selectedSlide && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper-bright/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/15 bg-paper-bright px-4 py-3 lg:hidden">
           <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="truncate text-xs font-medium text-ink">
@@ -903,7 +790,6 @@ export default function ExaminationBoard({
                 <span className={isImpossible ? 'font-semibold text-vermilion uppercase' : 'uppercase'}>
                   {difficulty}
                 </span>
-                {panelMode === 'panel' ? ' · Panel' : ''}
               </div>
             </div>
             <button
@@ -914,7 +800,7 @@ export default function ExaminationBoard({
                 isImpossible ? 'bg-vermilion' : 'bg-ink'
               }`}
             >
-              <span>{startingViva ? 'Starting...' : 'Begin Viva'}</span>
+              <span>{startingViva ? 'Starting...' : 'Start Viva'}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

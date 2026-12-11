@@ -377,8 +377,8 @@ export default function CalibrationModal({
 
               {activeTab === 'audio' && (
                 <div className="space-y-6">
-                  {/* Voice & STT Engines */}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {/* Voice, STT Engine & Speech Accent */}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div>
                       <label
                         htmlFor="voice-engine-select"
@@ -410,8 +410,28 @@ export default function CalibrationModal({
                         onChange={(e) => onUpdatePrefs({ sttMode: e.target.value })}
                         className="mt-1.5 w-full border border-ink/25 bg-paper-bright px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
                       >
-                        <option value="auto">Auto (Web Speech → Gemini)</option>
-                        <option value="gemini">Gemini Medical Audio STT</option>
+                        <option value="auto">Auto (Gemini Audio + Live)</option>
+                        <option value="gemini">Gemini Audio STT</option>
+                        <option value="browser">Browser STT Only</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="speech-accent-select"
+                        className="block font-mono text-[10px] tracking-[0.12em] text-ink-faint uppercase"
+                      >
+                        Speech Accent
+                      </label>
+                      <select
+                        id="speech-accent-select"
+                        value={prefs.speechLang || 'en-NG'}
+                        onChange={(e) => onUpdatePrefs({ speechLang: e.target.value })}
+                        className="mt-1.5 w-full border border-ink/25 bg-paper-bright px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
+                      >
+                        <option value="en-NG">Nigerian English (en-NG)</option>
+                        <option value="en-GB">British English (en-GB)</option>
+                        <option value="en-US">US English (en-US)</option>
                       </select>
                     </div>
                   </div>
@@ -480,10 +500,10 @@ export default function CalibrationModal({
                       </div>
                       <input
                         type="range"
-                        min="1400"
-                        max="3600"
+                        min="2000"
+                        max="4400"
                         step="200"
-                        value={prefs.silenceTimeoutMs}
+                        value={Math.max(2000, prefs.silenceTimeoutMs || 2800)}
                         onChange={(e) =>
                           onUpdatePrefs({ silenceTimeoutMs: parseInt(e.target.value, 10) })
                         }

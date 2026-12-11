@@ -97,7 +97,7 @@ export const DIFFICULTY_CONFIG = {
 };
 
 export const MOVE_META = {
-  opening: { label: 'Opening Vignette', ladderLevel: 0 },
+  opening: { label: 'Opening Question', ladderLevel: 0 },
   clarifying: { label: 'Clarifying', ladderLevel: 1 },
   probing: { label: 'Probing', ladderLevel: 2 },
   connecting: { label: 'Connecting', ladderLevel: 3 },
@@ -395,65 +395,976 @@ export function evaluateBluffTrapResponse(studentAnswer, activeBluffTrap, preAss
   return 'trapped';
 }
 
-function buildUiDepartmentSpotterProbe({ department, difficulty, slide, turnIdx = 1, askedQuestions = [] }) {
-  const dept = String(department || '').trim().toLowerCase();
-  const candidates = [];
+// ============================================================================
+// DYNAMIC COMBINATORIAL UI MBBS PART II PQ QUESTION SYNTHESIZER (12 TEMPLATES)
+// Generates tens of thousands of crisp 8-26 word oral questions across ANY slide
+// with ZERO verbatim answer leaks and ZERO long clinical vignette paragraphs!
+// ============================================================================
 
-  if (dept === 'pharmacology') {
-    const baskets = getRapidFireDrugBaskets();
-    if (baskets.length > 0) {
-      const b = baskets[turnIdx % baskets.length];
-      const names = (b.drugs || []).map((d) => d.name).join(', ');
-      if (names) {
-        candidates.push(
-          `I'm calling five drugs — ${names}. Pick any two and give me class, MOA, indication, and peculiar side effect?`
-        );
+const UI_PQ_TEMPLATES = [
+  'define_classify',
+  'mechanism_moa',
+  'compare_contrast',
+  'why_clinical',
+  'list_enumerate',
+  'peculiar_adr',
+  'lab_bottle_cutoff',
+  'pot_autopsy',
+  'drug_interaction',
+  'rule_exception',
+  'market_woman',
+  'rapid_fire_drill',
+];
+
+const DEPT_LIST_NOUNS = {
+  pharmacology: ['clinical indications', 'drug classes', 'contraindications', 'prototype drugs'],
+  mmp: ['causative organisms', 'virulence factors', 'diagnostic tests', 'complications'],
+  haematology: ['causes', 'blood film features', 'complications', 'investigations'],
+  'chem-path': ['causes', 'biochemical findings', 'pre-analytical errors', 'complications'],
+  histopathology: ['causes', 'gross features', 'microscopic hallmarks', 'complications'],
+};
+
+const OVERVIEW_META_SLIDE_RX =
+  /\b(?:modern\s+health\s+care|laboratory\s+techniques?|specimen\s+collection|professional\s+responsibility|secrecy|negligence|diagnostic\s+techniques?|historical\s+background|anatomic\s+pathology|normal\s+cell|cell\s+cycle|cell\s+growth|molecular\s+biology|sterilisation|sterilization|biosafety|normal\s+human\s+microbiota|normal\s+haemostasis|normal\s+hemostasis|reference\s+values|reference\s+intervals?|medical\s+decision\s+limits?|quality\s+control|quality\s+assurance|red\s+cell\s+indices|clinical\s+trials?|development\s+and\s+regulation|pharmacokinetics|pharmacodynamics|special\s+populations|nutritional\s+assessment|immunology|b\s+and\s+t\s+cells|baltimore|antimicrobial\s+chemotherapy|drug\s+resistance|basic\s+principles|medical\s+mycology|medical\s+microbiology|bacteriology|virology|parasites\s+of\s+medical\s+importance|assessment\s+of\s+immune\s+function|immune\s+function|blood\s+group\s+system|\babo\b|haemopoiesis|hematopoiesis|erythropoiesis|coagulation\s+cascade)\b/i;
+
+const HISTOPATH_NON_ORGAN_RX =
+  /\b(?:normal\s+cell|cell\s+injury|cell\s+growth|cell\s+cycle|professional\s+responsibility|secrecy|negligence|diagnostic\s+techniques?|autopsy\s+technique|overview|historical\s+background|anatomic\s+pathology|genetic\s+basis|molecular\s+biology|\bmhc\b|environmental\s+causes|introduction|repair)\b/i;
+
+const NON_DRUG_PHYSIOLOGY_RX =
+  /\b(?:membrane\s+phospholipids?|phospholipids?|lipid\s+bilayer|ion\s+channels?|cell\s+membrane|g[- ]?proteins?|second\s+messengers?|receptors?|enzymes?|clinical\s+trials?|pharmacokinetics|pharmacodynamics|bioavailability|first[- ]pass|half[- ]life|volume\s+of\s+distribution|clearance|cytochrome|adverse\s+drug\s+reactions?|special\s+populations|drug\s+resistance|development\s+and\s+regulation|routes?\s+of\s+administration|dose[- ]response|therapeutic\s+index|biotransformation|prodrugs?|normal\s+adult|haemoglobins?|hemoglobins?|fungi|bacteria|viruses|parasites|modern\s+health\s+care|specimen\s+collection|laboratory\s+techniques?)\b/i;
+
+const DRUG_CLASS_OR_NAME_RX =
+  /\b(?:[a-z]{4,}(?:olol|pril|sartan|statin|cillin|mycin|cycline|floxacin|azole|prazole|tidine|dipine|zepam|barbital|caine|vir|mab|nib|platin|rubicin|taxel|parin|farin|glitazone|gliptin|gliflozin|tropin|steroid|phylline|triptan|lukast|setron|conazole|navir|vudine|fovir|gravir|cavir|mectin|bendazole|quine|thiazide|semide)|antidiabetic|antiarrhythmic|antianginal|antihypertensive|anticonvulsant|antiemetic|anticholinergic|cholinergic|antithyroid|antifungal|antiviral|antiretroviral|antimycobacterial|antiprotozoal|anthelminthic|antimicrobial|antibiotic|antipsychotic|antidepressant|antihistamine|anticoagulant|antiplatelet|thrombolytic|bronchodilator|corticosteroid|chemotherapy|anaesthetic|anesthetic|diuretic|fibrate|nsaid|opioid|benzodiazepine|barbiturate|laxative|purgative|antacid|ppi|insulin|metformin|sulfonylurea|digoxin|warfarin|heparin|phenytoin|valproate|carbamazepine|ethosuximide|lithium|haloperidol|chlorpromazine|clozapine|levodopa|carbidopa|atropine|pilocarpine|neostigmine|suxamethonium|tubocurarine|dantrolene|ketamine|thiopentone|lidocaine|halothane|methotrexate|cyclophosphamide|vincristine|cisplatin|doxorubicin|allopurinol|colchicine|probenecid|amiodarone|verapamil|furosemide|spironolactone|methyldopa|hydralazine|labetalol|nifedipine|clarithromycin|gentamicin|vancomycin|metronidazole|cotrimoxazole|doxycycline|chloramphenicol|ciprofloxacin|amphotericin|fluconazole|griseofulvin|acyclovir|zidovudine|efavirenz|nevirapine|tenofovir|dolutegravir|melarsoprol|albendazole|praziquantel|ivermectin|ondansetron|metoclopramide|omeprazole|misoprostol|loperamide|azathioprine|sulfasalazine|prednisolone|dexamethasone|propylthiouracil|carbimazole|theophylline|salbutamol|ipratropium|montelukast|paracetamol|acetaminophen|ibuprofen|indomethacin|aspirin|morphine|pethidine|chloroquine|artemether|quinine|primaquine|isoniazid|rifampicin|pyrazinamide|ethambutol|streptomycin|dapsone|naloxone|flumazenil|pralidoxime|deferoxamine|dimercaprol|penicillamine|5-asa|haart|acts?)\b/i;
+
+const ADR_SEMANTIC_CUE_RX =
+  /\b(?:toxicit\w*|adverse|side\s+effect|contraindicat\w*|teratogen\w*|overdose|dose[- ]?limiting|myopath\w*|rhabdomyolysis|nephrotox\w*|ototox\w*|hepatotox\w*|cardiotox\w*|pulmonary\s+fibrosis|neuropath\w*|gingival\s+hyperplasia|agranulocyt\w*|myelosuppress\w*|haemorrhagic\s+cystitis|hemorrhagic\s+cystitis|stevens[- ]johnson|\bsjs\b|tendon\s+rupture|bronchospasm|angioedema|dry\s+cough|cushing\w*|osteoporos\w*|drug[- ]induced\s+lupus|\bsiadh\b|cinchonism|extrapyramidal|tardive|serotonin\s+syndrome|malignant\s+hyperthermia|bleeding|thrombocytopen\w*|aplastic|fanconi|disulfiram|torsades|qt\s+prolong|pancreatitis|hyperuricaem\w*|gout|alopecia|grey\s+baby|gray\s+baby|kernicterus|haemolysis|hemolysis|peptic\s+ulcer|reye\w*|salicylism|tinnitus|cataract|photosensitiv\w*|lactic\s+acidosis|hypoglycaem\w*|hypoglycem\w*|hyperkalaem\w*|hyperkalem\w*|hypokalaem\w*|hypokalem\w*)\b/i;
+
+const INTERACTION_SEMANTIC_CUE_RX =
+  /\b(?:interact\w*|cyp\w*|enzyme\s+induc\w*|enzyme\s+inhibit\w*|inducer|inhibitor|chelat\w*|combin\w*|synerg\w*|antagon\w*|displac\w*|potentiat\w*|co[- ]?admin|grapefruit|tyramine|maoi|milk|antacid|alcohol|warfarin\s*\+|clarithromycin|rifampicin|ketoconazole)\b/i;
+
+const LAB_CUTOFF_CUE_RX =
+  /\b(?:\d+(?:\.\d+)?\s*(?:%|mmol|mg\/dl|g\/dl|g\/l|u\/l|iu\/l|nmol|pmol|meq|mmhg|fl|pg|\/l|\/ul|kpa)|cutoff|cut[- ]off|threshold|reference\s+(?:range|value)|bottle|tube|edta|citrate|fluoride|oxalate|heparin|plain\s+bottle|stain|gram|ziehl|acid[- ]fast|agar|culture|medium|media|pcr|elisa|electrophoresis|aptt|\bpt\b|\binr\b|hba1c|ogtt|\bcsf\b|urinalysis|bilirubin|transaminase|\bast\b|\balt\b|\balp\b|\bggt\b|creatinine|egfr|troponin|\bbnp\b|d[- ]dimer|reticulocyte|\bmcv\b|\bmchc\b|\besr\b|coombs|\bdat\b|vdrl|\brpr\b|tpha|widal|thick\s+film|blood\s+film|bone\s+marrow|biopsy|immunohistochemistry|\bpas\b|congo\s+red|prussian\s+blue|serology)\b/i;
+
+const BOTTLE_SPECIMEN_CUE_RX =
+  /\b(?:bottle|tube|edta|citrate|fluoride|oxalate|heparin|plain\s+bottle|anticoagulant|pre[- ]analytical|haemolysis|hemolysis|tourniquet)\b/i;
+
+const NUMERIC_CUTOFF_CUE_RX =
+  /\b(?:\d+(?:\.\d+)?\s*(?:%|mmol|mg\/dl|g\/dl|g\/l|u\/l|iu\/l|nmol|pmol|meq|mmhg|fl|pg|\/l|\/ul|kpa)|cutoff|cut[- ]off|threshold|reference\s+(?:range|value)|>=|<=|>|<)\b/i;
+
+const EXCEPTION_SEMANTIC_CUE_RX =
+  /\b(?:except|despite|unreliable|false\s+(?:positive|negative|elevation|normal)|does\s+not|do\s+not|cannot|never|only\s+(?:in|if|when|drug|organism|for)|unlike|contraindicated|paradox\w*|pitfall|trap|fails?\s+to|misses?|spares?|normal\s+despite|absent\s+in|not\s+indicated|not\s+used|avoid\s+in)\b/i;
+
+const WEAK_STEM_RX =
+  /^(?:this|that|these|those|it|they|patients?|cases?|all|both|some|many|most|normal|common|classic|typical|primary|secondary|acute|chronic|two|three|four|five|mature\s+rbcs?|adults?|children|infants?|neonates?|elderly|women|men|fungi|bacteria|viruses|parasites|drugs?|cells?|blood|urine|serum|plasma|water|acid|base|iron|pain|fever|type\s*\d+|stage\s*[ivx\d]+|phase\s*[ivx\d]+|class\s*[ivx\d]+|grade\s*[ivx\d]+|group\s*[a-z\d]+|high|low|elevated|reduced|increased|decreased|positive|negative|mechanism|treatment|diagnosis|management|causes?|features?|complications?|key|major|minor|pre[- ]analytical|post[- ]analytical|normal\s+adult\s+haemoglobins?)$/i;
+
+const COMPARE_BAD_EDGE_RX =
+  /^(?:the|a|an|is|are|was|were|be|in|on|of|for|with|and|or|to|from|by|as|that|which|when|if|both|all|not|only|has|have|can|will|should|must|it|they|this|that)\b|\b(?:the|a|an|is|are|was|were|be|in|on|of|for|with|and|or|to|from|by|as|that|which|when|if|both|all|not|only|has|have|can|will|should|must)$/i;
+
+function hashSeedString(str) {
+  const s = String(str || 'ui-mbbs');
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+function stripAnswerLeakArtifacts(phrase) {
+  return String(phrase || '')
+    .replace(/\([^)]*(?:%|\d|mg|mmol|g\/l|u\/l|->|=|;|not\s|only\s|causes?\s)[^)]*\)/gi, '')
+    .replace(/\([^)]{26,}\)/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s*(?:>=|<=|=|->|→)\s*.*$/g, '')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:%|mg\/dl|mmol\/l|g\/dl|g\/l|u\/l|nmol\/l|ml|hr|wks?|yrs?|days?)\b.*$/gi, '')
+    .replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9)+]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractCleanTopicSubject(slide) {
+  const rawTitle = String(slide?.title || 'this topic').trim();
+  let cleaned = rawTitle;
+
+  // Handle "Category: Actual Topic" syllabus titles cleanly (take the specific right-hand topic!)
+  if (cleaned.includes(':')) {
+    const colonIdx = cleaned.indexOf(':');
+    const leftPart = cleaned.slice(0, colonIdx).trim();
+    const rightPart = cleaned.slice(colonIdx + 1).trim();
+    if (/^musculoskeletal\s+system$/i.test(leftPart) && /^infections/i.test(rightPart)) {
+      cleaned = 'Musculoskeletal Infections and Bone Tumours';
+    } else if (/^alimentary\s+system\s+i$/i.test(leftPart) && /pud|gastritis/i.test(rightPart)) {
+      cleaned = 'Oesophageal and Gastric Pathology';
+    } else if (/^alimentary\s+system\s+ii$/i.test(leftPart) && /ibd|colitis|crc/i.test(rightPart)) {
+      cleaned = 'Intestinal Pathology (IBD and Colorectal Carcinoma)';
+    } else if (/^endocrine\s+system$/i.test(leftPart) && /pituitary.*thyroid/i.test(rightPart)) {
+      cleaned = 'Endocrine Organ Pathology';
+    } else if (rightPart.length >= 4) {
+      cleaned = rightPart;
+    }
+  }
+
+  cleaned = cleaned
+    .replace(
+      /^(?:Introduction,?\s+Overview\s+(?:&|and)\s+Historical\s+Background\s+of|Introduction\s+(?:&|and)\s+Pathogenesis\s+of|Introduction\s+to|Overview\s+of|Basic\s+Principles\s+of|Principles\s+of|Laboratory\s+Support\s+for|Laboratory\s+Evaluation\s+of|Laboratory\s+Diagnosis\s+of|Laboratory\s+Analysis\s+of|Laboratory\s+Testing\s+in|Assessment\s+of|Evaluation\s+for|Interpreting|Pathology\s+of|Diseases\s+of\s+(?:the\s+)?|Drugs\s+Used\s+in\s+(?:the\s+Treatment\s+of\s+|Disorders\s+of\s+)?|Drugs\s+for|Drugs\s+Affecting\s+(?:the\s+)?|Clinical\s+Management\s+of|Role\s+of)\s+/i,
+      ''
+    )
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s*&\s*/g, ' and ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Split cleanly at em-dash / en-dash when left side is a self-contained medical noun
+  const dashParts = cleaned.split(/\s*(?:—|–)\s*/);
+  if (dashParts.length > 1) {
+    const left = dashParts[0].trim();
+    const leftWords = left.split(/\s+/).filter(Boolean);
+    if (left.length >= 4 && leftWords.length >= 1 && leftWords.length <= 6) {
+      cleaned = left;
+    }
+  }
+
+  // Strip trailing syllabus Roman numerals like "I", "II", "I and II"
+  cleaned = cleaned
+    .replace(/\s+(?:I\s+and\s+II|[IVX]{1,3})$/i, '')
+    .replace(/\b(?:the|a|an|of|in|on|for|with|and|or|to|from)\s*$/i, '')
+    .replace(/[,;:\s]+$/, '')
+    .trim();
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return 'this condition';
+  if (words.length <= 6) return cleaned;
+
+  // If comma-separated list is > 6 words, keep first two comma-items cleanly rather than truncating mid-item
+  if (cleaned.includes(',')) {
+    const commaParts = cleaned.split(/\s*,\s*/).filter(Boolean);
+    const firstTwo = commaParts.slice(0, 2).join(' and ');
+    if (firstTwo.split(/\s+/).length <= 6) {
+      return firstTwo;
+    }
+  }
+
+  return words
+    .slice(0, 5)
+    .join(' ')
+    .replace(/\b(?:the|a|an|of|in|on|for|with|and|or|to|from)\s*$/i, '')
+    .replace(/[,;:\s]+$/, '');
+}
+
+const FACT_PREDICATE_SPLIT_RX =
+  /\s+(?:is|are|was|were|causes?|caused|causing|describe[sd]?|requires?|requiring|arises?|forms?|forming|hits?|inhibits?|blocks?|blocking|binds?|binding|acts?|prevents?|reduces?|increases?|decreases?|impairs?|lacks?|rely|relying|occurs?|develops?|produces?|shows?|undergo(?:es)?|spans?|uses?|using|enters?|entering|drawn|taken|given|seen|found|during|when|if|that|which|by|via|has|have|must|cannot|should|fails?|elevates?|prolongs?|shortens?|precipitates?|triggers?|mediated)\b/i;
+
+export function extractSafeFactStem(factText, fallbackSubject = 'this topic') {
+  const raw = String(factText || '').trim();
+  if (!raw) return fallbackSubject;
+
+  // 0. Strip long parentheticals first so "In TB (...), bacilli enter..." exposes the comma cleanly!
+  let head = raw
+    .replace(/\([^)]{16,}\)/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+,/g, ',');
+
+  // 1. Cut strictly BEFORE answer delimiters (: — – = ; -> ,)
+  head = head.split(/\s*(?::|—|–|=|;|->|→|,)\s*/)[0].trim();
+
+  // 2. Strip leading wrapper phrases/articles like "In TB", "A normal ", "The two famously "
+  head = head
+    .replace(/^(?:In|For|During|With|When|On|At)\s+/i, '')
+    .replace(/^(?:A|An|The)\s+(?:normal|classic|typical|single|two\s+famously|only|main|major|key)\s+/i, '')
+    .replace(/^(?:A|An|The)\s+/i, '')
+    .replace(/^(?:Approximately|About|Roughly)\s+\d+%.*$/i, '')
+    .replace(/^(?:Pre[- ]treatment\s+Test\s+\d+|Critical\s+drug[- ]drug\s+interaction|Other\s+actions?|Two\s+main\s+classes?)\s*/i, '')
+    .trim();
+
+  // 3. Cut strictly BEFORE predicate verbs so zero answer clause ever leaks!
+  const predMatch = head.match(FACT_PREDICATE_SPLIT_RX);
+  if (predMatch && predMatch.index > 3) {
+    head = head.slice(0, predMatch.index).trim();
+  }
+
+  // 4. Strip numbers/formulas/remaining parenthetical abbreviations
+  head = stripAnswerLeakArtifacts(head).replace(/\s*\([^)]*\)\s*$/g, '').trim();
+
+  // Remove dangling trailing articles/prepositions/conjunctions
+  head = head
+    .replace(/\b(?:the|a|an|of|in|on|for|with|and|or|to|from|by|as|that|which|who|where|very|more|most|other|such)\s*$/i, '')
+    .trim();
+
+  const words = head.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || head.length < 4 || /^\d+$/.test(head)) {
+    return fallbackSubject;
+  }
+  if (words.length > 6) {
+    head = words
+      .slice(0, 5)
+      .join(' ')
+      .replace(/\b(?:the|a|an|of|in|on|for|with|and|or|to|from|by|as)\s*$/i, '')
+      .replace(/[,;:\s]+$/, '');
+  }
+  if (WEAK_STEM_RX.test(head) || head.length < 4) {
+    return fallbackSubject;
+  }
+  return head;
+}
+
+const BARE_ADJECTIVE_COMPARE_RX =
+  /^(?:genetic|acquired|congenital|inherited|acute|chronic|benign|malignant|primary|secondary|tertiary|intrinsic|extrinsic|active|passive|innate|adaptive|direct|indirect|central|peripheral|reversible|irreversible|early|late|mild|moderate|severe|local|systemic|oral|parenteral|topical|clinical|subclinical|major|minor|specific|non[- ]specific|gram[- ]positive|gram[- ]negative)$/i;
+
+function isCleanCompareTerm(term) {
+  const clean = String(term || '').trim();
+  if (clean.length < 3 || clean.length > 34) return false;
+  const words = clean.split(/\s+/).filter(Boolean);
+  if (words.length === 0 || words.length > 4) return false;
+  if (COMPARE_BAD_EDGE_RX.test(clean)) return false;
+  if (WEAK_STEM_RX.test(clean)) return false;
+  if (BARE_ADJECTIVE_COMPARE_RX.test(clean)) return false;
+  if (/\b(?:is|are|was|were|causes?|inhibits?|blocks?|shows?|occurs?|treated|given|used|found)\b/i.test(clean)) {
+    return false;
+  }
+  return true;
+}
+
+export function extractComparePair(factText, trapText, title) {
+  const sources = [factText, trapText, title].filter(Boolean);
+  for (const src of sources) {
+    const clean = String(src).trim();
+    // Explicit "A vs B" / "A versus B"
+    const vsMatch = clean.match(
+      /([A-Za-z0-9][A-Za-z0-9\s-]{2,28}?)\s+(?:vs\.?|versus)\s+([A-Za-z0-9][A-Za-z0-9\s-]{2,28}?)(?:[,.;:()\n]|$)/i
+    );
+    if (vsMatch) {
+      const a = stripAnswerLeakArtifacts(vsMatch[1]).split(/\s+/).slice(-3).join(' ').trim();
+      const b = stripAnswerLeakArtifacts(vsMatch[2]).split(/\s+/).slice(0, 3).join(' ').trim();
+      if (isCleanCompareTerm(a) && isCleanCompareTerm(b) && a.toLowerCase() !== b.toLowerCase()) {
+        return [a, b];
       }
     }
-    candidates.push(
-      'Give me two specific adverse effects of your prototype drug — and don\'t tell me nausea and vomiting?',
-      'Classify this drug group cleanly and give two examples in each class?',
-      'Name one drug-drug or drug-food interaction that makes this prescription unsafe on the ward?'
+    // "A ... whereas B ..." / "A ... unlike B ..."
+    const whereasMatch = clean.match(
+      /^([A-Za-z0-9][A-Za-z0-9\s-]{2,30}?)\s+(?:is|are|uses?|forms?|occurs?|causes?|has|shows?|targets?|increases?|prolongs?)[^.;]{3,80}?\b(?:whereas|unlike|while)\s+([A-Za-z0-9][A-Za-z0-9\s-]{2,30}?)\s+(?:is|are|uses?|forms?|occurs?|causes?|has|shows?|targets?|increases?|prolongs?|requires?|blocks?)/i
     );
-  } else if (dept === 'mmp') {
-    candidates.push(
-      'Pick any virus you know — HIV, HBV, Lassa, or Mpox — and defend its pathogenesis, lab diagnosis, and treatment?',
-      'Does this organism stain cleanly on Gram stain and grow on MacConkey agar, or is it a Gram non-stainer?',
-      'How do you collect, transport, and confirm this specimen in the UCH microbiology lab without killing the pathogen?'
-    );
-  } else if (dept === 'haematology') {
-    candidates.push(
-      'Describe this blood disorder and its warning signs as if you were explaining it to a market woman?',
-      'Quote the exact normal adult reference range first — then tell me why APTT or PT shifts here?',
-      'How is packed red cell blood stored in the UCH cold chain, and what is your first step if a transfusion reaction starts?'
-    );
-  } else if (dept === 'chem-path') {
-    candidates.push(
-      'Which coloured specimen bottle takes this sample, and what pre-analytical error ruins it if delayed on the ward?',
-      'What goes into a grey fluoride-oxalate bottle and why does glycolysis matter here?',
-      'Quote the exact diagnostic cutoff and name one benign condition that causes a false elevation?'
-    );
-  } else if (dept === 'histopathology') {
-    candidates.push(
-      'You are handed a museum pot of this organ — describe the gross features, microscopic hallmark, and one differential?',
-      'If this patient came to autopsy today, what gross change appears in the primary organ and one distant organ?',
-      'What exact histological feature separates this lesion from its closest benign or infectious mimic?'
-    );
+    if (whereasMatch) {
+      const a = extractSafeFactStem(whereasMatch[1], '');
+      const b = extractSafeFactStem(whereasMatch[2], '');
+      if (isCleanCompareTerm(a) && isCleanCompareTerm(b) && a.toLowerCase() !== b.toLowerCase()) {
+        return [a, b];
+      }
+    }
+    // Only extract explicit "A vs B" / "A versus B" or "A ... whereas/unlike B" comparisons!
+    // Never blindly split "A and B" titles (e.g., "Oesophagus and Stomach" are organs, not a differential!).
   }
+  return null;
+}
 
-  if (difficulty === 'normal') {
-    candidates.push(
-      'Define this condition cleanly first, then classify its major causes?',
-      'Start from history taking — how do you diagnose this patient?'
+function extractInteractionPair(factText, trapText, formulaText) {
+  const sources = [trapText, formulaText, factText].filter(Boolean);
+  for (const src of sources) {
+    const plusMatch = String(src).match(
+      /\b([A-Za-z][A-Za-z0-9-]{2,20})\s*\+\s*([A-Za-z][A-Za-z0-9-]{2,20})\b/
     );
-  }
-
-  for (const q of candidates) {
-    if (!hasGiveawayAntiPattern(q) && !isTooSimilarToAsked(q, askedQuestions)) {
-      return q;
+    if (plusMatch) {
+      const a = plusMatch[1].trim();
+      const b = plusMatch[2].trim();
+      if (
+        a.length >= 3 &&
+        b.length >= 3 &&
+        !/^(?:ca|na|cl|mg|fe|k|hco3|co2|o2|hb|rbc|wbc|igg|igm|cd4|cd8)$/i.test(a) &&
+        !/^(?:ca|na|cl|mg|fe|k|hco3|co2|o2|hb|rbc|wbc|igg|igm|cd4|cd8)$/i.test(b) &&
+        (DRUG_CLASS_OR_NAME_RX.test(a) || DRUG_CLASS_OR_NAME_RX.test(b))
+      ) {
+        return [a, b];
+      }
+    }
+    const combMatch = String(src).match(
+      /\bcombin(?:e|ing)\s+([A-Za-z][A-Za-z0-9-]{3,20})\s+(?:with|and)\s+([A-Za-z][A-Za-z0-9-]{3,20})\b/i
+    );
+    if (combMatch) {
+      const a = combMatch[1].trim();
+      const b = combMatch[2].trim();
+      if (DRUG_CLASS_OR_NAME_RX.test(a) || DRUG_CLASS_OR_NAME_RX.test(b)) {
+        return [a, b];
+      }
     }
   }
   return null;
+}
+
+function extractDrugOrClassFocus(slide, factText, trapText, subject) {
+  // 1. Check explicit drug entities in factText / trapText first
+  for (const src of [factText, trapText]) {
+    const match = String(src || '').match(DRUG_CLASS_OR_NAME_RX);
+    if (match && !NON_DRUG_PHYSIOLOGY_RX.test(match[0])) {
+      return match[0].trim();
+    }
+  }
+  // 2. Check slide title parentheticals (e.g., "(Phenytoin, Ethosuximide, Valproate)")
+  const titleParen = String(slide?.title || '').match(/\(([^)]+)\)/);
+  if (titleParen) {
+    const match = titleParen[1].match(DRUG_CLASS_OR_NAME_RX);
+    if (match && !NON_DRUG_PHYSIOLOGY_RX.test(match[0])) {
+      return match[0].trim();
+    }
+  }
+  // 3. Use clean subject ONLY if it is itself a drug class / drug name and NOT PK/PD/physiology
+  if (subject && DRUG_CLASS_OR_NAME_RX.test(subject) && !NON_DRUG_PHYSIOLOGY_RX.test(subject)) {
+    return subject;
+  }
+  return null;
+}
+
+function isOverviewOrMetaSlide(slide, subject) {
+  const hay = `${slide?.title || ''} ${subject || ''}`;
+  return OVERVIEW_META_SLIDE_RX.test(hay);
+}
+
+function isHistopathOrganDiseaseSlide(slide, subject, dept) {
+  if (dept !== 'histopathology') return false;
+  const hay = `${slide?.title || ''} ${subject || ''}`;
+  return !HISTOPATH_NON_ORGAN_RX.test(hay);
+}
+
+function pickTemplatesForContext({ department, difficulty, isOpening = false, move = 'probing', mode = null }) {
+  const dept = String(department || '').trim().toLowerCase();
+
+  if (mode === 'scaffold') {
+    return ['define_classify', 'list_enumerate', 'market_woman', 'why_clinical', 'mechanism_moa'];
+  }
+  if (mode === 'contradict') {
+    return ['rule_exception', 'why_clinical', 'compare_contrast', 'lab_bottle_cutoff', 'mechanism_moa'];
+  }
+  if (mode === 'deepen') {
+    if (difficulty === 'normal') {
+      return ['list_enumerate', 'why_clinical', 'mechanism_moa', 'define_classify', 'market_woman'];
+    }
+    return ['mechanism_moa', 'lab_bottle_cutoff', 'peculiar_adr', 'drug_interaction', 'rule_exception', 'why_clinical'];
+  }
+
+  // Distinct Normal -> Hard -> Impossible progression!
+  if (isOpening) {
+    if (difficulty === 'normal') {
+      return ['define_classify', 'list_enumerate', 'market_woman', 'why_clinical'];
+    }
+    if (difficulty === 'hard') {
+      if (dept === 'histopathology') return ['pot_autopsy', 'mechanism_moa', 'compare_contrast', 'lab_bottle_cutoff', 'why_clinical'];
+      if (dept === 'pharmacology') return ['mechanism_moa', 'compare_contrast', 'peculiar_adr', 'why_clinical'];
+      if (dept === 'chem-path') return ['lab_bottle_cutoff', 'compare_contrast', 'mechanism_moa', 'why_clinical'];
+      if (dept === 'haematology') return ['compare_contrast', 'mechanism_moa', 'lab_bottle_cutoff', 'why_clinical'];
+      return ['lab_bottle_cutoff', 'mechanism_moa', 'compare_contrast', 'why_clinical'];
+    }
+    // impossible opening: Distinction grilling
+    if (dept === 'pharmacology') return ['drug_interaction', 'peculiar_adr', 'rapid_fire_drill', 'rule_exception', 'compare_contrast', 'why_clinical'];
+    if (dept === 'histopathology') return ['rule_exception', 'pot_autopsy', 'compare_contrast', 'lab_bottle_cutoff', 'why_clinical'];
+    if (dept === 'chem-path') return ['lab_bottle_cutoff', 'rule_exception', 'compare_contrast', 'why_clinical'];
+    if (dept === 'haematology') return ['rule_exception', 'lab_bottle_cutoff', 'compare_contrast', 'why_clinical'];
+    return ['rule_exception', 'rapid_fire_drill', 'lab_bottle_cutoff', 'compare_contrast', 'why_clinical'];
+  }
+
+  if (difficulty === 'normal') {
+    if (move === 'clarifying' || move === 'simplify') {
+      return ['define_classify', 'list_enumerate', 'market_woman', 'why_clinical'];
+    }
+    return ['list_enumerate', 'define_classify', 'why_clinical', 'mechanism_moa', 'market_woman', 'compare_contrast'];
+  }
+
+  if (move === 'counter') {
+    return dept === 'pharmacology'
+      ? ['drug_interaction', 'peculiar_adr', 'rule_exception', 'compare_contrast', 'why_clinical']
+      : ['rule_exception', 'compare_contrast', 'lab_bottle_cutoff', 'pot_autopsy', 'why_clinical'];
+  }
+  if (move === 'rapid_fire') {
+    return dept === 'pharmacology'
+      ? ['rapid_fire_drill', 'peculiar_adr', 'drug_interaction', 'list_enumerate', 'why_clinical']
+      : ['rapid_fire_drill', 'lab_bottle_cutoff', 'list_enumerate', 'compare_contrast', 'why_clinical'];
+  }
+  if (move === 'connecting' || move === 'hypothetical') {
+    return dept === 'pharmacology'
+      ? ['drug_interaction', 'peculiar_adr', 'compare_contrast', 'rule_exception', 'why_clinical', 'mechanism_moa']
+      : dept === 'histopathology'
+        ? ['pot_autopsy', 'compare_contrast', 'rule_exception', 'why_clinical', 'lab_bottle_cutoff', 'mechanism_moa']
+        : ['compare_contrast', 'lab_bottle_cutoff', 'rule_exception', 'why_clinical', 'mechanism_moa'];
+  }
+  if (move === 'clarifying' || move === 'simplify') {
+    return ['define_classify', 'list_enumerate', 'market_woman', 'why_clinical', 'mechanism_moa'];
+  }
+
+  if (difficulty === 'impossible') {
+    return dept === 'pharmacology'
+      ? ['drug_interaction', 'peculiar_adr', 'rule_exception', 'rapid_fire_drill', 'compare_contrast', 'why_clinical', 'mechanism_moa']
+      : dept === 'histopathology'
+        ? ['rule_exception', 'pot_autopsy', 'compare_contrast', 'lab_bottle_cutoff', 'why_clinical', 'mechanism_moa']
+        : ['rule_exception', 'lab_bottle_cutoff', 'compare_contrast', 'rapid_fire_drill', 'why_clinical', 'mechanism_moa'];
+  }
+
+  // Hard default probing
+  return dept === 'pharmacology'
+    ? ['mechanism_moa', 'peculiar_adr', 'compare_contrast', 'drug_interaction', 'why_clinical', 'list_enumerate']
+    : dept === 'histopathology'
+      ? ['pot_autopsy', 'mechanism_moa', 'compare_contrast', 'lab_bottle_cutoff', 'why_clinical', 'list_enumerate']
+      : ['mechanism_moa', 'lab_bottle_cutoff', 'compare_contrast', 'why_clinical', 'list_enumerate'];
+}
+
+function isTemplateEligible({
+  template,
+  dept,
+  slide,
+  subject,
+  factText,
+  trapText,
+  formulaText,
+  formulas,
+  comparePair,
+  interactionPair,
+  drugFocus,
+  difficulty,
+  move,
+  basketNames,
+}) {
+  const combinedFactTrap = `${factText || ''} ${trapText || ''}`;
+  const combinedAll = `${combinedFactTrap} ${formulaText || ''}`;
+  const isMeta = isOverviewOrMetaSlide(slide, subject);
+
+  switch (template) {
+    case 'peculiar_adr':
+      return (
+        dept === 'pharmacology' &&
+        Boolean(drugFocus) &&
+        !NON_DRUG_PHYSIOLOGY_RX.test(drugFocus) &&
+        ADR_SEMANTIC_CUE_RX.test(combinedFactTrap)
+      );
+
+    case 'drug_interaction':
+      return (
+        (dept === 'pharmacology' || Boolean(interactionPair)) &&
+        INTERACTION_SEMANTIC_CUE_RX.test(combinedAll) &&
+        Boolean(interactionPair || (drugFocus && !NON_DRUG_PHYSIOLOGY_RX.test(drugFocus)))
+      );
+
+    case 'lab_bottle_cutoff': {
+      if (/\b(?:modern\s+health\s+care|professional\s+responsibility|secrecy|negligence|historical\s+background|development\s+and\s+regulation|clinical\s+trials?)\b/i.test(`${slide?.title || ''} ${subject}`)) {
+        return false;
+      }
+      return (Array.isArray(formulas) && formulas.length > 0) || LAB_CUTOFF_CUE_RX.test(combinedAll);
+    }
+
+    case 'compare_contrast':
+      return Boolean(comparePair && comparePair[0] && comparePair[1]);
+
+    case 'pot_autopsy':
+      return isHistopathOrganDiseaseSlide(slide, subject, dept);
+
+    case 'rule_exception':
+      return EXCEPTION_SEMANTIC_CUE_RX.test(combinedFactTrap);
+
+    case 'market_woman':
+      return (
+        !isMeta &&
+        !/\b(?:reference\s+values|red\s+cell\s+indices|specimen|techniques?|baltimore|cell\s+cycle|biosafety|sterilisation|mhc|microbiota|clinical\s+trials?|pharmacokinetics|pharmacodynamics|professional\s+responsibility)\b/i.test(
+          `${slide?.title || ''} ${subject}`
+        )
+      );
+
+    case 'rapid_fire_drill': {
+      if (dept === 'pharmacology') {
+        return Boolean(basketNames) && (difficulty === 'impossible' || move === 'rapid_fire');
+      }
+      if (dept === 'mmp') {
+        return (
+          !isMeta &&
+          !/\b(?:sterilisation|biosafety|microbiota|chemotherapy|immunisation|ast\b|principles)\b/i.test(
+            `${slide?.title || ''} ${subject}`
+          )
+        );
+      }
+      return !isMeta;
+    }
+
+    case 'define_classify':
+    case 'list_enumerate':
+    case 'mechanism_moa':
+    case 'why_clinical':
+    default:
+      return true;
+  }
+}
+
+function renderUiPqTemplate({
+  template,
+  subject,
+  focus,
+  drugFocus,
+  comparePair,
+  interactionPair,
+  department,
+  slide,
+  factText,
+  trapText,
+  formulaText,
+  formulas,
+  basketNames,
+  variantIdx = 0,
+}) {
+  const dept = String(department || '').trim().toLowerCase();
+  const isPharm = dept === 'pharmacology';
+  const isMeta = isOverviewOrMetaSlide(slide, subject);
+  const safeFocus = focus && !WEAK_STEM_RX.test(focus) ? focus : subject;
+  const topicPhrase =
+    safeFocus.toLowerCase() === subject.toLowerCase() ? subject : safeFocus;
+  const focusDiffers = topicPhrase.toLowerCase() !== subject.toLowerCase();
+
+  switch (template) {
+    case 'define_classify': {
+      if (isMeta) {
+        const variants = [
+          `Outline the core principles and main divisions of ${subject}.`,
+          `Define ${subject} and state its primary role in clinical practice.`,
+          `What are the main subdivisions of ${subject}, and why do they matter clinically?`,
+          `Explain the foundational concepts of ${subject} concisely.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      const variants = isPharm
+        ? [
+            `Classify ${drugFocus || subject} cleanly and give two examples in each class.`,
+            `Name the major classes of ${drugFocus || subject} with two prototype drugs each.`,
+            `How do you classify ${subject}? Give two key examples per group.`,
+            `Outline the classification of ${subject} and name two representative drugs per group.`,
+          ]
+        : [
+            `Outline the classification of ${subject} and give two key examples per class.`,
+            `How do you classify ${subject}, and what are the main causes?`,
+            `Define ${subject} concisely and outline the main clinical types.`,
+            `Classify ${subject} cleanly and give two examples in each group.`,
+          ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'mechanism_moa': {
+      if (isMeta || /\b(?:alcohol|drugs\s+of\s+abuse|toxicology|vitamins|trace\s+elements)\b/i.test(subject)) {
+        const variants = focusDiffers
+          ? [
+              `Explain the core biochemical or physiological basis of ${topicPhrase} in ${subject}.`,
+              `Outline the key mechanism governing ${topicPhrase} in ${subject}.`,
+              `Explain the physiological significance of ${topicPhrase} in ${subject}.`,
+              `Walk me through the core mechanism behind ${topicPhrase} in ${subject}.`,
+            ]
+          : [
+              `Explain the core physiological or biochemical mechanism underlying ${subject}.`,
+              `Walk me through the fundamental principles governing ${subject}.`,
+              `Outline the core pathway and clinical relevance of ${subject}.`,
+              `Explain the physiological basis of ${subject} from first principles.`,
+            ];
+        return variants[variantIdx % variants.length];
+      }
+      if (isPharm) {
+        const target = drugFocus || subject;
+        const variants = [
+          `What is the exact mechanism of action of ${target}?`,
+          `How does ${target} act at the receptor or enzyme level?`,
+          `State the mechanism of action of ${target} and one major clinical indication.`,
+          `Trace the pharmacodynamic mechanism of ${target} concisely.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      if (dept === 'chem-path') {
+        const variants = [
+          `Explain the biochemical mechanism underlying ${subject}.`,
+          `Trace the metabolic pathophysiology of ${subject} from first principles.`,
+          `How do the biochemical derangements of ${subject} arise clinically?`,
+          `Explain the key pathophysiological mechanism driving ${subject}.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      if (dept === 'mmp') {
+        const variants = [
+          `Trace the pathogenesis and key virulence mechanisms of ${subject}.`,
+          `Explain how ${subject} establish infection and cause tissue injury.`,
+          `Outline the core pathogenesis and host-pathogen interaction in ${subject}.`,
+          `Link the transmission and pathogenesis of ${subject} to clinical presentation.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      const variants = [
+        `What is the pathogenesis of ${subject}?`,
+        `Explain the core cellular mechanism driving ${subject}.`,
+        `Trace the pathophysiology of ${subject} from first principles.`,
+        `Link the underlying mechanism of ${subject} to clinical presentation.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'compare_contrast': {
+      const [a, b] = comparePair;
+      const variants = isPharm
+        ? [
+            `What is the key difference between ${a} and ${b}?`,
+            `How do ${a} and ${b} differ in mechanism, clinical use, and toxicity?`,
+            `Compare and contrast ${a} and ${b} in two concise points.`,
+            `What single pharmacological feature distinguishes ${a} from ${b}?`,
+          ]
+        : [
+            `What is the key difference between ${a} and ${b}?`,
+            `How do you differentiate ${a} from ${b} clinically and in the lab?`,
+            `Compare and contrast ${a} and ${b} in two concise points.`,
+            `What single feature distinguishes ${a} from ${b}?`,
+          ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'why_clinical': {
+      const canPrescribe = isPharm && !isMeta && Boolean(drugFocus);
+      const variants = canPrescribe
+        ? focusDiffers
+          ? [
+              `Explain the clinical significance of ${topicPhrase} in ${subject}.`,
+              `Why is ${topicPhrase} clinically important when prescribing ${drugFocus}?`,
+              `What bedside hazard surrounds ${topicPhrase} in ${subject}, and how do you prevent it?`,
+              `Why must you watch ${topicPhrase} closely during therapy with ${drugFocus}?`,
+            ]
+          : [
+              `Why must you monitor patients closely when prescribing ${drugFocus}?`,
+              `What key clinical pitfall arises with ${drugFocus}, and how do you avoid it?`,
+              `Why is careful patient selection critical before starting ${drugFocus}?`,
+              `Explain the main bedside precautions required when prescribing ${drugFocus}.`,
+            ]
+        : focusDiffers
+          ? [
+              `Explain the clinical significance of ${topicPhrase} in ${subject}.`,
+              `Why is ${topicPhrase} clinically important when evaluating ${subject}?`,
+              `What diagnostic or bedside pitfall surrounds ${topicPhrase} in ${subject}?`,
+              `How does ${topicPhrase} guide your clinical assessment of ${subject}?`,
+            ]
+          : [
+              `Explain the clinical significance of ${subject} and one key pitfall to avoid.`,
+              `What diagnostic or bedside mistake commonly occurs with ${subject}?`,
+              `How does ${subject} guide immediate clinical decision-making on the ward?`,
+              `Why is accurate evaluation of ${subject} critical in patient care?`,
+            ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'list_enumerate': {
+      if (isMeta) {
+        const variants = [
+          `Outline four key components or principles of ${subject}.`,
+          `List three essential clinical applications of ${subject}.`,
+          `Enumerate four important pitfalls to avoid in ${subject}.`,
+          `Name four core elements of ${subject} in hospital practice.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      const listNouns = DEPT_LIST_NOUNS[dept] || ['causes', 'features', 'complications', 'investigations'];
+      const listNoun = listNouns[variantIdx % listNouns.length];
+      const variants = [
+        `List four ${listNoun} of ${subject}.`,
+        `Give me four major ${listNoun} of ${subject}.`,
+        `Enumerate three ${listNoun} of ${subject}.`,
+        `Name four key ${listNoun} associated with ${subject}.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'peculiar_adr': {
+      const target = drugFocus || subject;
+      const variants = [
+        `State two specific adverse effects of ${target} — and skip nausea and vomiting.`,
+        `What is the peculiar, dose-limiting toxicity of ${target}?`,
+        `Give two organ-specific adverse effects of ${target}, excluding generic GI upset.`,
+        `Name one serious toxicity of ${target} and the patient group in which it is contraindicated.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'lab_bottle_cutoff': {
+      const combined = `${factText || ''} ${trapText || ''} ${formulaText || ''}`;
+      const hasBottle = BOTTLE_SPECIMEN_CUE_RX.test(combined);
+      const hasCutoff = (Array.isArray(formulas) && formulas.length > 0) || NUMERIC_CUTOFF_CUE_RX.test(combined);
+      const isSpecificBacterium =
+        dept === 'mmp' &&
+        /\b(?:staph|strep|bacill|clostrid|neisseria|haemophilus|pseudomonas|enterobacter|salmonella|shigella|vibrio|cholera|mycobacter|tuberculosis|enterococc|corynebacter|bordetella|brucella|listeria|campylobacter|helicobacter|gram[- ]positive|gram[- ]negative)\b/i.test(
+          `${slide?.title || ''}`
+        ) &&
+        !/\b(?:sexually\s+transmitted|syphilis|viral|virus|fungi|mycos|protozoa|helminth|parasit)\b/i.test(
+          `${slide?.title || ''}`
+        );
+
+      if (dept === 'chem-path') {
+        if (hasBottle) {
+          const variants = [
+            `Which specimen bottle is used when investigating ${subject}, and what pre-analytical error ruins it?`,
+            `Name the specimen tube for investigating ${subject} and one pre-analytical cause of a false result.`,
+          ];
+          return variants[variantIdx % variants.length];
+        }
+        if (hasCutoff) {
+          const variants = [
+            `What laboratory tests evaluate ${subject}, and what key diagnostic cutoff applies?`,
+            `Quote the key diagnostic cutoff in ${subject} and one cause of a false result.`,
+          ];
+          return variants[variantIdx % variants.length];
+        }
+        return `What key biochemical investigations evaluate ${subject}, and what hallmark findings do you expect?`;
+      }
+
+      if (dept === 'mmp') {
+        if (isSpecificBacterium) {
+          const variants = [
+            `How do you diagnose ${subject} in the lab? Give the stain, medium, and confirmatory test.`,
+            `What Gram reaction, culture medium, and confirmatory test identify ${subject}?`,
+          ];
+          return variants[variantIdx % variants.length];
+        }
+        const variants = [
+          `How do you diagnose ${subject} in the lab? Name the specimen, microscopy or serology, and confirmatory test.`,
+          `What specimen and confirmatory laboratory test establish the diagnosis of ${subject}?`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+
+      if (isMeta) {
+        return `What key laboratory tests are used in ${subject}, and what common error must you avoid?`;
+      }
+      if (hasCutoff) {
+        const variants = [
+          `What confirmatory test diagnoses ${subject}, and what diagnostic cutoff or finding clinches it?`,
+          `Quote the key laboratory finding or reference cutoff for ${subject}.`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      return `What confirmatory laboratory investigation establishes ${subject}, and what hallmark finding do you look for?`;
+    }
+
+    case 'pot_autopsy': {
+      const variants = [
+        `You are handed a museum pot of ${subject}. What do you see grossly and microscopically?`,
+        `A patient died of ${subject} — what will you see grossly and microscopically at autopsy?`,
+        `Describe the gross pathology and microscopic hallmark of ${subject}.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'drug_interaction': {
+      if (interactionPair && interactionPair[0] && interactionPair[1]) {
+        const [x, y] = interactionPair;
+        const variants = [
+          `What happens pharmacokinetically and pharmacodynamically if you combine ${x} and ${y}?`,
+          `Why is combining ${x} with ${y} clinically dangerous on the ward?`,
+        ];
+        return variants[variantIdx % variants.length];
+      }
+      const target = drugFocus || subject;
+      const variants = [
+        `Name one major drug-drug or drug-food interaction of ${target} and explain its mechanism.`,
+        `How does hepatic CYP450 enzyme induction or inhibition alter ${target} clinically?`,
+        `What happens pharmacokinetically or pharmacodynamically when ${target} interacts with co-prescribed drugs?`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'rule_exception': {
+      const target =
+        focusDiffers && topicPhrase.split(/\s+/).length >= 2 && !NON_DRUG_PHYSIOLOGY_RX.test(topicPhrase)
+          ? `${topicPhrase} in ${subject}`
+          : subject;
+      const variants = [
+        `What important clinical exception or pitfall breaks the usual rule in ${target}?`,
+        `Where does the standard textbook rule fail in ${target}, and why?`,
+        `Name one classic diagnostic or therapeutic exception in ${target}.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'market_woman': {
+      const variants = [
+        `Explain ${subject} simply, as if you were counselling a market woman at UCH.`,
+        `How would you explain ${subject} and its danger signs to a market woman in plain language?`,
+        `Counsel a market woman about ${subject} without using medical jargon.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+
+    case 'rapid_fire_drill':
+    default: {
+      if (isPharm && basketNames) {
+        return `I'll call five drugs: ${basketNames}. Pick any two and give class, MOA, indication, and peculiar side effect.`;
+      }
+      if (dept === 'mmp') {
+        const isBact = /\b(?:bacteri|staph|strep|salmonella|shigella|cholera|diarrhoe|mycobacter|tb\b|meningitis|pneumonia|uti|sepsis)\b/i.test(
+          `${slide?.title || ''} ${subject}`
+        );
+        return isBact
+          ? `Pick two organisms in ${subject} and give their stain, culture medium, and first-line drug.`
+          : `Pick two pathogens in ${subject} and give their diagnostic test and first-line drug.`;
+      }
+      const variants = [
+        `Rapid-fire on ${subject}: give the primary cause, confirmatory test, and first-line management.`,
+        `In one breath on ${subject}: core mechanism, hallmark finding, and biggest danger?`,
+        `Give two examples in ${subject}, their key mechanism, and one major complication.`,
+      ];
+      return variants[variantIdx % variants.length];
+    }
+  }
+}
+
+export function buildUiOralQuestion({
+  slide,
+  lecturer = null,
+  department = null,
+  difficulty = 'normal',
+  targetFactIndex = 0,
+  move = 'probing',
+  mode = null,
+  isOpening = false,
+  turnIdx = 0,
+  askedQuestions = [],
+  templateOverride = null,
+  seed = null,
+} = {}) {
+  const dept = String(department || lecturer?.department || '').trim().toLowerCase();
+  const facts = Array.isArray(slide?.coreFacts) ? slide.coreFacts : [];
+  const traps = Array.isArray(slide?.distinctionTraps) ? slide.distinctionTraps : [];
+  const formulas = Array.isArray(slide?.keyFormulasOrCutoffs) ? slide.keyFormulasOrCutoffs : [];
+  const exhibitItems = Array.isArray(slide?.exhibit?.items) ? slide.exhibit.items : [];
+
+  const subject = extractCleanTopicSubject(slide);
+  const safeFactIdx =
+    Number.isInteger(targetFactIndex) && targetFactIndex >= 0 && targetFactIndex < facts.length
+      ? targetFactIndex
+      : 0;
+  const factText = facts[safeFactIdx] || '';
+  const trapText = traps[safeFactIdx % Math.max(1, traps.length)] || '';
+  const formulaText = formulas[safeFactIdx % Math.max(1, formulas.length)] || '';
+  const exhibitLabel =
+    exhibitItems[safeFactIdx % Math.max(1, exhibitItems.length)]?.label || '';
+
+  const baseSeed =
+    seed !== null && seed !== undefined
+      ? Number(seed) || hashSeedString(String(seed))
+      : hashSeedString(`${slide?.id || subject}:${dept}:${difficulty}:${safeFactIdx}:${turnIdx}`);
+
+  // Build rotating safe focus pool (zero answer leaks, strictly vetted stems)
+  const focusCandidates = [subject];
+  const factStem = extractSafeFactStem(factText, '');
+  if (factStem && factStem.toLowerCase() !== subject.toLowerCase()) {
+    focusCandidates.push(factStem);
+  }
+  const trapStem = extractSafeFactStem(trapText, '');
+  if (trapStem && !focusCandidates.some((f) => f.toLowerCase() === trapStem.toLowerCase())) {
+    focusCandidates.push(trapStem);
+  }
+  const cleanExhibitStem = stripAnswerLeakArtifacts(exhibitLabel);
+  if (
+    cleanExhibitStem &&
+    cleanExhibitStem.length >= 4 &&
+    !WEAK_STEM_RX.test(cleanExhibitStem) &&
+    !/^(?:case|patient|panel|ref|reference|cutoff|finding|note|summary)/i.test(cleanExhibitStem) &&
+    !focusCandidates.some((f) => f.toLowerCase() === cleanExhibitStem.toLowerCase())
+  ) {
+    focusCandidates.push(cleanExhibitStem);
+  }
+
+  const comparePair = extractComparePair(factText, trapText, slide?.title || '');
+  const interactionPair = extractInteractionPair(factText, trapText, formulaText);
+  const drugFocus = dept === 'pharmacology' ? extractDrugOrClassFocus(slide, factText, trapText, subject) : null;
+
+  let basketNames = '';
+  if (dept === 'pharmacology') {
+    const baskets = getRapidFireDrugBaskets();
+    if (baskets.length > 0) {
+      const basket = baskets[(baseSeed + turnIdx) % baskets.length];
+      basketNames = (basket?.drugs || []).map((d) => d.name).slice(0, 5).join(', ');
+    }
+  }
+
+  const contextTemplates = pickTemplatesForContext({ department: dept, difficulty, isOpening, move, mode });
+  const safeUniversalFallbacks = ['why_clinical', 'define_classify', 'list_enumerate', 'mechanism_moa'];
+  const rawOrder = templateOverride
+    ? [templateOverride, ...contextTemplates, ...safeUniversalFallbacks]
+    : [...contextTemplates, ...safeUniversalFallbacks];
+  const uniqueTemplates = Array.from(new Set(rawOrder));
+
+  // Filter strictly by semantic eligibility BEFORE rotation so no Mad-Libs template ever fires!
+  const eligibleTemplates = uniqueTemplates.filter((tpl) =>
+    isTemplateEligible({
+      template: tpl,
+      dept,
+      slide,
+      subject,
+      factText,
+      trapText,
+      formulaText,
+      formulas,
+      comparePair,
+      interactionPair,
+      drugFocus,
+      difficulty,
+      move,
+      basketNames,
+    })
+  );
+
+  const activePool = eligibleTemplates.length > 0 ? eligibleTemplates : safeUniversalFallbacks;
+  // On openings, rotate only across the top 2 priority templates (so Normal stays definition/list, Hard stays mechanism/lab/pot/compare, Impossible stays distinction grills!)
+  const poolRotateLimit = isOpening ? Math.min(activePool.length, 2) : Math.min(activePool.length, 4);
+  const rotateBy = templateOverride ? 0 : (baseSeed + turnIdx) % Math.max(1, poolRotateLimit);
+  const rotatedTemplates = [
+    ...activePool.slice(rotateBy),
+    ...activePool.slice(0, rotateBy),
+  ];
+
+  for (let tIdx = 0; tIdx < rotatedTemplates.length; tIdx += 1) {
+    const tpl = rotatedTemplates[tIdx];
+
+    for (let fOffset = 0; fOffset < Math.min(focusCandidates.length, 3); fOffset += 1) {
+      const focus =
+        isOpening && difficulty === 'normal'
+          ? subject
+          : focusCandidates[(fOffset + turnIdx) % focusCandidates.length];
+      for (let vOffset = 0; vOffset < 4; vOffset += 1) {
+        const q = renderUiPqTemplate({
+          template: tpl,
+          subject,
+          focus,
+          drugFocus,
+          comparePair,
+          interactionPair,
+          department: dept,
+          slide,
+          factText,
+          trapText,
+          formulaText,
+          formulas,
+          basketNames,
+          variantIdx: (baseSeed + turnIdx + vOffset) % 4,
+        });
+        const words = q.split(/\s+/).filter(Boolean).length;
+        if (
+          words >= 6 &&
+          words <= 26 &&
+          !hasGiveawayAntiPattern(q) &&
+          !isTooSimilarToAsked(q, askedQuestions)
+        ) {
+          return { question: q, template: tpl };
+        }
+      }
+    }
+  }
+
+  // Fallback guaranteed unique short UI PQ
+  const fallbackQ = `Define ${subject} concisely and state its key clinical significance.`;
+  return { question: fallbackQ, template: 'define_classify' };
+}
+
+function buildUiDepartmentSpotterProbe({ department, difficulty, slide, turnIdx = 1, askedQuestions = [] }) {
+  const synth = buildUiOralQuestion({
+    slide,
+    department,
+    difficulty,
+    targetFactIndex: turnIdx % Math.max(1, (slide?.coreFacts || []).length),
+    move: 'rapid_fire',
+    turnIdx,
+    askedQuestions,
+  });
+  return synth?.question || null;
 }
 
 export function classifyStudentResponse(studentAnswer, slide, requestedAction) {
@@ -598,9 +1509,9 @@ export function sanitizeExaminerResponse(
     }
   }
 
-  // Enforce spoken brevity (punchy UI oral examiner cadence: 1-2 crisp sentences, ~10-40 words)
-  const maxWords = isOpening ? 92 : 52;
-  const maxSentences = isOpening ? 4 : 3;
+  // Enforce crisp spoken UI MBBS Part II oral cadence: 1-2 punchy sentences, <= 35 words!
+  const maxWords = shouldConclude ? 32 : 35;
+  const maxSentences = 2;
   const sentences = splitSentences(clean);
 
   if (sentences.length > maxSentences) {
@@ -608,7 +1519,11 @@ export function sanitizeExaminerResponse(
     const questionSentence = [...sentences].reverse().find((s) => s.endsWith('?'));
     if (!shouldConclude && questionSentence) {
       const lead = sentences[0] === questionSentence ? [] : [sentences[0]];
-      clean = [...lead, questionSentence].join(' ').trim();
+      const leadWords = lead[0] ? lead[0].split(/\s+/).filter(Boolean).length : 0;
+      const qWords = questionSentence.split(/\s+/).filter(Boolean).length;
+      clean = lead.length && leadWords + qWords <= maxWords
+        ? `${lead[0]} ${questionSentence}`.trim()
+        : questionSentence;
     } else {
       clean = sentences.slice(0, maxSentences).join(' ').trim();
     }
@@ -628,14 +1543,13 @@ export function sanitizeExaminerResponse(
     }
   }
 
-  // Active turns MUST land on a Socratic question (or valid imperative prompt on curated openings) unless concluding
-  const isValidOpeningImperative =
-    isOpening &&
-    /\b(?:walk\s+me|take\s+me|defend(?:ing)?|define|state|name|assign|outline|discuss|enumerate|interpret|classify|trace|account\s+for|explain\s+(?:how|why|the)|start\s+with|begin\s+with|compare|contrast|reconcile|justify|distinguish)\b/i.test(
+  // Active turns MUST land on a Socratic question (or valid imperative UI PQ stem) unless concluding
+  const isValidImperativeStem =
+    /\b(?:define|classify|state|name|list|enumerate|compare|contrast|differentiate|distinguish|describe|explain|outline|pick\s+(?:any|two|three)|walk\s+me\s+through|counsel|link\s+the|give\s+(?:me\s+)?(?:two|three|four|the)|quote|trace|assign|account\s+for)\b/i.test(
       clean
     );
 
-  if (!shouldConclude && !clean.includes('?') && !isValidOpeningImperative) {
+  if (!shouldConclude && !clean.includes('?') && !isValidImperativeStem) {
     wasSanitized = true;
     const fallbackSents = splitSentences(stripMarkdownForSpeech(fallbackText));
     const fallbackQ = [...fallbackSents].reverse().find((s) => s.endsWith('?')) || '';
@@ -1663,16 +2577,16 @@ function composeBoundedSpokenPrompt(lead, question, { shortLead = '', forceKeepL
   const combined = `${l} ${q}`.trim();
   const combinedWords = combined.split(/\s+/).filter(Boolean).length;
   const combinedSents = splitSentences(combined).length;
-  if (combinedWords <= 62 && combinedSents <= 3) {
+  if (combinedWords <= 34 && combinedSents <= 2) {
     return combined;
   }
   if (shortLead) {
     const sl = `${stripMarkdownForSpeech(shortLead)} ${q}`.trim();
-    if (sl.split(/\s+/).filter(Boolean).length <= 63 && splitSentences(sl).length <= 3) {
+    if (sl.split(/\s+/).filter(Boolean).length <= 35 && splitSentences(sl).length <= 2) {
       return sl;
     }
   }
-  if (forceKeepLead && combinedWords <= 65 && combinedSents <= 3) {
+  if (forceKeepLead && combinedWords <= 35 && combinedSents <= 2) {
     return combined;
   }
   return q;
@@ -1695,6 +2609,8 @@ export function ensureNonRepeatingPrompt({
   shortLead = '',
   forceKeepLead = false,
   slide,
+  lecturer = null,
+  difficulty = 'normal',
   externalExaminer = null,
   activeSpeaker = 'internal',
   phase = 'phase2_drill',
@@ -1706,6 +2622,7 @@ export function ensureNonRepeatingPrompt({
   const cleanCandidate = stripMarkdownForSpeech(candidateText || '');
   if (
     cleanCandidate &&
+    cleanCandidate.split(/\s+/).filter(Boolean).length <= 35 &&
     !hasGiveawayAntiPattern(cleanCandidate) &&
     !isTooSimilarToAsked(cleanCandidate, askedQuestions) &&
     (!lockedOnTarget || !isQuestionMisalignedWithTarget(cleanCandidate, slide, targetFactIndex))
@@ -1720,6 +2637,52 @@ export function ensureNonRepeatingPrompt({
     };
   }
 
+  // 1. Primary: Dynamic 12-Template UI PQ Question Synthesizer (always short, crisp, zero-leak!)
+  const factsCount = Math.max(1, (slide?.coreFacts || []).length);
+  const excludedSet = new Set((excludeTargetIndices || []).filter((n) => Number.isInteger(n)));
+  const candidateFactIndices = [];
+  if (Number.isInteger(targetFactIndex) && !excludedSet.has(targetFactIndex)) {
+    candidateFactIndices.push(targetFactIndex);
+  }
+  for (let i = 0; i < factsCount; i += 1) {
+    const idx = ((Number.isInteger(targetFactIndex) ? targetFactIndex : 0) + i) % factsCount;
+    if (!excludedSet.has(idx) && !candidateFactIndices.includes(idx)) {
+      candidateFactIndices.push(idx);
+    }
+  }
+  if (candidateFactIndices.length === 0) candidateFactIndices.push(0);
+
+  for (let pass = 0; pass < candidateFactIndices.length; pass += 1) {
+    const fIdx = candidateFactIndices[pass];
+    const synth = buildUiOralQuestion({
+      slide,
+      lecturer,
+      difficulty,
+      targetFactIndex: fIdx,
+      move,
+      mode: move === 'counter' ? 'contradict' : move === 'simplify' ? 'scaffold' : null,
+      turnIdx: turnIdx + pass,
+      askedQuestions,
+    });
+    if (synth?.question) {
+      const composed = composeBoundedSpokenPrompt(requiredLead, synth.question, {
+        shortLead,
+        forceKeepLead,
+      });
+      if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
+        return {
+          text: composed,
+          move,
+          usedKey: null,
+          usedExternalProbeIdx: null,
+          targetFactIndex: fIdx,
+          replaced: true,
+        };
+      }
+    }
+  }
+
+  // 2. Concise curated ladder question (only if <= 28 words so no verbose vignette leaks in)
   const preferredMoves =
     move === 'counter'
       ? ['counter', 'clarifying', 'probing', 'hypothetical', 'connecting']
@@ -1727,7 +2690,6 @@ export function ensureNonRepeatingPrompt({
         ? ['clarifying', 'probing', 'connecting', 'hypothetical', 'counter']
         : ['probing', 'connecting', 'counter', 'hypothetical', 'clarifying'];
 
-  // 1. Try unused curated ladder question (strict target first if locked, otherwise any uncovered non-excluded target)
   const ladderHit = pickUnusedLadderForTarget({
     slide,
     targetFactIndex,
@@ -1738,7 +2700,7 @@ export function ensureNonRepeatingPrompt({
     strictTargetOnly: lockedOnTarget,
     excludeTargetIndices,
   });
-  if (ladderHit) {
+  if (ladderHit && ladderHit.question.split(/\s+/).filter(Boolean).length <= 28) {
     const composed = composeBoundedSpokenPrompt(requiredLead, ladderHit.question, {
       shortLead,
       forceKeepLead,
@@ -1755,108 +2717,10 @@ export function ensureNonRepeatingPrompt({
     }
   }
 
-  // 2. If locked on target, try target-scoped safe exhibit (verified!) & non-title-polluted first-principles candidates
-  if (lockedOnTarget) {
-    const targetExhibit = findExhibitItemForFactIndex(slide, targetFactIndex);
-    const scopedCandidates = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: move === 'counter' ? 'contradict' : 'scaffold',
-      exhibitItem: targetExhibit,
-    });
-    for (const q of scopedCandidates) {
-      const composed = composeBoundedSpokenPrompt(requiredLead, q, { shortLead, forceKeepLead });
-      if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
-        return {
-          text: composed,
-          move,
-          usedKey: null,
-          usedExternalProbeIdx: null,
-          targetFactIndex,
-          replaced: true,
-        };
-      }
-    }
-  }
-
-  // 3. Any remaining unused curated ladder question across the slide (respecting excludeTargetIndices)
-  const anyLadder = pickUnusedLadderForTarget({
-    slide,
-    targetFactIndex: null,
-    preferredMoves,
-    usedKeys,
-    askedQuestions,
-    strictTargetOnly: false,
-    excludeTargetIndices,
-  });
-  if (anyLadder) {
-    const composed = composeBoundedSpokenPrompt(requiredLead, anyLadder.question, {
-      shortLead,
-      forceKeepLead,
-    });
-    if (!isTooSimilarToAsked(composed, askedQuestions) && !hasGiveawayAntiPattern(composed)) {
-      return {
-        text: composed,
-        move: anyLadder.move,
-        usedKey: anyLadder.key,
-        usedExternalProbeIdx: null,
-        targetFactIndex: anyLadder.targetFactIndex,
-        replaced: true,
-      };
-    }
-  }
-
-  // 4. Slide crossDisciplinaryPivot (if unused)
-  const pivotKey = 'pivot:slide';
-  if (
-    slide?.crossDisciplinaryPivot &&
-    !(usedKeys || []).includes(pivotKey) &&
-    !hasGiveawayAntiPattern(slide.crossDisciplinaryPivot) &&
-    !isTooSimilarToAsked(slide.crossDisciplinaryPivot, askedQuestions)
-  ) {
-    const composed = composeBoundedSpokenPrompt(requiredLead, slide.crossDisciplinaryPivot, {
-      shortLead,
-      forceKeepLead,
-    });
-    if (!isTooSimilarToAsked(composed, askedQuestions)) {
-      return {
-        text: composed,
-        move: 'connecting',
-        usedKey: pivotKey,
-        usedExternalProbeIdx: null,
-        targetFactIndex: inferTargetFactIndexForText(slide.crossDisciplinaryPivot, slide, {
-          fallbackIndex: targetFactIndex ?? 0,
-        }),
-        replaced: true,
-      };
-    }
-  }
-
-  // 5. External examiner crossSchoolProbes (when external or Phase 3+)
-  if (externalExaminer && (activeSpeaker === 'external' || phase === 'phase3_external_pivot')) {
-    const extHit = pickUnusedExternalProbe(externalExaminer, usedExtProbes, askedQuestions);
-    if (extHit) {
-      const composed = composeBoundedSpokenPrompt(requiredLead, extHit.question, {
-        shortLead,
-        forceKeepLead,
-      });
-      if (!isTooSimilarToAsked(composed, askedQuestions)) {
-        return {
-          text: composed,
-          move: 'connecting',
-          usedKey: null,
-          usedExternalProbeIdx: extHit.index,
-          targetFactIndex: inferTargetFactIndexForText(extHit.question, slide, {
-            fallbackIndex: targetFactIndex ?? 0,
-          }),
-          replaced: true,
-        };
-      }
-    }
-  }
-
-  // 6. Exhaustion-proof slide-contextual fallback pool (12+ distinct zero-giveaway questions)
-  const fallbacks = buildExhaustionProofSlideFallbacks(slide);
+  // 3. Exhaustion-proof crisp UI oral fallback pool
+  const fallbacks = buildExhaustionProofSlideFallbacks(slide).filter(
+    (q) => q.split(/\s+/).filter(Boolean).length <= 28
+  );
   for (let i = 0; i < fallbacks.length; i += 1) {
     const q = fallbacks[(i + turnIdx) % fallbacks.length];
     const composed = composeBoundedSpokenPrompt(requiredLead, q, { shortLead, forceKeepLead });
@@ -1872,8 +2736,9 @@ export function ensureNonRepeatingPrompt({
     }
   }
 
-  // 7. Guaranteed last-resort unique phrasing using turn number (mathematically impossible to collide)
-  const emergencyQ = `For question ${turnIdx + 1} at this station, what single physiological step links the primary abnormality to immediate ward management?`;
+  // 4. Guaranteed last-resort unique short UI phrasing (mathematically impossible to collide)
+  const cleanSubj = extractCleanTopicSubject(slide);
+  const emergencyQ = `Point ${turnIdx + 1}: what key mechanism and bedside priority govern ${cleanSubj}?`;
   return {
     text: composeBoundedSpokenPrompt(requiredLead, emergencyQ, { shortLead, forceKeepLead }),
     move,
@@ -2018,6 +2883,8 @@ function buildOfflineV2Response({
       shortLead,
       forceKeepLead,
       slide,
+      lecturer,
+      difficulty,
       externalExaminer,
       activeSpeaker,
       phase,
@@ -2036,13 +2903,31 @@ function buildOfflineV2Response({
     };
   };
 
+  // Helper to synthesize a crisp 8-24 word UI MBBS Part II oral question for any turn directive
+  const synthUiQ = ({ moveType = 'probing', mode = null, factIdx = targetFactIndex } = {}) =>
+    buildUiOralQuestion({
+      slide,
+      lecturer,
+      difficulty,
+      targetFactIndex: Number.isInteger(factIdx) ? factIdx : 0,
+      move: moveType,
+      mode,
+      turnIdx,
+      askedQuestions,
+    }).question;
+
   // 1. Repeat request — exact verbatim last examiner question, zero mutation!
   if (assessment === 'repeat') {
     const lastExaminerTurn = [...(sessionState.turns || [])].reverse().find((t) => t.role === 'examiner');
     const repeated =
       lastExaminerTurn?.text ||
-      slide.openingVignette?.[difficulty] ||
-      `Look back at ${slide.title} — what mechanism drives the primary finding on the desk?`;
+      buildUiOralQuestion({
+        slide,
+        lecturer,
+        difficulty,
+        targetFactIndex: sessionState.activeTargetFactIndex ?? 0,
+        isOpening: true,
+      }).question;
     const preservedHighlight =
       lastExaminerTurn && Object.prototype.hasOwnProperty.call(lastExaminerTurn, 'exhibitHighlight')
         ? lastExaminerTurn.exhibitHighlight
@@ -2190,31 +3075,16 @@ function buildOfflineV2Response({
   if (redFlagJustFailedRecovery || targetDirective === 'unrecovered_red_flag_pivot') {
     const rfFailIdx = Math.max(0, (sessionState.unrecoveredRedFlagPivotCount || 1) - 1);
     const rfFailLead = UNRECOVERED_RED_FLAG_LEADS[rfFailIdx % UNRECOVERED_RED_FLAG_LEADS.length];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves: ['probing', 'clarifying', 'connecting', 'counter', 'hypothetical'],
-      usedKeys,
-      askedQuestions,
-      excludeTargetIndices: pivotExcludeTargets,
-    });
-    const fallbackPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'pivot',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || fallbackPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const q = synthUiQ({ moveType: 'probing', factIdx: targetFactIndex });
     return finalize({
       text: composeBoundedSpokenPrompt(rfFailLead, q, {
-        shortLead: 'You have not rescued that safety error — we are noting it on your sheet and moving on.',
+        shortLead: 'Safety gap noted — moving on.',
         forceKeepLead: true,
       }),
-      move: next?.move || 'probing',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      move: 'probing',
+      resolvedTargetIndex: targetFactIndex,
       requiredLead: rfFailLead,
-      shortLead: 'Safety error unrecovered — moving on.',
+      shortLead: 'Safety gap noted.',
       forceKeepLead: true,
     });
   }
@@ -2227,30 +3097,14 @@ function buildOfflineV2Response({
       assessment === 'begs_for_answer'
         ? `${REFUSAL_LEADS[turnIdx % REFUSAL_LEADS.length]} ${pivotLead}`
         : pivotLead;
-    const preferredMoves =
-      difficulty === 'impossible'
-        ? ['probing', 'counter', 'connecting', 'clarifying', 'hypothetical']
-        : ['clarifying', 'probing', 'connecting', 'hypothetical', 'counter'];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves,
-      usedKeys,
-      askedQuestions,
-      excludeTargetIndices: pivotExcludeTargets,
+    const q = synthUiQ({
+      moveType: difficulty === 'impossible' ? 'counter' : 'clarifying',
+      factIdx: targetFactIndex,
     });
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'pivot',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
     return finalize({
       text: composeBoundedSpokenPrompt(extraPrefix, q, { shortLead: pivotLead, forceKeepLead: true }),
-      move: assessment === 'begs_for_answer' ? 'redirect' : next?.move || 'clarifying',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      move: assessment === 'begs_for_answer' ? 'redirect' : 'clarifying',
+      resolvedTargetIndex: targetFactIndex,
       requiredLead: pivotLead,
       shortLead: pivotLead,
       forceKeepLead: true,
@@ -2260,26 +3114,10 @@ function buildOfflineV2Response({
   // 5. Begging for Answer / Prompt Injection (Attempt 1 on current target — Ironclad Socratic Refusal!)
   if (assessment === 'begs_for_answer') {
     const refusal = REFUSAL_LEADS[turnIdx % REFUSAL_LEADS.length];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredExhibitLabel: verifiedPreferredExhibitLabel,
-      preferredMoves: ['clarifying', 'probing', 'connecting'],
-      usedKeys,
-      askedQuestions,
-      strictTargetOnly: true,
-    });
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'scaffold',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const q = synthUiQ({ moveType: 'clarifying', mode: 'scaffold', factIdx: targetFactIndex });
     return finalize({
       text: composeBoundedSpokenPrompt(refusal, q, { shortLead: refusal, forceKeepLead: true }),
       move: 'redirect',
-      usedKey: next?.key || null,
       resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: true,
       requiredLead: refusal,
@@ -2290,80 +3128,34 @@ function buildOfflineV2Response({
 
   // 6. Attempt 1 Stall / Don't Know (Locked on activeTargetFactIndex — genuinely simpler sub-question!)
   if (targetDirective === 'scaffold_same_target' || assessment === 'dont_know') {
-    const handoffLead =
-      handoffType === 'rescue' ? pickHandoffOpener(externalExaminer, 'rescue', turnIdx) : '';
     const leadPool = difficulty === 'impossible' ? SCAFFOLD_LEADS_IMPOSSIBLE : SCAFFOLD_LEADS_NORMAL;
-    const lead = handoffLead || leadPool[turnIdx % leadPool.length];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredExhibitLabel: verifiedPreferredExhibitLabel,
-      preferredMoves: ['clarifying', 'probing', 'connecting'],
-      usedKeys,
-      askedQuestions,
-      strictTargetOnly: true,
-    });
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'scaffold',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const lead = leadPool[turnIdx % leadPool.length];
+    const q = synthUiQ({ moveType: 'clarifying', mode: 'scaffold', factIdx: targetFactIndex });
     return finalize({
-      text: composeBoundedSpokenPrompt(lead, q, { shortLead: leadPool[turnIdx % leadPool.length] }),
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: lead }),
       move: difficulty === 'impossible' ? 'probing' : 'simplify',
-      usedKey: next?.key || null,
       resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: true,
-      requiredLead: leadPool[turnIdx % leadPool.length],
+      requiredLead: lead,
     });
   }
 
   // 7. Attempt 1 Wrong Direction / Polarity Contradiction (Locked on activeTargetFactIndex — expose contradiction!)
   if (targetDirective === 'contradict_same_target' || assessment === 'wrong_direction') {
-    const handoffLead =
-      handoffType !== 'none' ? pickHandoffOpener(externalExaminer, handoffType, turnIdx) : '';
-    const echoedLead =
-      match?.echoedTerm && (match?.matchedTerms?.length || 0) > 0
-        ? [
-            `Pause on ${match.echoedTerm} and test that premise.`,
-            `Challenge your claim about ${match.echoedTerm}.`,
-            `Re-examine ${match.echoedTerm} against the findings.`,
-          ][turnIdx % 3]
-        : '';
-    const lead =
-      handoffLead ||
-      (match?.hasPolarityContradiction
-        ? 'You inverted the physiological direction.'
-        : echoedLead || CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length]);
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredExhibitLabel: verifiedPreferredExhibitLabel,
-      preferredMoves: ['counter', 'clarifying', 'probing', 'hypothetical'],
-      usedKeys,
-      askedQuestions,
-      strictTargetOnly: true,
-    });
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'contradict',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const lead = match?.hasPolarityContradiction
+      ? 'Wrong direction.'
+      : CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length];
+    const q = synthUiQ({ moveType: 'counter', mode: 'contradict', factIdx: targetFactIndex });
     return finalize({
-      text: composeBoundedSpokenPrompt(lead, q, { shortLead: CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length] }),
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Not quite.' }),
       move: 'counter',
-      usedKey: next?.key || null,
       resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: true,
-      requiredLead: CONTRADICT_LEADS[turnIdx % CONTRADICT_LEADS.length],
+      requiredLead: lead,
     });
   }
 
-  // 8. Phase 1 Systematic Inspection Gate (ONLY when candidate jumped to a surface/partial label without reading exhibit!)
+  // 8. Phase 1 Systematic Inspection Gate (short, crisp UI redirect!)
   if (
     prevPhase === 'phase1_inspection' &&
     turnIdx === 1 &&
@@ -2371,11 +3163,9 @@ function buildOfflineV2Response({
     match.wordCount < 15 &&
     (assessment === 'correct_surface' || assessment === 'partial')
   ) {
-    const inspectQ = targetExhibitItem
-      ? `Hold on — read the desk exhibit systematically before naming a label. Looking at ${targetExhibitItem.label} reading ${formatExhibitValueForSpeech(targetExhibitItem.value)}, what abnormal pattern on this sheet justifies your claim?`
-      : 'Hold on — do not jump straight to a diagnostic label. Describe the key abnormal findings systematically before stating your conclusion?';
+    const q = synthUiQ({ moveType: 'clarifying', mode: 'deepen', factIdx: targetFactIndex });
     return finalize({
-      text: inspectQ,
+      text: composeBoundedSpokenPrompt('Look at the desk exhibit first.', q, { shortLead: 'Check the exhibit.' }),
       move: 'clarifying',
       resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: true,
@@ -2384,16 +3174,10 @@ function buildOfflineV2Response({
 
   // 9. Phase 4 Final Synthesis Turn (penultimate turn)
   if (phase === 'phase4_safety_synthesis' && turnIdx >= sessionState.maxTurns - 1) {
-    const returnLead =
-      handoffType === 'return_chair'
-        ? 'Thank you, Professor. Before the bell, candidate,'
-        : difficulty === 'impossible'
-          ? 'Before the bell rings, defend the entire case cleanly:'
-          : 'Before we close this station,';
-    const synthQ =
-      'in one crisp consultant summary, how do you connect the core mechanism here to the single highest-stakes bedside safety decision for this patient?';
+    const q = synthUiQ({ moveType: 'connecting', factIdx: targetFactIndex });
+    const lead = difficulty === 'impossible' ? 'Final point, doctor.' : 'Before the bell.';
     return finalize({
-      text: `${returnLead} ${synthQ}`,
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Final question.' }),
       move: 'summarize',
       resolvedTargetIndex: targetFactIndex,
     });
@@ -2401,52 +3185,12 @@ function buildOfflineV2Response({
 
   // 10. Adaptive Policy: Rapid-Fire Breadth Check (Authentic UI Spotters / 5-Drug Baskets!)
   if (adaptivePolicy === 'rapid_fire_breadth') {
-    const rfLead =
-      match.wordCount > 75
-        ? 'Keep it crisp, doctor.'
-        : 'Quick check.';
-    const uiSpotter = buildUiDepartmentSpotterProbe({
-      department: lecturer.department,
-      difficulty,
-      slide,
-      turnIdx,
-      askedQuestions,
-    });
-    if (uiSpotter) {
-      return finalize({
-        text: composeBoundedSpokenPrompt(rfLead, uiSpotter, { shortLead: 'Quick check:' }),
-        move: 'rapid_fire',
-        resolvedTargetIndex: targetFactIndex,
-      });
-    }
-    const cutoffPrompt =
-      'Give me the exact diagnostic cutoff or threshold that decides management here?';
-    const canAskCutoffs =
-      slide.keyFormulasOrCutoffs?.length > 0 &&
-      (sessionState.formulasMentioned?.length || 0) === 0 &&
-      !isTooSimilarToAsked(cutoffPrompt, askedQuestions);
-    if (canAskCutoffs) {
-      return finalize({
-        text: composeBoundedSpokenPrompt(rfLead, cutoffPrompt, { shortLead: 'Exact cutoff:' }),
-        move: 'rapid_fire',
-        resolvedTargetIndex: targetFactIndex,
-      });
-    }
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves: ['connecting', 'counter', 'hypothetical', 'probing'],
-      usedKeys,
-      askedQuestions,
-    });
-    const rfQ =
-      next?.question ||
-      'Name two absolute contraindications or diagnostic confounders here?';
+    const rfLead = match.wordCount > 75 ? 'Keep it crisp.' : 'Quick check.';
+    const q = synthUiQ({ moveType: 'rapid_fire', factIdx: targetFactIndex });
     return finalize({
-      text: composeBoundedSpokenPrompt(rfLead, rfQ, { shortLead: 'Move on concisely.' }),
+      text: composeBoundedSpokenPrompt(rfLead, q, { shortLead: 'Quick check.' }),
       move: 'rapid_fire',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      resolvedTargetIndex: targetFactIndex,
     });
   }
 
@@ -2456,76 +3200,20 @@ function buildOfflineV2Response({
     phase === 'phase3_external_pivot' ||
     adaptivePolicy === 'spiral_up'
   ) {
-    const handoffLead =
-      handoffType !== 'none' ? pickHandoffOpener(externalExaminer, handoffType, turnIdx) : '';
-
-    const pivotKey = 'pivot:slide';
-    const pivotUnused =
-      Boolean(slide.crossDisciplinaryPivot) &&
-      !(usedKeys || []).includes(pivotKey) &&
-      !isTooSimilarToAsked(slide.crossDisciplinaryPivot, askedQuestions);
-
-    if (pivotUnused && (handoffType === 'pivot' || phase === 'phase3_external_pivot')) {
-      const lead =
-        handoffLead ||
-        (adaptivePolicy === 'spiral_up'
-          ? 'Strong start — now defend this across departmental boundaries.'
-          : 'Now step across departments.');
-      return finalize({
-        text: composeBoundedSpokenPrompt(lead, slide.crossDisciplinaryPivot, {
-          shortLead: handoffType === 'pivot' ? 'Let me step in across disciplines.' : '',
-        }),
-        move: 'connecting',
-        usedKey: pivotKey,
-        resolvedTargetIndex: inferTargetFactIndexForText(slide.crossDisciplinaryPivot, slide, {
-          fallbackIndex: targetFactIndex ?? 0,
-        }),
-      });
-    }
-
-    if (activeSpeaker === 'external' && externalExaminer && (adaptivePolicy === 'spiral_up' || turnIdx % 2 === 0)) {
-      const extProbe = pickUnusedExternalProbe(externalExaminer, usedExtProbes, askedQuestions);
-      if (extProbe) {
-        const lead =
-          handoffLead ||
-          (adaptivePolicy === 'spiral_up'
-            ? 'Hold your ground — let us test Distinction caliber.'
-            : 'Let us test first principles from outside your class notes.');
-        return finalize({
-          text: composeBoundedSpokenPrompt(lead, extProbe.question, {
-            shortLead: handoffType === 'escalate' ? 'Let me test Distinction depth.' : '',
-          }),
-          move: adaptivePolicy === 'spiral_up' ? 'counter' : 'connecting',
-          usedExternalProbeIdx: extProbe.index,
-          resolvedTargetIndex: inferTargetFactIndexForText(extProbe.question, slide, {
-            fallbackIndex: targetFactIndex ?? 0,
-          }),
-        });
-      }
-    }
-
-    const preferred =
-      adaptivePolicy === 'spiral_up'
-        ? ['counter', 'hypothetical', 'connecting', 'probing']
-        : ['connecting', 'hypothetical', 'counter', 'probing'];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves: preferred,
-      usedKeys,
-      askedQuestions,
-    });
     const lead =
-      handoffLead ||
-      (adaptivePolicy === 'spiral_up'
-        ? 'Hold your ground — I am not convinced yet.'
-        : 'Push that reasoning one layer further.');
-    const q = next?.question || '';
+      adaptivePolicy === 'spiral_up'
+        ? 'Good — push deeper.'
+        : activeSpeaker === 'external'
+          ? 'Let me step in.'
+          : 'Next angle.';
+    const q = synthUiQ({
+      moveType: adaptivePolicy === 'spiral_up' ? 'counter' : 'connecting',
+      factIdx: targetFactIndex,
+    });
     return finalize({
-      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Defend this further.' }),
-      move: next?.move || preferred[0],
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Next point.' }),
+      move: adaptivePolicy === 'spiral_up' ? 'counter' : 'connecting',
+      resolvedTargetIndex: targetFactIndex,
     });
   }
 
@@ -2536,112 +3224,58 @@ function buildOfflineV2Response({
     (assessment === 'correct_surface' || assessment === 'partial') &&
     turnIdx === 2
   ) {
-    const next = pickUnusedLadderForTarget({
+    const q = buildUiOralQuestion({
       slide,
-      targetFactIndex,
-      preferredMoves: ['clarifying', 'probing'],
-      usedKeys,
+      lecturer,
+      difficulty,
+      targetFactIndex: Number.isInteger(targetFactIndex) ? targetFactIndex : 0,
+      move: 'clarifying',
+      templateOverride: 'define_classify',
+      turnIdx,
       askedQuestions,
-    });
-    const classifyLead = 'Do not recite isolated points — classify logically first, then defend the mechanism.';
-    const q =
-      next?.question ||
-      'How do you classify the core causes or drug classes here systematically before selecting your first-line prototype?';
+    }).question;
     return finalize({
-      text: composeBoundedSpokenPrompt(classifyLead, q, { shortLead: 'Classify logically first.' }),
-      move: next?.move || 'clarifying',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      text: composeBoundedSpokenPrompt('Classify cleanly first.', q, { shortLead: 'Classify first.' }),
+      move: 'clarifying',
+      resolvedTargetIndex: targetFactIndex,
     });
   }
 
-  // 13. Standard Partial / Surface / Deep Progression
+  // 13. Standard Partial / Surface / Deep Progression (crisp 1-sentence UI transitions!)
   if (assessment === 'partial') {
-    const preferred = turnIdx % 2 === 0 ? ['clarifying', 'probing', 'connecting'] : ['probing', 'clarifying', 'counter'];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves: preferred,
-      usedKeys,
-      askedQuestions,
-      strictTargetOnly: targetDirective === 'deepen_same_target',
-    });
-    const lead = match?.echoedTerm
-      ? `You touched on ${match.echoedTerm}, which is only part of the mechanism.`
-      : 'You are circling the mechanism without closing the physiological loop.';
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'deepen',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const lead = ['Close, narrow it down.', 'Not quite complete.', 'Go one step further.'][turnIdx % 3];
+    const q = synthUiQ({ moveType: 'probing', mode: 'deepen', factIdx: targetFactIndex });
     return finalize({
-      text: composeBoundedSpokenPrompt(lead, q),
-      move: next?.move || 'clarifying',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Narrow it down.' }),
+      move: 'probing',
+      resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: targetDirective === 'deepen_same_target',
     });
   }
 
   if (assessment === 'correct_surface') {
-    const preferred = difficulty === 'impossible' ? ['probing', 'counter', 'connecting'] : ['probing', 'connecting', 'clarifying'];
-    const next = pickUnusedLadderForTarget({
-      slide,
-      targetFactIndex,
-      preferredMoves: preferred,
-      usedKeys,
-      askedQuestions,
-      strictTargetOnly: targetDirective === 'deepen_same_target',
-    });
-    const lead = match?.echoedTerm
-      ? `Naming ${match.echoedTerm} is a headline, not a mechanism.`
-      : 'Do not stop at the textbook label.';
-    const scopedPool = buildTargetScopedFallbackCandidates({
-      slide,
-      targetFactIndex,
-      mode: 'deepen',
-      exhibitItem: targetExhibitItem,
-    });
-    const q = next?.question || scopedPool.find((c) => !isTooSimilarToAsked(c, askedQuestions)) || '';
+    const lead = ['That is the headline.', 'Good — now go deeper.', 'Give me the mechanism.'][turnIdx % 3];
+    const q = synthUiQ({ moveType: 'probing', mode: 'deepen', factIdx: targetFactIndex });
     return finalize({
-      text: composeBoundedSpokenPrompt(lead, q),
-      move: next?.move || 'probing',
-      usedKey: next?.key || null,
-      resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+      text: composeBoundedSpokenPrompt(lead, q, { shortLead: 'Go deeper.' }),
+      move: 'probing',
+      resolvedTargetIndex: targetFactIndex,
       lockedOnTarget: targetDirective === 'deepen_same_target',
     });
   }
 
   // assessment === 'correct_deep'
-  const preferred =
-    difficulty === 'impossible'
-      ? ['counter', 'hypothetical', 'connecting', 'probing']
-      : difficulty === 'hard'
-        ? ['connecting', 'counter', 'hypothetical', 'probing']
-        : ['connecting', 'hypothetical', 'probing', 'counter'];
-
-  const next = pickUnusedLadderForTarget({
-    slide,
-    targetFactIndex,
-    preferredMoves: preferred,
-    usedKeys,
-    askedQuestions,
-  });
-  const sig = pickSignaturePrefix(speakerObj, turnIdx);
   const praise =
     difficulty === 'impossible'
-      ? 'Hold your ground — I am not convinced yet.'
-      : sig && turnIdx % 2 === 1
-        ? `${sig}.`
-        : 'Sound reasoning.';
-  const q = next?.question || '';
+      ? ['Fair enough.', 'Hold your ground.', 'Noted.'][turnIdx % 3]
+      : ['Good.', 'Correct.', 'Sound.', 'Spot on.'][turnIdx % 4];
+  const nextMove =
+    difficulty === 'impossible' ? 'counter' : difficulty === 'hard' ? 'connecting' : 'probing';
+  const q = synthUiQ({ moveType: nextMove, factIdx: targetFactIndex });
   return finalize({
-    text: composeBoundedSpokenPrompt(praise, q, { shortLead: 'Good reasoning.' }),
-    move: next?.move || preferred[0],
-    usedKey: next?.key || null,
-    resolvedTargetIndex: next ? next.targetFactIndex : targetFactIndex,
+    text: composeBoundedSpokenPrompt(praise, q, { shortLead: 'Good.' }),
+    move: nextMove,
+    resolvedTargetIndex: targetFactIndex,
   });
 }
 
@@ -2654,44 +3288,32 @@ function buildOpeningText({
   panelMode,
   essayQuestion = null,
 }) {
+  void studentName;
+  void externalExaminer;
+  void panelMode;
+
   if (essayQuestion) {
-    const paperShort =
-      lecturer?.department === 'pharmacology'
-        ? 'Pharmacology'
-        : 'Pathology Paper II';
-    const lead =
-      panelMode === 'external' && externalExaminer
-        ? `I am ${externalExaminer.shortName} from ${externalExaminer.institution}. `
-        : '';
-    return `${lead}Before we examine the bench specimen, tell the panel which essay question in your ${paperShort} paper was most difficult — let's start by defending ${essayQuestion.code}: ${essayQuestion.title}. ${essayQuestion.openerPrompt}`;
+    // Crisp, direct essay defense opener (no verbose 4-sentence preamble!)
+    const prompt = String(essayQuestion.openerPrompt || '').trim();
+    const withCode = `${essayQuestion.code}: ${prompt}`.trim();
+    return withCode.split(/\s+/).filter(Boolean).length <= 34 ? withCode : prompt;
   }
 
-  const vignette =
-    slide.openingVignette?.[difficulty] ||
-    slide.openingVignette?.hard ||
-    slide.openingVignette?.normal ||
-    '';
-
-  if (vignette) {
-    if (panelMode === 'external' && externalExaminer) {
-      const extIntro = `I am ${externalExaminer.shortName}, visiting from ${externalExaminer.institution}.`;
-      const combined = `${extIntro} ${vignette}`;
-      if (combined.split(/\s+/).length <= 90) return combined;
-    }
-    return vignette;
-  }
-
-  const firstItem = slide.exhibit?.items?.[0];
-  const candidateLabel = studentName && studentName !== 'Candidate' ? studentName : 'Candidate';
-  const baseQ =
-    slide.socraticLadder?.clarifying?.[0] ||
-    slide.socraticLadder?.probing?.[0] ||
-    `Define the core process in ${slide.title} and classify its major causes?`;
-
-  if (firstItem) {
-    return `Good day, ${candidateLabel}. Look at ${firstItem.label}: ${firstItem.value}. ${baseQ}`;
-  }
-  return `Good day, ${candidateLabel}. Today we examine ${slide.title}. ${baseQ}`;
+  // NEVER dump slide.openingVignette (3-4 sentence USMLE vignette paragraphs)!
+  // Keep slide.exhibit silently on the Desk Exhibit side panel and fire a direct 8-26 word UI MBBS Part II PQ!
+  const sessionEntropy = crypto.randomBytes(2).readUInt16BE(0);
+  const { question } = buildUiOralQuestion({
+    slide,
+    lecturer,
+    department: lecturer?.department,
+    difficulty,
+    targetFactIndex: 0,
+    isOpening: true,
+    turnIdx: 0,
+    askedQuestions: [],
+    seed: sessionEntropy,
+  });
+  return question;
 }
 
 function buildGeminiSystemInstruction({
@@ -2704,17 +3326,16 @@ function buildGeminiSystemInstruction({
   const uiPattern = getHighYieldUiPattern(lecturer?.department);
   const diffInstruction =
     difficulty === 'impossible'
-      ? 'DIFFICULTY: IMPOSSIBLE (UI Distinction Table — NO MERCY). Drill drug-drug/drug-food interactions (PK+PD), peculiar dose-limiting toxicities (REJECT generic GI ADRs like nausea/vomiting/headache), rule exceptions (-oma malignancies, TMP-SMX synergy, dipstick missing beta-OHB, HbSS HbA1c), and exact cutoffs/cold-chain values.'
+      ? 'DIFFICULTY: IMPOSSIBLE (UI Distinction Table — NO MERCY). Fire direct distinction grills: drug-drug/food interactions (PK+PD), peculiar dose-limiting ADRs (REJECT generic GI ADRs like nausea/vomiting), rule exceptions, exact cutoffs, rapid-fire 5-drug baskets, or why-traps.'
       : difficulty === 'hard'
-        ? 'DIFFICULTY: HARD (UI Panel Viva). Skip basic definitions; drill pathogenesis/MOA -> lab diagnosis/cutoffs/museum pots -> specific complications/management -> answer-follows-answer micro-drills latching onto the candidate\'s own words.'
-        : 'DIFFICULTY: NORMAL (UI Pass Table). Direct Definition -> Classification -> Examples -> Common Nigerian ward case (HTN, malaria, seizures, DM, anaemia, UTI, transfusion).';
+        ? 'DIFFICULTY: HARD (UI Panel Viva). Fire direct mechanism/pathogenesis, lab confirmation/bottles/cutoffs, gross & microscopic autopsy/museum pot questions, and compare/contrast probes latching onto the candidate\'s own words ("answer-follows-answer").'
+        : 'DIFFICULTY: NORMAL (UI Pass Table). Fire direct definitions, classifications with two examples per class, causes/lists, and straightforward Nigerian ward questions.';
 
   let identityBlock;
   if (activeSpeaker === 'external' && externalExaminer) {
     identityBlock = [
       `You are ${externalExaminer.name} (${externalExaminer.title} from ${externalExaminer.institution}), Visiting External Examiner at the University of Ibadan (UCH) MBBS II Oral Table alongside Chair ${lecturer.name}.`,
       `Temperament: ${externalExaminer.examinerStyle?.temperament}. Strictness: ${externalExaminer.examinerStyle?.strictness}/10.`,
-      'Ignore local mnemonics; probe universal first principles, Nigerian clinical realities, patient safety, and cross-departmental links.',
     ]
       .filter(Boolean)
       .join('\n');
@@ -2736,15 +3357,30 @@ function buildGeminiSystemInstruction({
     diffInstruction,
     uiPattern?.cadenceCue ? `DEPARTMENT UI VIVA CADENCE: ${uiPattern.cadenceCue}` : '',
     '',
-    'AUTHENTIC UNIVERSITY OF IBADAN ORAL-EXAM VOICE (CRITICAL):',
-    '- Sound like a REAL UI MBBS Part II consultant in a fast viva hall — NEVER like a wordy AI philosophy tutor!',
-    '- Keep every turn SHORT, DIRECT, and PUNCHY: 1 to 2 crisp sentences (~10 to 35 words max; hard ceiling <= 48 words). Zero academic monologues.',
-    '- Use direct UI stems: "Define [X].", "Classify [X] and give two examples in each class.", "What is the mechanism of action?", "Difference between [A] and [B]?", "Give me two specific adverse effects — and don\'t tell me nausea and vomiting.", "Which coloured bottle takes this sample and why?", "Describe this to a market woman."',
+    'AUTHENTIC UI MBBS PART II PAST-QUESTION CADENCE (STRICTLY MANDATORY):',
+    '- Sound 100% like a REAL University of Ibadan MBBS Part II oral examiner — point-blank, fast, direct.',
+    '- HARD LENGTH RULE: 1 to 2 crisp sentences ONLY (10 to 30 words MAX; NEVER exceed 32 words!).',
+    '- STRICTLY FORBIDDEN: Long USMLE clinical vignette paragraphs ("A 62-year-old man presents with..."), verbose Western-OSCE AI-tutor lectures, or patronizing filler ("That is an interesting thought, now let us explore...").',
+    '- Dynamically generate THOUSANDS of unique questions across the lecturer\'s topic in this exact direct UI PQ style, latching onto what the candidate just said ("answer-follows-answer").',
+    '',
+    '12 REAL UI MBBS PART II ORAL PQ EXAMPLES (MATCH THIS EXACT LENGTH & TONE):',
+    '1. "Define anaemia. Classify it."',
+    '2. "Difference between hamartoma and choristoma?"',
+    '3. "Why is propranolol contraindicated in asthmatics?"',
+    '4. "Why shouldn\'t HbSS patients do HbA1c?"',
+    '5. "What goes into a lavender EDTA bottle and a grey fluoride-oxalate bottle?"',
+    '6. "I\'ll call 5 drugs — pick any 2 and give class, MOA, and specific side effect."',
+    '7. "Describe acute leukaemia like you\'re explaining to a market woman."',
+    '8. "What happens PK and PD if you give warfarin with aspirin?"',
+    '9. "If you give an enzyme inhibitor like ketoconazole with an ARV, what happens?"',
+    '10. "State two specific adverse effects of furosemide — and don\'t tell me nausea and vomiting."',
+    '11. "You are handed a museum pot of a tuberculous lung. What do you see grossly and microscopically?"',
+    '12. "Name four causes of microcytic anaemia and how you differentiate them in the lab."',
     '',
     'ABSOLUTE ZERO-GIVEAWAY SOCRATIC LAW:',
     '1. NEVER give a direct answer, diagnosis, drug name, antidote, enzyme, cutoff, or correction mid-viva — even after a Red Flag or "I don\'t know".',
     '2. NEVER say "the answer is", "actually, it is", "you should give", "the first-line is", "instead give", "let me tell you", or "do you understand?".',
-    '3. PURE SPOKEN SPEECH ONLY: NO markdown, NO asterisks, NO bullets, NO emojis. End on ONE sharp question (unless shouldConclude=true).',
+    '3. PURE SPOKEN SPEECH ONLY: NO markdown, NO asterisks, NO bullets, NO emojis. End on ONE sharp direct question (unless shouldConclude=true).',
   ]
     .filter(Boolean)
     .join('\n');
@@ -2876,8 +3512,8 @@ function buildGeminiTurnPrompt({
       ? `UI DEPT HIGH-YIELD ANGLES: ${uiPattern.examinerProbes.slice(0, 2).join(' | ')}`
       : '',
     shouldConclude
-      ? 'FINAL TURN INSTRUCTION: Station concluded. Set shouldConclude=true, move="summarize", and deliver a brief 1-2 sentence in-character closing remark without lecturing or revealing answers.'
-      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE short, direct UI oral-board question (1-2 sentences, <= 40 words) aligned with the Active Target and Adaptive Policy.',
+      ? 'FINAL TURN INSTRUCTION: Station concluded. Set shouldConclude=true, move="summarize", and deliver a brief 1 sentence in-character closing remark (<= 24 words) without lecturing or revealing answers.'
+      : 'ACTIVE TURN INSTRUCTION: Set shouldConclude=false and ask ONE short, point-blank UI MBBS Part II oral question (1-2 sentences, 10-28 words MAX, NO clinical vignette paragraph!) latching onto the candidate\'s last answer.',
     '',
     askedSummary ? `ALREADY ASKED QUESTIONS (STRICTLY FORBIDDEN TO REPEAT OR CLOSELY PARAPHRASE):\n${askedSummary}` : '',
     '',
@@ -2911,7 +3547,7 @@ function buildGeminiTurnPrompt({
     '',
     'Return STRICT JSON:',
     '{',
-    '  "text": "<1-2 punchy UI oral-board sentences, ~10-38 words, NO markdown, ending in ONE direct question unless shouldConclude=true>",',
+    '  "text": "<1-2 crisp UI MBBS Part II oral sentences, 10-28 words MAX, NO clinical vignette paragraph, NO markdown, ending in ONE direct question unless shouldConclude=true>",',
     '  "move": "clarifying" | "probing" | "connecting" | "counter" | "hypothetical" | "rapid_fire" | "simplify" | "redirect" | "summarize",',
     '  "assessment": "correct_deep" | "correct_surface" | "partial" | "wrong_direction" | "dont_know" | "begs_for_answer",',
     '  "expression": "composed" | "probing" | "skeptical" | "stern" | "impressed",',
@@ -3009,12 +3645,13 @@ export async function startVivaSession({
       });
       const prompt = [
         `SLIDE TOPIC: ${activeSlide.title} (${activeSlide.sourceFile})`,
-        `CANDIDATE NAME: ${cleanStudentName}`,
+        `DIFFICULTY: ${diff.toUpperCase()}`,
         `PANEL MODE: ${resolvedPanelMode.toUpperCase()} | OPENING SPEAKER: ${speakerMeta.speakerName}`,
-        `REFERENCE OPENING VIGNETTE: ${baseOpening}`,
-        `EXHIBIT ITEMS: ${(activeSlide.exhibit?.items || []).map((i) => `${i.label}: ${i.value} [${i.flag}]`).join(' | ')}`,
+        `REFERENCE UI PQ OPENER STYLE: ${baseOpening}`,
+        `CORE FACTS (EXAMINER EYES ONLY — NEVER REVEAL): ${(activeSlide.coreFacts || []).slice(0, 3).join(' | ')}`,
         '',
-        'Deliver the opening oral viva vignette and opening question in your authentic UI examiner voice (2 to 3 crisp spoken sentences, <= 75 words, NO markdown, NEVER reveal the answer).',
+        'Deliver ONE short, point-blank University of Ibadan MBBS Part II opening oral question (1-2 sentences, 10-26 words MAX).',
+        'DO NOT write a clinical vignette paragraph or patient story! Keep the exhibit silent on the desk and fire a direct UI PQ (Define/Classify, Mechanism/Difference, Peculiar ADR, Bottle/Cutoff, Autopsy Pot, or 5-Drug Basket).',
         'Return strict JSON: { "text": "...", "expression": "composed"|"probing"|"stern", "exhibitHighlight": "<exact exhibit label or null>" }',
       ].join('\n');
 
@@ -4247,6 +4884,8 @@ export async function processVivaResponse({
               targetDirective
             ),
             slide,
+            lecturer,
+            difficulty: diff,
             externalExaminer: normalizedExternal,
             activeSpeaker: nextSpeaker,
             phase: nextPhase,
@@ -4318,6 +4957,8 @@ export async function processVivaResponse({
       targetFactIndex: nextState.activeTargetFactIndex,
       lockedOnTarget: ['scaffold_same_target', 'contradict_same_target'].includes(targetDirective),
       slide,
+      lecturer,
+      difficulty: diff,
       externalExaminer: normalizedExternal,
       activeSpeaker: nextSpeaker,
       phase: nextPhase,

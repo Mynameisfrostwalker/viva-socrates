@@ -8,58 +8,40 @@ import {
   HelpCircle,
   Keyboard,
   ScrollText,
-  FileSpreadsheet,
-  Flag,
+  FileText,
   Send,
   Volume2,
   X,
   AlertCircle,
   Zap,
   ChevronRight,
-  ChevronDown,
-  PanelRightClose,
-  PanelRightOpen,
+  MoreHorizontal,
   LogOut,
 } from 'lucide-react';
-import {
-  ArterialOscilloscope,
-  LiveECGMonitor,
-} from './AnatomicalPlates.jsx';
+import { ArterialOscilloscope } from './AnatomicalPlates.jsx';
 import { respondViva } from '../utils/api.js';
 import { playExamBell } from '../utils/soundscape.js';
 
 function getExhibitHeader(type, department) {
   if (type === 'microbiology') {
     return department === 'chem-path'
-      ? 'CLINICAL IMMUNOLOGY & SEROLOGY'
-      : 'MICROBIOLOGY & PARASITOLOGY BENCH';
+      ? 'IMMUNOLOGY & SEROLOGY'
+      : 'MICROBIOLOGY NOTES';
   }
   const headers = {
-    lab_panel: 'CLINICAL BIOCHEMISTRY PANEL',
-    blood_film: 'PERIPHERAL BLOOD FILM',
-    specimen: 'PATHOLOGY MUSEUM SPECIMEN',
-    drug_chart: 'PHARMACOLOGY PRESCRIPTION CHART',
+    lab_panel: 'BIOCHEMISTRY PANEL',
+    blood_film: 'BLOOD FILM',
+    specimen: 'PATHOLOGY SPECIMEN',
+    drug_chart: 'PRESCRIPTION CHART',
   };
-  return headers[type] || 'CLINICAL DESK EXHIBIT';
-}
-
-function formatClock(totalSeconds) {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = totalSeconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  return headers[type] || 'CASE NOTES';
 }
 
 function exhibitFlagClass(flag) {
   const f = (flag || 'NORMAL').toUpperCase();
-  if (f === 'CRITICAL') {
-    return 'bg-vermilion text-paper';
-  }
-  if (f === 'KEY') {
-    return 'bg-sage text-paper';
-  }
-  if (f === 'HIGH' || f === 'LOW') {
-    return 'border border-ink/35 text-ink';
-  }
+  if (f === 'CRITICAL') return 'bg-vermilion text-paper';
+  if (f === 'KEY') return 'bg-sage text-paper';
+  if (f === 'HIGH' || f === 'LOW') return 'border border-ink/35 text-ink';
   return 'text-ink-faint';
 }
 
@@ -77,13 +59,13 @@ function formatExternalParts(ext, fallbackName = '', fallbackInst = '') {
   if (!shortInst && (ext?.institution || fallbackInst)) {
     shortInst = (ext?.institution || fallbackInst).split(',')[0].trim();
   }
-  return { displayName: displayName || 'Visiting External', shortInst };
+  return { displayName: displayName || 'External Examiner', shortInst };
 }
 
 function getRedFlagLabel(rf) {
   if (!rf) return '';
   if (typeof rf === 'string') return rf;
-  return rf.label || rf.clinicalConsequence || rf.id || 'Clinical safety violation';
+  return rf.label || rf.clinicalConsequence || rf.id || 'Safety alert';
 }
 
 const EASE = [0.19, 1, 0.22, 1];
@@ -144,14 +126,11 @@ export default function VivaChamber({
       id: 'turn-0',
       role: 'examiner',
       text: initialSession.examinerMessage?.text || '',
-      moveLabel: initialSession.examinerMessage?.moveLabel || 'Opening Vignette',
       activeSpeaker: openingSpeaker,
       speakerName:
         openingSpeaker === 'external'
           ? openingExtParts.displayName
-          : initialSession.examinerMessage?.speakerName || lecturer?.name || 'Internal Chair',
-      speakerInstitution:
-        openingSpeaker === 'external' ? openingExtParts.shortInst : 'UI',
+          : initialSession.examinerMessage?.speakerName || lecturer?.name || 'Examiner',
       redFlagTriggered: initialSession.examinerMessage?.redFlagTriggered || null,
       timestamp: Date.now(),
     },
@@ -163,9 +142,11 @@ export default function VivaChamber({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showTypeDrawer, setShowTypeDrawer] = useState(false);
   const [typedAnswer, setTypedAnswer] = useState('');
+  const [voiceDraft, setVoiceDraft] = useState('');
+  const [voiceDraftSec, setVoiceDraftSec] = useState(5);
   const [showTranscriptDrawer, setShowTranscriptDrawer] = useState(false);
-  const [showMobileExhibit, setShowMobileExhibit] = useState(false);
-  const [showDesktopExhibit, setShowDesktopExhibit] = useState(true);
+  // Desk Exhibit / Case Notes HIDDEN by default so student focuses 100% on the spoken question
+  const [showCaseNotes, setShowCaseNotes] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [examinerTurnSeq, setExaminerTurnSeq] = useState(0);
   const [revealState, setRevealState] = useState({ seq: 0, count: 9999 });
@@ -195,6 +176,7 @@ export default function VivaChamber({
   const autoListenTimeoutRef = useRef(null);
   const submitAnswerRef = useRef(null);
   const typedInputRef = useRef(null);
+  const voiceDraftInputRef = useRef(null);
   const moreMenuRef = useRef(null);
   const lastSpaceToggleRef = useRef(0);
   const mountedRef = useRef(true);
@@ -212,7 +194,6 @@ export default function VivaChamber({
     }
   }, [concluding]);
 
-  // Close More popover on outside click
   useEffect(() => {
     if (!showMoreMenu) return undefined;
     const onPointerDown = (e) => {
@@ -235,13 +216,11 @@ export default function VivaChamber({
     }
   }, []);
 
-  // Live Viva Clock
   useEffect(() => {
     const id = setInterval(() => setElapsedSeconds((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, []);
 
-  // Synchronize progressive text reveal strictly to examinerTurnSeq
   useEffect(() => {
     const words = (examinerMessage?.text || '').split(/\s+/).filter(Boolean);
     if (prefersReduced || words.length <= 6) {
@@ -299,13 +278,18 @@ export default function VivaChamber({
       }
       voiceRef.current.startListening({
         onCommit: (text, sec) => submitAnswerRef.current?.(text, sec),
+        onDraftReady: (text, sec) => {
+          setVoiceDraft(text);
+          setVoiceDraftSec(sec || 5);
+          setTimeout(() => voiceDraftInputRef.current?.focus(), 40);
+        },
         medicalContext,
         autoCommitOnSilence: true,
       });
     }, 550);
   }, [cancelPendingAutoListen, medicalContext]);
 
-  // Speak opening vignette on mount
+  // Speak opening question on mount
   useEffect(() => {
     mountedRef.current = true;
     const openingMsg = initialSession.examinerMessage;
@@ -389,8 +373,8 @@ export default function VivaChamber({
           setTelemetry((prev) => ({ ...prev, ...res.telemetry }));
         }
 
-        // Only clear typed draft once server accepted the turn
         setTypedAnswer('');
+        setVoiceDraft('');
         setPendingFailedAnswer(null);
 
         const msg = res.examinerMessage || {};
@@ -410,13 +394,11 @@ export default function VivaChamber({
             id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             role: 'examiner',
             text: msg.text || '',
-            moveLabel: msg.moveLabel || 'Socratic Follow-up',
             activeSpeaker: turnSpeaker,
             speakerName:
               turnSpeaker === 'external'
                 ? turnExtParts.displayName
-                : msg.speakerName || lecturer?.name || 'Internal Chair',
-            speakerInstitution: turnSpeaker === 'external' ? turnExtParts.shortInst : 'UI',
+                : msg.speakerName || lecturer?.name || 'Examiner',
             redFlagTriggered: msg.redFlagTriggered || null,
             timestamp: Date.now(),
           },
@@ -445,7 +427,6 @@ export default function VivaChamber({
         isDeliberatingRef.current = false;
         if (!mountedRef.current) return;
 
-        // Roll back optimistic student transcript entry so retry never duplicates it
         setTranscriptLog((prev) => prev.filter((entry) => entry.id !== optimisticId));
         setPendingFailedAnswer({
           text: clean || studentDisplay,
@@ -457,7 +438,7 @@ export default function VivaChamber({
         }
         setIsDeliberating(false);
         setApiError(
-          err?.message || 'Connection interrupted. Retry your submission below.'
+          err?.message || 'Connection interrupted. Retry your answer below.'
         );
       }
     },
@@ -515,7 +496,7 @@ export default function VivaChamber({
     setShowMoreMenu(false);
 
     if (voiceRef.current.voiceState === 'listening') {
-      voiceRef.current.stopListening({ commit: true });
+      voiceRef.current.stopListening({ commit: true, sendImmediately: true });
       return;
     }
 
@@ -523,6 +504,7 @@ export default function VivaChamber({
       showTypeDrawerRef.current = false;
       setShowTypeDrawer(false);
     }
+    setVoiceDraft('');
 
     if (voiceRef.current.voiceState === 'speaking') {
       voiceRef.current.stopSpeaking();
@@ -530,17 +512,47 @@ export default function VivaChamber({
 
     voiceRef.current.startListening({
       onCommit: (text, sec) => submitAnswerRef.current?.(text, sec),
+      onDraftReady: (text, sec) => {
+        setVoiceDraft(text);
+        setVoiceDraftSec(sec || 5);
+        setTimeout(() => voiceDraftInputRef.current?.focus(), 40);
+      },
       medicalContext,
       autoCommitOnSilence: handsFreeRef.current,
     });
   }, [cancelPendingAutoListen, medicalContext]);
 
-  // Spacebar speaks/stops (debounced + locked); Escape closes drawers & popover
+  const handleStopAndEditVoice = useCallback(() => {
+    if (voiceRef.current.voiceState !== 'listening') return;
+    voiceRef.current.stopListening({ commit: true, sendImmediately: false });
+  }, []);
+
+  const handleDiscardVoice = useCallback(() => {
+    voiceRef.current.stopListening({ commit: false });
+    setVoiceDraft('');
+  }, []);
+
+  const handleSubmitVoiceDraft = useCallback(
+    (e) => {
+      e?.preventDefault?.();
+      if (inFlightRef.current || isDeliberatingRef.current || concludingRef.current) return;
+      if (voiceRef.current.voiceState === 'listening') {
+        voiceRef.current.stopListening({ commit: true, sendImmediately: true });
+        return;
+      }
+      const clean = voiceDraft.trim();
+      if (!clean) return;
+      submitAnswer(clean, voiceDraftSec || 5);
+    },
+    [voiceDraft, voiceDraftSec, submitAnswer]
+  );
+
+  // Spacebar speaks/stops; Escape closes drawers/menus
   useEffect(() => {
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setShowTranscriptDrawer(false);
-        setShowMobileExhibit(false);
+        setShowCaseNotes(false);
         setShowMoreMenu(false);
         return;
       }
@@ -604,14 +616,6 @@ export default function VivaChamber({
     submitAnswer(typedAnswer, 6);
   };
 
-  const stress = telemetry.stressIndex ?? 20;
-  const liveBpm =
-    difficulty === 'impossible'
-      ? Math.round(104 + stress * 0.42)
-      : difficulty === 'hard'
-      ? Math.round(82 + stress * 0.34)
-      : Math.round(68 + stress * 0.24);
-
   const words = (examinerMessage?.text || '').split(/\s+/).filter(Boolean);
   const activeRevealedCount =
     prefersReduced
@@ -621,11 +625,10 @@ export default function VivaChamber({
       : Math.min(words.length, 6);
   const visibleSubtitle = words.slice(0, activeRevealedCount).join(' ');
 
-  const oscState = isDeliberating
-    ? 'deliberating'
-    : voice.voiceState === 'transcribing'
-    ? 'transcribing'
-    : voice.voiceState;
+  const showWaveform =
+    voice.voiceState === 'listening' ||
+    voice.voiceState === 'speaking' ||
+    voice.voiceState === 'transcribing';
 
   const activeSpeaker =
     examinerMessage?.activeSpeaker ||
@@ -641,51 +644,17 @@ export default function VivaChamber({
 
   const activeRedFlag = examinerMessage?.redFlagTriggered || null;
   const activeRedFlagLabel = getRedFlagLabel(activeRedFlag);
-  const handoffType = examinerMessage?.handoffType || 'none';
-  const handoffNote = examinerMessage?.handoffNote || null;
-  const showHandoffCue = Boolean(handoffNote && handoffType !== 'none');
-
-  const isExternalHot =
-    isExternalSpeaking &&
-    (Boolean(activeRedFlag) ||
-      handoffType === 'redFlag' ||
-      handoffType === 'escalate' ||
-      isImpossible);
-
-  const stageCue = isDeliberating
-    ? isDualPanel
-      ? 'Panel deliberating...'
-      : 'Examiner deliberating...'
-    : voice.voiceState === 'transcribing'
-    ? 'Transcribing...'
-    : voice.voiceState === 'listening'
-    ? 'Listening...'
-    : voice.voiceState === 'speaking'
-    ? 'Speaking'
-    : 'Your turn';
-
-  const activeAttribution = isExternalSpeaking
-    ? `${externalParts.displayName} (External)`
+  const activeExaminerName = isExternalSpeaking
+    ? externalParts.displayName
     : lecturer?.name || 'Examiner';
 
-  const handoffLabel =
-    handoffType === 'return_chair'
-      ? `${lecturer?.name || 'UI Chair'} resumes`
-      : handoffType === 'closure'
-      ? 'Panel closing remarks'
-      : handoffType === 'redFlag'
-      ? `External intervention · ${externalParts.displayName}`
-      : `${externalParts.displayName} takes the floor`;
-
   const highlightTarget = (examinerMessage?.exhibitHighlight || '').trim().toLowerCase();
-  const desktopExhibitVisible = Boolean(exhibit && showDesktopExhibit);
+  const currentTurn = Math.min(telemetry.turnCount + 1, telemetry.maxTurns);
 
-  // Clean Archival Paper Clinical Exhibit Sheet resting on the matte desk
-  const renderExhibitSheet = () => {
+  const renderCaseNotesSheet = () => {
     if (!exhibit) return null;
     return (
       <div className="flex h-full flex-col bg-paper text-ink shadow-exhibit">
-        {/* Clean 2-Line Masthead */}
         <div className="border-b-2 border-ink px-5 pt-4 pb-3.5">
           <div className="font-mono text-[10px] font-medium tracking-[0.12em] text-vermilion uppercase">
             {getExhibitHeader(exhibit.type, lecturer?.department)}
@@ -701,7 +670,6 @@ export default function VivaChamber({
           </p>
         )}
 
-        {/* Airy Tabular Clinical Findings */}
         <div className="flex-1 divide-y divide-ink/15 overflow-y-auto px-5 py-1.5">
           {(exhibit.items || []).map((item, idx) => {
             const labelLower = (item.label || '').trim().toLowerCase();
@@ -745,572 +713,450 @@ export default function VivaChamber({
   };
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-chamber text-paper">
-      {/* ZONE 1: SINGLE QUIET TOP HEADER */}
-      <div className="sticky top-16 z-30 border-b border-paper/15 bg-chamber/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8 lg:px-12">
-          {/* Left: Speaker Floor Indicator + Difficulty + Slide Title */}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-              {isDualPanel ? (
-                <>
-                  <span
-                    className={`font-display text-xl leading-none transition-colors sm:text-2xl ${
-                      !isExternalSpeaking ? 'text-paper' : 'text-paper/40'
-                    }`}
-                  >
-                    {lecturer?.name}
-                  </span>
-                  <span className="font-mono text-xs text-paper/30" aria-hidden="true">
-                    ·
-                  </span>
-                  <span
-                    className={`font-display text-xl leading-none transition-colors sm:text-2xl ${
-                      isExternalHot
-                        ? 'text-vermilion-bright'
-                        : isExternalSpeaking
-                        ? 'text-paper'
-                        : 'text-paper/40'
-                    }`}
-                  >
-                    + {externalParts.displayName}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span className="truncate font-display text-xl leading-none text-paper sm:text-2xl">
-                    {panelMode === 'external' && externalExaminer
-                      ? externalParts.displayName
-                      : lecturer?.name}
-                  </span>
-                  {panelMode === 'external' && externalExaminer && (
-                    <span className="font-mono text-[10px] tracking-[0.1em] text-paper/55 uppercase">
-                      External
-                    </span>
-                  )}
-                </>
-              )}
-
-              <span
-                className={`shrink-0 font-mono text-[10px] font-medium tracking-[0.14em] uppercase ${
-                  isImpossible
-                    ? 'text-vermilion-bright'
-                    : difficulty === 'hard'
-                    ? 'text-paper/75'
-                    : 'text-paper/50'
-                }`}
-              >
-                {difficulty}
-              </span>
-            </div>
-
-            <div className="mt-1 truncate font-mono text-[11px] text-paper/45">
-              {slide?.title}
-            </div>
+    <div className="flex min-h-[calc(100vh-3.5rem)] flex-col bg-chamber text-paper">
+      {/* SINGLE MINIMALIST TOP BAR: [Examiner · Turn X/Y] --- [Case Notes] [End & Grade] */}
+      <div className="sticky top-14 z-30 border-b border-paper/15 bg-chamber">
+        <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+          <div className="flex min-w-0 items-baseline gap-2.5 truncate">
+            <span className="truncate font-display text-lg text-paper sm:text-xl">
+              {isDualPanel ? `${lecturer?.name} + ${externalParts.displayName}` : activeExaminerName}
+            </span>
+            <span className="text-paper/30" aria-hidden="true">
+              ·
+            </span>
+            <span className="shrink-0 font-mono text-xs tabular-nums text-paper/65">
+              Turn {currentTurn}/{telemetry.maxTurns}
+            </span>
           </div>
 
-          {/* Right: Quiet ECG (lg+) + Clock & Turn + Exhibit Toggle + End & Grade */}
-          <div className="flex items-center gap-4 sm:gap-5">
-            <div className="hidden lg:block">
-              <LiveECGMonitor
-                bpm={liveBpm}
-                mode={difficulty}
-                stressIndex={stress}
-                audioEnabled={prefs.ecgAudioEnabled && prefs.soundEnabled}
-                width={92}
-                height={22}
-                theme="dark"
-              />
-            </div>
-
-            <div className="flex items-center gap-2.5 font-mono text-[11px] tabular-nums text-paper/65">
-              <span>{formatClock(elapsedSeconds)}</span>
-              <span className="text-paper/25" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                Turn{' '}
-                <strong className="font-medium text-paper">
-                  {Math.min(telemetry.turnCount + 1, telemetry.maxTurns)}/{telemetry.maxTurns}
-                </strong>
-              </span>
-            </div>
-
+          <div className="flex shrink-0 items-center gap-4">
             {exhibit && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setShowDesktopExhibit((v) => !v)}
-                  className="hidden items-center gap-1.5 text-xs text-paper/65 transition-colors hover:text-paper lg:inline-flex"
-                >
-                  {showDesktopExhibit ? (
-                    <PanelRightClose className="h-3.5 w-3.5" />
-                  ) : (
-                    <PanelRightOpen className="h-3.5 w-3.5" />
-                  )}
-                  <span>{showDesktopExhibit ? 'Hide Exhibit' : 'Show Exhibit'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowMobileExhibit(true)}
-                  className="inline-flex items-center gap-1.5 border border-paper/25 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] text-paper uppercase lg:hidden"
-                >
-                  <FileSpreadsheet className="h-3.5 w-3.5" />
-                  <span>Exhibit</span>
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={() => setShowCaseNotes((v) => !v)}
+                className={`inline-flex items-center gap-1.5 text-xs transition-colors ${
+                  showCaseNotes ? 'text-paper underline underline-offset-4' : 'text-paper/65 hover:text-paper'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Case Notes</span>
+              </button>
             )}
 
             <button
               type="button"
               disabled={concluding}
               onClick={handleConclude}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 font-mono text-[10px] font-medium tracking-[0.12em] uppercase transition-colors ${
+              className={`px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
                 examinerMessage?.shouldConclude
                   ? 'bg-paper text-ink hover:bg-paper-alt'
                   : 'border border-paper/25 text-paper/85 hover:border-vermilion-bright hover:text-vermilion-bright'
               }`}
             >
-              <Flag className="h-3 w-3" />
-              <span>{concluding ? 'Grading...' : 'End & Grade'}</span>
+              {concluding ? 'Grading...' : 'End & Grade'}
             </button>
           </div>
         </div>
       </div>
 
-      {/* MAIN EXAMINATION STAGE (+ OPTIONAL ARCHIVAL PAPER DESK EXHIBIT) */}
-      <div
-        className={`mx-auto grid w-full max-w-[1360px] flex-1 grid-cols-1 gap-10 px-5 py-6 sm:px-8 lg:px-12 lg:py-8 ${
-          desktopExhibitVisible ? 'lg:grid-cols-12' : ''
-        }`}
-      >
-        {/* ZONE 2 & ZONE 3: OPEN BREATHING STAGE + CALM BOTTOM VOICE BAR */}
-        <div
-          className={`flex flex-col justify-between ${
-            desktopExhibitVisible ? 'lg:col-span-8' : 'mx-auto w-full max-w-3xl'
-          }`}
-        >
-          {/* ZONE 2: OPEN BREATHING STAGE */}
-          <div className="my-auto py-6 sm:py-8">
-            {/* Analog Clinical Oscillograph Ribbon */}
-            <div className="max-w-2xl">
-              <ArterialOscilloscope
-                state={oscState}
-                difficulty={difficulty}
-                stressIndex={stress}
-                getAudioData={voice.getAudioData}
-                height={72}
-                theme="dark"
-              />
-            </div>
-
-            {/* Trigger-Only External Handoff & Clinical Safety Red-Flag Hairlines */}
-            {(showHandoffCue || activeRedFlag) && (
-              <div className="mt-6 space-y-2.5">
-                {showHandoffCue && (
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-paper/15 pb-2 font-mono text-[10px] tracking-[0.1em]">
-                    <span
-                      className={`font-medium uppercase ${
-                        handoffType === 'redFlag' || isExternalHot
-                          ? 'text-vermilion-bright'
-                          : 'text-paper/85'
-                      }`}
-                    >
-                      {handoffLabel}
-                    </span>
-                    <span className="text-paper/55">{handoffNote}</span>
-                  </div>
-                )}
-
-                {activeRedFlag && (
-                  <div className="border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-2.5 font-mono text-[11px] leading-relaxed text-paper/90">
-                    <span className="font-semibold tracking-[0.08em] text-vermilion-bright uppercase">
-                      Clinical Safety Alert · {activeRedFlagLabel}
-                    </span>
-                    <span className="text-paper/70">
-                      {' '}
-                      — Clarify the safe management before moving on
-                    </span>
-                  </div>
-                )}
+      {/* CALM CENTERED LIVE VIVA STAGE */}
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-between px-5 py-8 sm:px-8 sm:py-10">
+        {/* CENTERED SPOKEN QUESTION AREA */}
+        <div className="my-auto py-4">
+          {/* Subtle Voice Waveform ONLY while listening, speaking, or transcribing */}
+          <div className="mb-6 min-h-[44px]">
+            {showWaveform ? (
+              <div className="mx-auto max-w-md">
+                <ArterialOscilloscope
+                  state={voice.voiceState}
+                  difficulty={difficulty}
+                  stressIndex={telemetry.stressIndex ?? 20}
+                  getAudioData={voice.getAudioData}
+                  height={44}
+                  theme="dark"
+                />
               </div>
-            )}
+            ) : isDeliberating ? (
+              <div className="text-center font-mono text-xs text-paper/50">
+                Thinking...
+              </div>
+            ) : null}
+          </div>
 
-            {/* Quiet 1-Line Move Cue */}
-            <div className="mt-6 flex items-center justify-between gap-3 font-mono text-[10px] tracking-[0.12em] uppercase">
-              <span
-                className={
-                  activeRedFlag || isImpossible
-                    ? 'font-medium text-vermilion-bright'
-                    : 'text-paper/60'
-                }
-              >
-                {examinerMessage?.moveLabel || 'Opening Prompt'}
+          {/* Safety Alert (only when triggered) */}
+          {activeRedFlag && (
+            <div className="mb-6 border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-2.5 text-xs leading-relaxed text-paper/90">
+              <span className="font-mono font-semibold text-vermilion-bright uppercase">
+                Safety Alert · {activeRedFlagLabel}
               </span>
-              <span
-                className={
-                  voice.voiceState === 'listening'
-                    ? 'font-medium text-sage-bright'
-                    : 'text-paper/45'
-                }
+              <span className="text-paper/70"> — State the safe approach before moving on.</span>
+            </div>
+          )}
+
+          {/* Crisp Centered Spoken Question */}
+          <motion.div
+            key={`examiner-turn-${examinerTurnSeq}`}
+            initial={prefersReduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: EASE }}
+            className="text-center"
+          >
+            <p className="mx-auto max-w-2xl font-editorial text-2xl font-normal leading-[1.45] text-paper sm:text-[1.95rem]">
+              &ldquo;{visibleSubtitle}&rdquo;
+            </p>
+
+            <div className="mt-5 flex items-center justify-center gap-4 font-mono text-xs text-paper/50">
+              <span>{activeExaminerName}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={handleRepeat}
+                aria-label="Replay question"
+                className="inline-flex items-center gap-1.5 text-paper/75 transition-colors hover:text-paper"
               >
-                {stageCue}
-              </span>
+                <Volume2 className="h-3.5 w-3.5" />
+                <span>Replay</span>
+              </button>
             </div>
 
-            {/* Breathable Open-Air Newsreader Question (Zero enclosing box!) */}
-            <motion.div
-              key={`examiner-turn-${examinerTurnSeq}`}
-              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, ease: EASE }}
-              className={`mt-4 border-l-2 pl-6 ${
-                activeRedFlag || isExternalHot || isImpossible
-                  ? 'border-vermilion-bright'
-                  : isExternalSpeaking
-                  ? 'border-paper/65'
-                  : 'border-paper/30'
-              }`}
-            >
-              <p className="max-w-3xl font-editorial text-2xl font-normal leading-[1.4] text-paper sm:text-[1.85rem]">
-                &ldquo;{visibleSubtitle}&rdquo;
-              </p>
-
-              <div className="mt-4 flex items-center gap-4 font-mono text-[11px] text-paper/50">
-                <span className={isExternalHot ? 'text-vermilion-bright' : ''}>
-                  — {activeAttribution}
+            {examinerMessage?.shouldConclude && (
+              <div className="mx-auto mt-8 flex max-w-xl flex-wrap items-center justify-between gap-4 border border-sage-bright/50 bg-chamber-alt px-5 py-3.5 text-left">
+                <span className="text-sm text-paper/90">
+                  Viva complete. Review your score and what to fix.
                 </span>
                 <button
                   type="button"
-                  onClick={handleRepeat}
-                  aria-label="Replay examiner prompt"
-                  title="Replay examiner prompt"
-                  className="inline-flex items-center gap-1.5 text-paper/70 transition-colors hover:text-paper"
+                  disabled={concluding}
+                  onClick={handleConclude}
+                  className="inline-flex items-center gap-1.5 bg-paper px-4 py-2 text-xs font-medium text-ink hover:bg-paper-alt"
                 >
-                  <Volume2 className="h-3.5 w-3.5" />
-                  <span>Replay</span>
+                  <span>View Summary</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
+            )}
+          </motion.div>
 
-              {examinerMessage?.shouldConclude && (
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-l-2 border-sage-bright bg-chamber-alt px-4 py-3">
-                  <span className="text-sm text-paper/90">
-                    Station complete. Open your correction sheet to review missed concepts.
-                  </span>
-                  <button
-                    type="button"
-                    disabled={concluding}
-                    onClick={handleConclude}
-                    className="inline-flex items-center gap-1.5 bg-paper px-4 py-2 font-mono text-[11px] font-medium tracking-[0.08em] text-ink uppercase hover:bg-paper-alt"
-                  >
-                    <span>Open Correction Sheet</span>
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              )}
-            </motion.div>
+          {/* Live Editable Voice Transcript Bar */}
+          <AnimatePresence>
+            {!showTypeDrawer &&
+              (voice.voiceState === 'listening' ||
+                voice.voiceState === 'transcribing' ||
+                voice.interimTranscript ||
+                voiceDraft) && (
+                <motion.form
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  onSubmit={handleSubmitVoiceDraft}
+                  className="mx-auto mt-8 max-w-2xl border-l-2 border-sage-bright bg-chamber-alt px-5 py-3.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.1em] uppercase">
+                    <span className="text-sage-bright">
+                      {voice.voiceState === 'transcribing'
+                        ? 'Transcribing...'
+                        : voice.voiceState === 'listening'
+                        ? `${voice.activeSttLabel} · ${voice.recordingSeconds}s`
+                        : 'Edit before sending'}
+                    </span>
 
-            {/* Live Candidate Speech Capture Strip */}
-            <AnimatePresence>
-              {!showTypeDrawer &&
-                (voice.voiceState === 'listening' ||
-                  voice.voiceState === 'transcribing' ||
-                  voice.interimTranscript) && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-6 border-l-2 border-sage-bright bg-chamber-alt px-5 py-3.5"
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-sage-bright uppercase">
-                      <span>
-                        {voice.voiceState === 'transcribing'
-                          ? 'Transcribing medical audio...'
-                          : voice.usingGeminiStt
-                          ? `Recording (${voice.recordingSeconds}s) — tap Stop to submit`
-                          : 'Listening'}
-                      </span>
+                    <div className="flex items-center gap-3">
                       {voice.voiceState === 'listening' && (
                         <button
                           type="button"
-                          onClick={() => voice.stopListening({ commit: true })}
-                          className="border-b border-sage-bright pb-0.5 text-paper hover:text-sage-bright"
+                          onClick={handleStopAndEditVoice}
+                          className="border-b border-paper/35 pb-0.5 text-paper/80 transition-colors hover:border-paper hover:text-paper"
                         >
-                          Send now
+                          Edit
                         </button>
                       )}
+                      {voice.voiceState !== 'transcribing' && (
+                        <>
+                          <button
+                            type="submit"
+                            disabled={
+                              isDeliberating ||
+                              (voice.voiceState !== 'listening' && !voiceDraft.trim())
+                            }
+                            className="bg-paper px-3 py-1 font-mono text-[10px] font-medium text-ink uppercase transition-colors hover:bg-paper-alt disabled:opacity-40"
+                          >
+                            Send Answer
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDiscardVoice}
+                            className="text-paper/55 transition-colors hover:text-vermilion-bright"
+                          >
+                            Discard
+                          </button>
+                        </>
+                      )}
                     </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-paper/90">
-                      {voice.interimTranscript ||
-                        (voice.usingGeminiStt
-                          ? 'Speak clearly — press Stop when finished.'
-                          : 'Speak your answer naturally...')}
+                  </div>
+
+                  {voice.voiceState === 'listening' ? (
+                    <p className="mt-2 text-sm leading-relaxed text-paper/90">
+                      {voice.interimTranscript || 'Speak your answer naturally...'}
                     </p>
-                  </motion.div>
-                )}
-            </AnimatePresence>
-
-            {/* Mic / Network Error Strip with Retry Recovery & Switch to Type */}
-            {(voice.micError || apiError) && (
-              <div
-                role="alert"
-                className="mt-5 flex flex-wrap items-center justify-between gap-4 border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-3 text-xs text-paper/90"
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-vermilion-bright" />
-                  <span>{voice.micError || apiError}</span>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {pendingFailedAnswer && (
-                    <button
-                      type="button"
+                  ) : voice.voiceState === 'transcribing' ? (
+                    <p className="mt-2 text-sm leading-relaxed text-paper/75">
+                      {voice.interimTranscript || 'Refining medical terms...'}
+                    </p>
+                  ) : (
+                    <input
+                      ref={voiceDraftInputRef}
+                      type="text"
+                      value={voiceDraft}
+                      onChange={(e) => setVoiceDraft(e.target.value)}
                       disabled={isDeliberating}
-                      onClick={handleRetrySubmission}
-                      className="bg-paper px-3 py-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-ink uppercase transition-colors hover:bg-paper-alt disabled:opacity-45"
-                    >
-                      Retry
-                    </button>
+                      aria-label="Edit spoken answer before sending"
+                      placeholder="Edit your spoken answer and press Enter..."
+                      className="mt-2 w-full border-b border-paper/25 bg-transparent py-1 text-sm leading-relaxed text-paper placeholder-paper/40 focus:border-sage-bright focus:outline-none"
+                    />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setApiError('');
-                      setPendingFailedAnswer(null);
-                      handleOpenTypeDrawer();
-                    }}
-                    className="border-b border-paper/40 font-mono text-[10px] tracking-[0.08em] text-paper uppercase hover:border-paper"
-                  >
-                    Switch to Type
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* ZONE 3: CALM BOTTOM VOICE BAR (1 Primary + 3 Quiet Controls) */}
-          <div className="border-t border-paper/15 pt-4">
-            {/* Inline Type Input */}
-            <AnimatePresence>
-              {showTypeDrawer && (
-                <motion.form
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2, ease: EASE }}
-                  onSubmit={handleTypedSubmit}
-                  className="mb-4 flex items-center gap-3 overflow-hidden"
-                >
-                  <input
-                    ref={typedInputRef}
-                    type="text"
-                    value={typedAnswer}
-                    onChange={(e) => setTypedAnswer(e.target.value)}
-                    disabled={isDeliberating}
-                    placeholder="Type your response..."
-                    className="flex-1 border-b border-paper/30 bg-transparent py-2 text-sm text-paper placeholder-paper/40 focus:border-paper focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isDeliberating || !typedAnswer.trim()}
-                    className="inline-flex items-center gap-1.5 bg-paper px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper-alt disabled:opacity-40"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Send</span>
-                  </button>
                 </motion.form>
               )}
-            </AnimatePresence>
+          </AnimatePresence>
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              {/* Control 1: Primary Speak / Stop Pill (+ contextual Interrupt while speaking) */}
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={isDeliberating || voice.voiceState === 'transcribing'}
-                  onClick={handleToggleMic}
-                  className={`inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-sm font-medium transition-colors disabled:opacity-45 ${
-                    voice.voiceState === 'listening'
-                      ? 'bg-sage-bright text-chamber'
-                      : isImpossible
-                      ? 'bg-vermilion-bright text-paper hover:bg-vermilion'
-                      : 'bg-paper text-ink hover:bg-paper-alt'
-                  }`}
-                >
-                  {voice.voiceState === 'listening' ? (
-                    <>
-                      <Square className="h-3.5 w-3.5 fill-current" />
-                      <span>Stop &amp; Send</span>
-                    </>
-                  ) : (
-                    <>
-                      <Mic className="h-4 w-4" />
-                      <span>Speak</span>
-                    </>
-                  )}
-                </button>
-
-                {voice.voiceState === 'speaking' && (
+          {/* Mic / Network Error Strip */}
+          {(voice.micError || apiError) && (
+            <div
+              role="alert"
+              className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-between gap-4 border-l-2 border-vermilion-bright bg-chamber-alt px-4 py-3 text-xs text-paper/90"
+            >
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-vermilion-bright" />
+                <span>{voice.micError || apiError}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                {pendingFailedAnswer && (
                   <button
                     type="button"
-                    onClick={handleToggleMic}
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs text-vermilion-bright hover:text-paper"
+                    disabled={isDeliberating}
+                    onClick={handleRetrySubmission}
+                    className="bg-paper px-3 py-1.5 font-mono text-[10px] font-medium text-ink uppercase hover:bg-paper-alt disabled:opacity-45"
                   >
-                    <Zap className="h-3.5 w-3.5" />
-                    <span>Interrupt</span>
+                    Retry
                   </button>
                 )}
-              </div>
-
-              {/* Controls 2, 3, 4: I Don't Know, Type, More ▾ */}
-              <div className="flex items-center gap-5 text-xs text-paper/70">
                 <button
                   type="button"
-                  onClick={handleDontKnow}
-                  disabled={isDeliberating}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-paper disabled:opacity-40"
+                  onClick={() => {
+                    setApiError('');
+                    setPendingFailedAnswer(null);
+                    handleOpenTypeDrawer();
+                  }}
+                  className="border-b border-paper/40 font-mono text-[10px] text-paper uppercase hover:border-paper"
                 >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                  <span>I Don&apos;t Know</span>
+                  Type Instead
                 </button>
-
-                <button
-                  type="button"
-                  onClick={handleToggleTypeDrawer}
-                  className={`inline-flex items-center gap-1.5 transition-colors ${
-                    showTypeDrawer ? 'text-paper underline underline-offset-4' : 'hover:text-paper'
-                  }`}
-                >
-                  <Keyboard className="h-3.5 w-3.5" />
-                  <span>Type</span>
-                </button>
-
-                {/* Progressive Disclosure More Menu */}
-                <div ref={moreMenuRef} className="relative">
-                  <button
-                    type="button"
-                    aria-haspopup="menu"
-                    aria-expanded={showMoreMenu}
-                    onClick={() => setShowMoreMenu((v) => !v)}
-                    className={`inline-flex items-center gap-1 transition-colors ${
-                      showMoreMenu ? 'text-paper' : 'hover:text-paper'
-                    }`}
-                  >
-                    <span>More</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${
-                        showMoreMenu ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-
-                  {showMoreMenu && (
-                    <div
-                      role="menu"
-                      className="absolute right-0 bottom-full z-40 mb-3 w-52 border border-paper/20 bg-chamber-elevated py-1.5 text-xs text-paper shadow-exhibit"
-                    >
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={isDeliberating}
-                        onClick={handleRepeat}
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper disabled:opacity-40"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>Repeat Question</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          onUpdatePrefs({ handsFree: !prefs.handsFree });
-                          setShowMoreMenu(false);
-                        }}
-                        className="flex w-full items-center justify-between gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper"
-                      >
-                        <span className="inline-flex items-center gap-2.5">
-                          {prefs.handsFree ? (
-                            <Mic className="h-3.5 w-3.5 text-sage-bright" />
-                          ) : (
-                            <MicOff className="h-3.5 w-3.5 text-paper/55" />
-                          )}
-                          <span>Hands-Free</span>
-                        </span>
-                        <span
-                          className={`font-mono text-[10px] uppercase ${
-                            prefs.handsFree ? 'text-sage-bright' : 'text-paper/45'
-                          }`}
-                        >
-                          {prefs.handsFree ? 'On' : 'Off'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowMoreMenu(false);
-                          setShowTranscriptDrawer(true);
-                        }}
-                        className="flex w-full items-center justify-between gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper"
-                      >
-                        <span className="inline-flex items-center gap-2.5">
-                          <ScrollText className="h-3.5 w-3.5" />
-                          <span>Transcript</span>
-                        </span>
-                        <span className="font-mono text-[10px] tabular-nums text-paper/50">
-                          {transcriptLog.length}
-                        </span>
-                      </button>
-
-                      <div className="my-1 border-t border-paper/15" />
-
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setShowMoreMenu(false);
-                          cancelPendingAutoListen();
-                          voiceRef.current.stopAll();
-                          onExitToBoard();
-                        }}
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-paper/65 transition-colors hover:bg-chamber-alt hover:text-vermilion-bright"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>Exit Station</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
+          )}
+        </div>
 
-            <div className="mt-3 font-mono text-[10px] tracking-[0.08em] text-paper/35">
-              Space to speak or stop · Esc to close drawers
+        {/* BOTTOM VOICE DOCK */}
+        <div className="border-t border-paper/15 pt-4">
+          <AnimatePresence>
+            {showTypeDrawer && (
+              <motion.form
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: EASE }}
+                onSubmit={handleTypedSubmit}
+                className="mb-4 flex items-center gap-3 overflow-hidden"
+              >
+                <input
+                  ref={typedInputRef}
+                  type="text"
+                  value={typedAnswer}
+                  onChange={(e) => setTypedAnswer(e.target.value)}
+                  disabled={isDeliberating}
+                  placeholder="Type your answer..."
+                  className="flex-1 border-b border-paper/30 bg-transparent py-2 text-sm text-paper placeholder-paper/40 focus:border-paper focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isDeliberating || !typedAnswer.trim()}
+                  className="inline-flex items-center gap-1.5 bg-paper px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-paper-alt disabled:opacity-40"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  <span>Send</span>
+                </button>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                disabled={isDeliberating || voice.voiceState === 'transcribing'}
+                onClick={handleToggleMic}
+                className={`inline-flex h-12 items-center gap-2.5 rounded-full px-6 text-sm font-medium transition-colors disabled:opacity-45 ${
+                  voice.voiceState === 'listening'
+                    ? 'bg-sage-bright text-chamber'
+                    : isImpossible
+                    ? 'bg-vermilion-bright text-paper hover:bg-vermilion'
+                    : 'bg-paper text-ink hover:bg-paper-alt'
+                }`}
+              >
+                {voice.voiceState === 'listening' ? (
+                  <>
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                    <span>Stop &amp; Send</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-4 w-4" />
+                    <span>Speak</span>
+                  </>
+                )}
+              </button>
+
+              {voice.voiceState === 'speaking' && (
+                <button
+                  type="button"
+                  onClick={handleToggleMic}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 text-xs text-vermilion-bright hover:text-paper"
+                >
+                  <Zap className="h-3.5 w-3.5" />
+                  <span>Interrupt</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-5 text-xs text-paper/70">
+              <button
+                type="button"
+                onClick={handleDontKnow}
+                disabled={isDeliberating}
+                className="inline-flex items-center gap-1.5 transition-colors hover:text-paper disabled:opacity-40"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>I Don&apos;t Know</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleTypeDrawer}
+                className={`inline-flex items-center gap-1.5 transition-colors ${
+                  showTypeDrawer ? 'text-paper underline underline-offset-4' : 'hover:text-paper'
+                }`}
+              >
+                <Keyboard className="h-3.5 w-3.5" />
+                <span>Type</span>
+              </button>
+
+              {/* Tiny ⋯ Menu */}
+              <div ref={moreMenuRef} className="relative">
+                <button
+                  type="button"
+                  aria-label="More options"
+                  aria-haspopup="menu"
+                  aria-expanded={showMoreMenu}
+                  onClick={() => setShowMoreMenu((v) => !v)}
+                  className={`inline-flex items-center justify-center p-1.5 transition-colors ${
+                    showMoreMenu ? 'text-paper' : 'hover:text-paper'
+                  }`}
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+
+                {showMoreMenu && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 bottom-full z-40 mb-3 w-48 border border-paper/20 bg-chamber-elevated py-1.5 text-xs text-paper shadow-exhibit"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={isDeliberating}
+                      onClick={handleRepeat}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper disabled:opacity-40"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Repeat</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        onUpdatePrefs({ handsFree: !prefs.handsFree });
+                        setShowMoreMenu(false);
+                      }}
+                      className="flex w-full items-center justify-between gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        {prefs.handsFree ? (
+                          <Mic className="h-3.5 w-3.5 text-sage-bright" />
+                        ) : (
+                          <MicOff className="h-3.5 w-3.5 text-paper/55" />
+                        )}
+                        <span>Hands-Free</span>
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] uppercase ${
+                          prefs.handsFree ? 'text-sage-bright' : 'text-paper/45'
+                        }`}
+                      >
+                        {prefs.handsFree ? 'On' : 'Off'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        setShowTranscriptDrawer(true);
+                      }}
+                      className="flex w-full items-center justify-between gap-2.5 px-4 py-2.5 text-left text-paper/85 transition-colors hover:bg-chamber-alt hover:text-paper"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <ScrollText className="h-3.5 w-3.5" />
+                        <span>Transcript</span>
+                      </span>
+                      <span className="font-mono text-[10px] tabular-nums text-paper/50">
+                        {transcriptLog.length}
+                      </span>
+                    </button>
+
+                    <div className="my-1 border-t border-paper/15" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setShowMoreMenu(false);
+                        cancelPendingAutoListen();
+                        voiceRef.current.stopAll();
+                        onExitToBoard();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-paper/65 transition-colors hover:bg-chamber-alt hover:text-vermilion-bright"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Exit</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
-
-        {/* RIGHT SIDE: ARCHIVAL PAPER DESK EXHIBIT (Desktop Collapsible) */}
-        {desktopExhibitVisible && (
-          <aside className="hidden lg:col-span-4 lg:block">
-            <div className="sticky top-28 max-h-[calc(100vh-9rem)] overflow-hidden">
-              {renderExhibitSheet()}
-            </div>
-          </aside>
-        )}
       </div>
 
-      {/* MOBILE DESK EXHIBIT SLIDE-OVER DRAWER (z-[70]) */}
+      {/* CASE NOTES SLIDE-OVER DRAWER (Hidden by default) */}
       <AnimatePresence>
-        {showMobileExhibit && exhibit && (
+        {showCaseNotes && exhibit && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] flex justify-end bg-black/70 lg:hidden"
-            onClick={() => setShowMobileExhibit(false)}
+            className="fixed inset-0 z-[70] flex justify-end bg-black/70"
+            onClick={() => setShowCaseNotes(false)}
           >
             <motion.div
               initial={{ x: '100%' }}
@@ -1322,12 +1168,12 @@ export default function VivaChamber({
             >
               <div className="mb-3 flex items-center justify-between">
                 <span className="font-mono text-[10px] tracking-[0.14em] text-paper/60 uppercase">
-                  Desk Exhibit
+                  Case Notes
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowMobileExhibit(false)}
-                  aria-label="Close desk exhibit"
+                  onClick={() => setShowCaseNotes(false)}
+                  aria-label="Close case notes"
                   className="inline-flex items-center gap-1 text-xs text-paper/80 hover:text-paper"
                 >
                   <X className="h-4 w-4" />
@@ -1335,14 +1181,14 @@ export default function VivaChamber({
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
-                {renderExhibitSheet()}
+                {renderCaseNotesSheet()}
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* STENOGRAPHER TRANSCRIPT SLIDE-OVER DRAWER (z-[70]) */}
+      {/* TRANSCRIPT SLIDE-OVER DRAWER */}
       <AnimatePresence>
         {showTranscriptDrawer && (
           <motion.div
@@ -1360,15 +1206,8 @@ export default function VivaChamber({
               onClick={(e) => e.stopPropagation()}
               className="chamber-scroll flex h-full w-full max-w-lg flex-col border-l border-paper/15 bg-chamber text-paper"
             >
-              <div className="flex items-center justify-between border-b border-paper/15 px-6 py-5">
-                <div>
-                  <div className="font-mono text-[10px] tracking-[0.14em] text-paper/45 uppercase">
-                    Oral Record
-                  </div>
-                  <div className="mt-0.5 font-display text-2xl text-paper">
-                    Transcript
-                  </div>
-                </div>
+              <div className="flex items-center justify-between border-b border-paper/15 px-6 py-4">
+                <div className="font-display text-2xl text-paper">Transcript</div>
                 <button
                   type="button"
                   onClick={() => setShowTranscriptDrawer(false)}
@@ -1385,27 +1224,24 @@ export default function VivaChamber({
                   const isExt = isEx && entry.activeSpeaker === 'external';
                   const rfLabel = getRedFlagLabel(entry.redFlagTriggered);
                   return (
-                    <div key={entry.id} className="py-5">
-                      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2 font-mono text-[10px] tracking-[0.1em] uppercase">
+                    <div key={entry.id} className="py-4">
+                      <div className="mb-1 font-mono text-[10px] tracking-[0.1em] uppercase">
                         <span
                           className={
                             !isEx
                               ? 'text-sage-bright'
                               : isExt
                               ? 'text-vermilion-bright'
-                              : 'text-paper/90'
+                              : 'text-paper/85'
                           }
                         >
-                          {isEx ? entry.speakerName || lecturer?.name : 'Candidate'}
+                          {isEx ? entry.speakerName || lecturer?.name : 'You'}
                         </span>
-                        {entry.moveLabel && (
-                          <span className="text-paper/40">{entry.moveLabel}</span>
-                        )}
                       </div>
 
                       {rfLabel && (
-                        <div className="mb-2 border-l-2 border-vermilion-bright pl-2.5 font-mono text-[10px] tracking-[0.08em] text-vermilion-bright uppercase">
-                          Red Flag · {rfLabel}
+                        <div className="mb-2 border-l-2 border-vermilion-bright pl-2.5 font-mono text-[10px] text-vermilion-bright uppercase">
+                          Safety Alert · {rfLabel}
                         </div>
                       )}
 

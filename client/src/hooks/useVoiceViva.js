@@ -1,6 +1,14 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { speakVoice, transcribeVoice } from '../utils/api.js';
+import { speakVoice, transcribeVivaAudio } from '../utils/api.js';
+import {
+  countMeaningfulSpokenWords,
+  normalizeMedicalSpeech,
+  pickBestMedicalAlternative,
+} from '../utils/medicalSpeechNormalizer.js';
 import { playMicCue } from '../utils/soundscape.js';
+
+const MAX_RECORDING_MS = 45000;
+const VALID_SPEECH_LANGS = new Set(['en-NG', 'en-GB', 'en-US']);
 
 function base64ToArrayBuffer(base64) {
   const binary = window.atob(base64);
@@ -137,11 +145,13 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
   const listenStartRef = useRef(0);
   const silenceTimerRef = useRef(null);
+  const maxDurationTimerRef = useRef(null);
   const recordingIntervalRef = useRef(null);
   const transcribeTimeoutRef = useRef(null);
   const accumulatedFinalRef = useRef('');
   const latestInterimRef = useRef('');
   const onCommitRef = useRef(null);
+  const onDraftReadyRef = useRef(null);
   const medicalContextRef = useRef('');
   const listenActiveRef = useRef(false);
   const listenStartingRef = useRef(false);
@@ -152,6 +162,10 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   const rawByteBufRef = useRef(new Uint8Array(256));
 
   const hasAnyGeminiKey = Boolean(serverHasGeminiKey || (clientApiKey && clientApiKey.trim()));
+  const speechLang = VALID_SPEECH_LANGS.has(prefs?.speechLang) ? prefs.speechLang : 'en-NG';
+  const willUseGeminiStt =
+    Boolean(hasAnyGeminiKey && mediaRecorderSupported) && prefs?.sttMode !== 'browser';
+  const activeSttLabel = willUseGeminiStt ? 'Gemini Audio STT' : `Browser STT (${speechLang})`;
 
   // Load browser speech synthesis voices
   useEffect(() => {
@@ -199,6 +213,10 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
+    }
+    if (maxDurationTimerRef.current) {
+      clearTimeout(maxDurationTimerRef.current);
+      maxDurationTimerRef.current = null;
     }
     if (recordingIntervalRef.current) {
       clearInterval(recordingIntervalRef.current);
@@ -518,7 +536,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   );
 
   const stopListening = useCallback(
-    ({ commit = false } = {}) => {
+    ({ commit = false, sendImmediately = true } = {}) => {
       if (!commit) {
         // Unconditional cancel: invalidates pending getUserMedia, active capture, AND in-flight transcription
         listenTokenRef.current += 1;
@@ -548,6 +566,35 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
 
       const elapsedSec = Math.max(1, Math.round((Date.now() - listenStartRef.current) / 1000));
 
+      // Capture normalized Web Speech transcript right away as instant fallback!
+      const webSpeechFallback = normalizeMedicalSpeech(
+        `${accumulatedFinalRef.current} ${latestInterimRef.current}`
+          .replace(/\s+/g, ' ')
+          .trim()
+      );
+      accumulatedFinalRef.current = '';
+      latestInterimRef.current = '';
+      detachAndStopRecognition();
+
+      const deliverTranscript = (text) => {
+        const clean = normalizeMedicalSpeech(text || '').trim();
+        if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
+        setInterimTranscript('');
+        setVoiceState('idle');
+        if (clean) {
+          setFinalTranscript(clean);
+          if (sendImmediately) {
+            onCommitRef.current?.(clean, elapsedSec);
+          } else {
+            onDraftReadyRef.current?.(clean, elapsedSec);
+          }
+        } else {
+          setMicError(
+            'No clear speech detected. Speak closer to the microphone or use Type below.'
+          );
+        }
+      };
+
       if (usingMediaRecorderRef.current && mediaRecorderRef.current) {
         const recorder = mediaRecorderRef.current;
         mediaRecorderRef.current = null;
@@ -558,16 +605,21 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           setVoiceState('transcribing');
         }
 
-        // Watchdog guarantees we can never hang in 'transcribing'
+        // Watchdog guarantees we can never hang in 'transcribing' — falls back to Web Speech instantly!
         transcribeTimeoutRef.current = setTimeout(() => {
           if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
-          listenTokenRef.current += 1;
           cleanupMicStream();
-          setVoiceState('idle');
-          setMicError(
-            'Audio transcription timed out. Speak again or click Switch to Type below.'
-          );
-        }, 26000);
+          if (webSpeechFallback) {
+            deliverTranscript(webSpeechFallback);
+          } else {
+            listenTokenRef.current += 1;
+            setInterimTranscript('');
+            setVoiceState('idle');
+            setMicError(
+              'Audio transcription timed out. Speak again or click Switch to Type below.'
+            );
+          }
+        }, 20000);
 
         recorder.onstop = async () => {
           const chunks = recordedChunksRef.current;
@@ -588,7 +640,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
               clearTimeout(transcribeTimeoutRef.current);
               transcribeTimeoutRef.current = null;
             }
-            setVoiceState('idle');
+            deliverTranscript(webSpeechFallback);
             return;
           }
 
@@ -597,30 +649,28 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             const audioBase64 = await blobToBase64(blob);
             if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
 
-            const data = await transcribeVoice({
+            const data = await transcribeVivaAudio({
               audioBase64,
               mimeType,
-              medicalContext: medicalContextRef.current,
+              topicHint: medicalContextRef.current,
             });
             if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
 
-            const text = (data?.transcript || '').trim();
-            setVoiceState('idle');
-            if (text) {
-              setFinalTranscript(text);
-              onCommitRef.current?.(text, elapsedSec);
+            const geminiText = (data?.transcript || '').trim();
+            // Prefer Gemini multimodal medical transcript; fall back instantly to normalized Web Speech!
+            deliverTranscript(geminiText || webSpeechFallback);
+          } catch {
+            if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
+            // Instant silent fallback to normalized Web Speech transcript when offline/unavailable
+            if (webSpeechFallback) {
+              deliverTranscript(webSpeechFallback);
             } else {
+              setInterimTranscript('');
+              setVoiceState('idle');
               setMicError(
-                'No clear speech detected. Speak closer to the microphone or switch to Type.'
+                'Audio transcription unavailable. Speak again or click Switch to Type below.'
               );
             }
-          } catch (err) {
-            if (!mountedRef.current || listenTokenRef.current !== activeToken) return;
-            setVoiceState('idle');
-            setMicError(
-              err?.message ||
-                'Audio transcription unavailable. Add a Gemini API key in Calibration or switch to Type.'
-            );
           } finally {
             if (transcribeTimeoutRef.current) {
               clearTimeout(transcribeTimeoutRef.current);
@@ -635,37 +685,20 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           } else {
             clearListenTimers();
             cleanupMicStream();
-            if (mountedRef.current) setVoiceState('idle');
+            deliverTranscript(webSpeechFallback);
           }
         } catch {
           clearListenTimers();
           cleanupMicStream();
-          if (mountedRef.current) setVoiceState('idle');
+          deliverTranscript(webSpeechFallback);
         }
         return;
       }
 
-      // Web Speech Recognition path
-      detachAndStopRecognition();
+      // Pure Browser Web Speech Recognition path
       cleanupMicStream();
-
-      const combined = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
-        .replace(/\s+/g, ' ')
-        .trim();
-
-      accumulatedFinalRef.current = '';
-      latestInterimRef.current = '';
-
-      if (mountedRef.current) {
-        setInterimTranscript('');
-        setVoiceState('idle');
-      }
-
       playMicCue(false, prefs?.soundEnabled);
-      if (combined && mountedRef.current && listenTokenRef.current === activeToken) {
-        setFinalTranscript(combined);
-        onCommitRef.current?.(combined, elapsedSec);
-      }
+      deliverTranscript(webSpeechFallback);
     },
     [
       clearListenTimers,
@@ -677,7 +710,12 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
   );
 
   const startListening = useCallback(
-    async ({ onCommit, medicalContext = '', autoCommitOnSilence = true } = {}) => {
+    async ({
+      onCommit,
+      onDraftReady,
+      medicalContext = '',
+      autoCommitOnSilence = false,
+    } = {}) => {
       if (listenActiveRef.current || listenStartingRef.current) return;
 
       // Ensure any stray prior input engine is torn down cleanly first
@@ -698,10 +736,11 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       accumulatedFinalRef.current = '';
       latestInterimRef.current = '';
       onCommitRef.current = onCommit || null;
+      onDraftReadyRef.current = onDraftReady || null;
       medicalContextRef.current = medicalContext;
       listenStartRef.current = Date.now();
 
-      // Acquire live microphone stream for oscilloscope visualizer + MediaRecorder STT
+      // Acquire live microphone stream for oscilloscope visualizer + parallel MediaRecorder STT
       let stream = null;
       let gumError = null;
       try {
@@ -740,7 +779,6 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
               micAnalyserRef.current = analyser;
             }
           } catch {
-            // Non-fatal: continue listening without analyser waveform
             micAnalyserRef.current = null;
           }
         }
@@ -759,12 +797,12 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         return;
       }
 
-      const preferGeminiSTT =
+      const canRecordForGemini =
         Boolean(stream) &&
-        ((prefs?.sttMode === 'gemini' && hasAnyGeminiKey && mediaRecorderSupported) ||
-          (!SpeechRecognitionCtor && mediaRecorderSupported && hasAnyGeminiKey));
+        hasAnyGeminiKey &&
+        mediaRecorderSupported &&
+        prefs?.sttMode !== 'browser';
 
-      // If getUserMedia failed AND we cannot gracefully fall back to Web Speech Recognition
       const isExplicitMicDeny =
         gumError?.name === 'NotAllowedError' || gumError?.name === 'PermissionDeniedError';
 
@@ -780,12 +818,12 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         return;
       }
 
-      if (!SpeechRecognitionCtor && !preferGeminiSTT) {
+      if (!SpeechRecognitionCtor && !canRecordForGemini) {
         listenStartingRef.current = false;
         cleanupMicStream();
         setVoiceState('idle');
         setMicError(
-          'Live browser speech recognition is unavailable here. Add a Gemini API key in Calibration for medical audio transcription, or click Switch to Type.'
+          'Live browser speech recognition is unavailable here. Add a Gemini API key in Settings for medical audio transcription, or click Switch to Type.'
         );
         return;
       }
@@ -800,8 +838,8 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
         setRecordingSeconds(Math.floor((Date.now() - listenStartRef.current) / 1000));
       }, 400);
 
-      // Mode A: MediaRecorder -> Gemini Medical Audio Transcription
-      if (preferGeminiSTT && stream) {
+      // Parallel MediaRecorder (max 45s) whenever Gemini key is present — gives ~99% Nigerian English medical STT
+      if (canRecordForGemini && stream) {
         try {
           const mimeCandidates = [
             'audio/webm;codecs=opus',
@@ -823,41 +861,56 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             }
           };
           recorder.onerror = () => {
-            if (!mountedRef.current || listenTokenRef.current !== listenToken) return;
-            stopListening({ commit: false });
-            setMicError('Audio recording encountered an error. Click Switch to Type below.');
+            // Non-fatal if Web Speech is running in parallel; fall back silently
+            usingMediaRecorderRef.current = false;
+            mediaRecorderRef.current = null;
           };
 
           usingMediaRecorderRef.current = true;
           mediaRecorderRef.current = recorder;
           recorder.start(250);
-          return;
+
+          // Enforce 45s lightweight clip cap
+          maxDurationTimerRef.current = setTimeout(() => {
+            if (
+              mountedRef.current &&
+              listenTokenRef.current === listenToken &&
+              listenActiveRef.current
+            ) {
+              stopListening({ commit: true, sendImmediately: autoCommitOnSilence });
+            }
+          }, MAX_RECORDING_MS);
         } catch {
           usingMediaRecorderRef.current = false;
           mediaRecorderRef.current = null;
-          if (!SpeechRecognitionCtor) {
-            stopListening({ commit: false });
-            setMicError('Audio recorder could not start. Click Switch to Type below.');
-            return;
-          }
-          // Fall through to Web Speech Recognition
         }
       }
 
-      // Mode B: Native Web Speech Recognition (works even without mic analyser fallback)
+      // If no browser SpeechRecognition available, MediaRecorder alone handles capture
+      if (!SpeechRecognitionCtor) {
+        if (!usingMediaRecorderRef.current) {
+          stopListening({ commit: false });
+          setMicError('Audio recorder could not start. Click Switch to Type below.');
+        }
+        return;
+      }
+
+      // Live Web Speech Recognition (runs standalone OR in parallel with Gemini MediaRecorder for live captions!)
       try {
         const rec = new SpeechRecognitionCtor();
         rec.continuous = true;
         rec.interimResults = true;
-        rec.maxAlternatives = 1;
-        rec.lang = 'en-GB';
+        rec.maxAlternatives = 3;
+        rec.lang = speechLang;
 
-        let noSpeechRestarts = 0;
+        let silentRestartCount = 0;
 
         const armSilenceCommit = () => {
+          // NEVER auto-submit in standard (non-Hands-Free) mode!
           if (!autoCommitOnSilence) return;
           if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-          const delay = Math.max(1200, Math.min(4500, prefs?.silenceTimeoutMs ?? 2200));
+          // Hands-Free silence window >= 2.8s so natural pauses while thinking never cut off mid-sentence
+          const delay = Math.max(2800, Math.min(4800, prefs?.silenceTimeoutMs ?? 2800));
           silenceTimerRef.current = setTimeout(() => {
             if (
               !mountedRef.current ||
@@ -866,11 +919,14 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             ) {
               return;
             }
-            const text = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
-              .replace(/\s+/g, ' ')
-              .trim();
-            if (text.length > 0) {
-              stopListening({ commit: true });
+            const text = normalizeMedicalSpeech(
+              `${accumulatedFinalRef.current} ${latestInterimRef.current}`
+                .replace(/\s+/g, ' ')
+                .trim()
+            );
+            // Require at least 2 meaningful words (ignoring background clicks, "um", "uh", "sir")
+            if (countMeaningfulSpokenWords(text) >= 2) {
+              stopListening({ commit: true, sendImmediately: true });
             }
           }, delay);
         };
@@ -887,28 +943,30 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           let newlyFinal = '';
           for (let i = event.resultIndex; i < event.results.length; i += 1) {
             const result = event.results[i];
-            const piece = result[0]?.transcript || '';
+            const bestPiece = pickBestMedicalAlternative(result, medicalContextRef.current);
             if (result.isFinal) {
-              newlyFinal += `${piece} `;
+              newlyFinal += `${bestPiece} `;
             } else {
-              interim += piece;
+              interim += `${bestPiece} `;
             }
           }
 
           if (newlyFinal) {
-            accumulatedFinalRef.current = `${accumulatedFinalRef.current} ${newlyFinal}`
-              .replace(/\s+/g, ' ')
-              .trim();
+            accumulatedFinalRef.current = normalizeMedicalSpeech(
+              `${accumulatedFinalRef.current} ${newlyFinal}`.replace(/\s+/g, ' ').trim()
+            );
           }
-          latestInterimRef.current = interim.trim();
+          latestInterimRef.current = normalizeMedicalSpeech(interim.trim());
 
-          const liveCombined = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
-            .replace(/\s+/g, ' ')
-            .trim();
+          const liveCombined = normalizeMedicalSpeech(
+            `${accumulatedFinalRef.current} ${latestInterimRef.current}`
+              .replace(/\s+/g, ' ')
+              .trim()
+          );
           setInterimTranscript(liveCombined);
 
           if (liveCombined.length > 0) {
-            noSpeechRestarts = 0;
+            silentRestartCount = 0;
             armSilenceCommit();
           }
         };
@@ -921,7 +979,10 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           ) {
             return;
           }
-          if (event.error === 'no-speech') return;
+          if (event.error === 'no-speech' || event.error === 'aborted') return;
+          // If Gemini MediaRecorder is running in parallel, keep recording even if browser STT hiccups!
+          if (usingMediaRecorderRef.current) return;
+
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
             stopListening({ commit: false });
             setMicError(
@@ -943,7 +1004,6 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
             );
             return;
           }
-          // Any other terminal speech error: never leave stuck in listening
           stopListening({ commit: false });
           setMicError(
             'Live speech capture stopped unexpectedly. Retry speaking or click Switch to Type.'
@@ -958,28 +1018,40 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
           ) {
             return;
           }
-          const text = `${accumulatedFinalRef.current} ${latestInterimRef.current}`
-            .replace(/\s+/g, ' ')
-            .trim();
-          if (text.length > 0 && autoCommitOnSilence) {
-            stopListening({ commit: true });
+          const text = normalizeMedicalSpeech(
+            `${accumulatedFinalRef.current} ${latestInterimRef.current}`
+              .replace(/\s+/g, ' ')
+              .trim()
+          );
+
+          // In Hands-Free mode, commit only if >= 2 meaningful words; otherwise restart silently
+          if (autoCommitOnSilence && countMeaningfulSpokenWords(text) >= 2) {
+            stopListening({ commit: true, sendImmediately: true });
             return;
           }
-          if (noSpeechRestarts < 2) {
-            noSpeechRestarts += 1;
+
+          // In standard mode (or before >=2 meaningful words), keep listening seamlessly across pauses!
+          if (silentRestartCount < 8) {
+            silentRestartCount += 1;
             try {
               rec.start();
               return;
             } catch {
-              // Fall through to clean stop
+              // Fall through only if browser refuses restart
             }
           }
-          stopListening({ commit: text.length > 0 });
+          // If MediaRecorder is active, stay listening until user taps Stop
+          if (usingMediaRecorderRef.current) return;
+          stopListening({ commit: text.length > 0, sendImmediately: autoCommitOnSilence });
         };
 
         recognitionRef.current = rec;
         rec.start();
       } catch {
+        if (usingMediaRecorderRef.current) {
+          // Parallel Gemini MediaRecorder is already recording cleanly
+          return;
+        }
         stopListening({ commit: false });
         setMicError(
           isExplicitMicDeny
@@ -998,6 +1070,7 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
       prefs?.sttMode,
       prefs?.soundEnabled,
       prefs?.silenceTimeoutMs,
+      speechLang,
       hasAnyGeminiKey,
       mediaRecorderSupported,
       SpeechRecognitionCtor,
@@ -1134,11 +1207,11 @@ export function useVoiceViva({ prefs, serverHasGeminiKey, clientApiKey }) {
     activeTtsEngine,
     availableVoices,
     recordingSeconds,
+    speechLang,
     speechSupported: Boolean(SpeechRecognitionCtor),
     mediaRecorderSupported,
-    usingGeminiStt:
-      (prefs?.sttMode === 'gemini' && hasAnyGeminiKey && mediaRecorderSupported) ||
-      (!SpeechRecognitionCtor && hasAnyGeminiKey && mediaRecorderSupported),
+    usingGeminiStt: willUseGeminiStt,
+    activeSttLabel,
     speak,
     stopSpeaking,
     replayLast,

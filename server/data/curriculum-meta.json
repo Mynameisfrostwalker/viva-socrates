@@ -1,13 +1,13 @@
 {
   "curriculum": "University of Ibadan MBBS 2K25 MB II (Pathology & Pharmacology)",
   "institution": "College of Medicine, University of Ibadan / University College Hospital (UCH), Ibadan",
-  "generatedAt": "2026-12-11T06:06:29.503Z",
-  "totalLecturers": 24,
-  "totalSlides": 155,
+  "generatedAt": "2026-12-11T12:42:06.249Z",
+  "totalLecturers": 48,
+  "totalSlides": 221,
   "externalExaminerCount": 10,
   "redFlagRulesCount": 30,
-  "realNamedLecturersCount": 19,
-  "subSpecialtyExaminersCount": 5,
+  "realNamedLecturersCount": 47,
+  "subSpecialtyExaminersCount": 1,
   "includesImmunology": true,
   "visitingInstitutions": [
     "College of Medicine, University of Lagos (CMUL / LUTH)",
@@ -20,70 +20,99 @@
     "chem-path": {
       "label": "Chemical Pathology & Immunology",
       "code": "CHEM & IMM",
-      "lecturers": 7,
-      "slides": 33,
+      "lecturers": 9,
+      "slides": 44,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
-        "Dr. M. A. Kuti",
-        "Dr. Eluyera",
-        "Dr. Jason",
-        "Dr. Bose Orimadegun",
-        "Dr. Sonuga"
+        "Dr. M.A.K.",
+        "Dr. O.O.E.",
+        "Dr. V.I.P.",
+        "Dr. O.O.S.",
+        "Dr. B.E.O.",
+        "Dr. O.M.A.",
+        "Dr. O.A.O.",
+        "Dr. S.R.",
+        "IMM Unit"
       ]
     },
     "haematology": {
       "label": "Haematology",
       "code": "HAEM",
-      "lecturers": 4,
-      "slides": 28,
+      "lecturers": 7,
+      "slides": 43,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
-        "Prof. T. S. Akingbola",
-        "Prof. Foluke Fasola",
-        "Dr. Chima Uzoma Akunwata",
-        "Dr. Peter Ogundeji"
+        "Prof. T.S.A.",
+        "Dr. C.U.A.",
+        "Dr. O.W.A.",
+        "Prof. F.A.F.",
+        "Prof. T.R.K.",
+        "Dr. P.O.",
+        "Prof. J.A.O."
       ]
     },
     "histopathology": {
       "label": "Histopathology",
       "code": "HISTO",
-      "lecturers": 4,
-      "slides": 31,
+      "lecturers": 5,
+      "slides": 40,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
-        "Dr. O. O. Adegoke",
-        "Dr. Uwom Eze",
-        "Dr. M. A. Ajani"
+        "Dr. M.A.A.",
+        "Dr. U.O.E.",
+        "Dr. O.O.A.",
+        "Dr. A.A.S.",
+        "Prof. J.O.O."
       ]
     },
     "mmp": {
       "label": "Medical Microbiology & Parasitology",
       "code": "MMP",
-      "lecturers": 4,
-      "slides": 26,
+      "lecturers": 10,
+      "slides": 40,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
-        "Dr. Olufunmilola B. Makanjuola",
-        "Dr. M. O. Adewumi"
+        "Dr. O.B.M.",
+        "Prof. M.O.A.",
+        "Prof. S.A.F.",
+        "Prof. A.O.K.",
+        "Dr. T.A.",
+        "Dr. A.O.F.",
+        "Dr. O.D.",
+        "Prof. A.O.O.",
+        "Dr. A.B.O.",
+        "Dr. M.R."
       ]
     },
     "pharmacology": {
       "label": "Pharmacology",
       "code": "PHARM",
-      "lecturers": 5,
-      "slides": 37,
+      "lecturers": 17,
+      "slides": 54,
       "externalExaminers": 2,
       "redFlagRules": 6,
       "realLecturers": [
-        "Dr. O. S. Michael",
-        "Dr. Waheed Adedeji",
-        "Dr. J. A. Badejo",
-        "Dr. Taiwo O. Omotoso",
-        "Dr. Bakre"
+        "Prof. G.O.G.",
+        "Prof. F.A.F.",
+        "Prof. O.S.M.",
+        "Dr. W.A.A.",
+        "Prof. A.D.A.",
+        "Prof. E.O.I.",
+        "Prof. A.O.A.",
+        "Prof. S.U.",
+        "Prof. O.O.A.",
+        "Dr. J.A.B.",
+        "Dr. A.G.B.",
+        "Dr. T.O.O.",
+        "Dr. A.M.A.",
+        "Dr. P.A.",
+        "Dr. A.I.",
+        "Dr. N.A.",
+        "Dr. D.A.A."
       ]
     }
   },

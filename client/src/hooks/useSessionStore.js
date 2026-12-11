@@ -6,11 +6,12 @@ const HISTORY_KEY = 'viva_socrates_history_v1';
 
 const DEFAULT_PREFS = {
   voiceEngine: 'auto', // 'auto' (Gemini Neural -> Browser Fallback) | 'browser'
-  sttMode: 'auto', // 'auto' (Web Speech -> Gemini Audio Fallback) | 'gemini'
+  sttMode: 'auto', // 'auto' (Parallel Gemini Audio + Web Speech) | 'gemini' | 'browser'
+  speechLang: 'en-NG', // 'en-NG' | 'en-GB' | 'en-US'
   browserVoiceURI: '',
   speechRate: 1.0,
-  handsFree: true,
-  silenceTimeoutMs: 2200,
+  handsFree: false,
+  silenceTimeoutMs: 2800,
   soundEnabled: true,
   ecgAudioEnabled: false,
   studentName: '',
